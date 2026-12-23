@@ -1,6 +1,6 @@
 # libx: idea
 
-Status: idea validated on 2026-12-23. Production first, before the other new projects.
+Status: idea validated on 2026-12-23. Production starts now, before the other new projects.
 `(assumed)` = decided by the writer, not yet confirmed.
 
 ## Goal
@@ -87,18 +87,7 @@ Needs known now, to design early:
 | macOS | not a target | maybe |
 
 ## Architecture
-```text
-libx/
-  include/x/<section>/<module>/...   public headers, one folder level per concept
-  src/x/<section>/<module>/...       same tree
-  src/x/<section>/platform/{linux,unix,windows}/
-  web/{theme,components,i18n}/
-  android/shell/
-  cmake/{modules,config}/            shared by the apps too
-  tests/<section>/...
-```
-Namespace `x::<section>` `(assumed)`. `find_package(libx 0.1 COMPONENTS security net)` `(assumed)`. No C API in the
-first version `(assumed)`.
+See [ARCHITECTURE](ARCHITECTURE.md).
 
 ## Rules
 - libutils first: nothing libutils already offers (arguments, logging, IPC, threads, containers...).
