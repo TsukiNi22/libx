@@ -1,0 +1,9 @@
+x_tests(mcp
+    SOURCES
+        http.cpp
+        schema.cpp
+        Server.cpp
+        Registry.cpp
+    LIBRARIES
+        x::testkit_net
+)
