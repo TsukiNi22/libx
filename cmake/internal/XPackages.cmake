@@ -34,7 +34,8 @@ if(LIBX_SECTION_PACKAGE)
     foreach(family RPM DEB ARCH)
         get_property(x_own_${family} GLOBAL PROPERTY X_REQUIRES_${family}_${LIBX_SECTION_PACKAGE})
     endforeach()
-    x_package(NAME libx-${LIBX_SECTION_PACKAGE}-dev SUMMARY "libx (dependencies of the section ${LIBX_SECTION_PACKAGE})"
+    string(REPLACE "_" "-" x_section_name "${LIBX_SECTION_PACKAGE}") # no _ in a Debian name
+    x_package(NAME libx-${x_section_name}-dev SUMMARY "libx (dependencies of the section ${LIBX_SECTION_PACKAGE})"
         ARCH_ANY SAME libx-dev
         RPM ${x_own_RPM}
         DEB ${x_own_DEB}
@@ -48,6 +49,7 @@ elseif(LIBX_DEV_PACKAGE)
     set(x_json_deb "nlohmann-json3-dev")
     set(x_json_arch "nlohmann-json")
     if(WIN32) # the headers come with libx
+        set(x_requires_RPM mingw64-openssl) # Debian and Arch have no MinGW package of OpenSSL
         set(x_json_rpm "")
         set(x_json_deb "")
         set(x_json_arch "")

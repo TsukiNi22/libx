@@ -1,6 +1,6 @@
 @PACKAGE_INIT@
 
-# find_package(libx 0.1 CONFIG REQUIRED COMPONENTS app testkit) -> x::app, x::testkit
+# find_package(libx 0.6 CONFIG REQUIRED COMPONENTS app testkit) -> x::app, x::testkit
 include(CMakeFindDependencyMacro)
 find_dependency(utils @LIBX_UTILS_VERSION@ CONFIG)
 
@@ -106,6 +106,9 @@ endif()
 foreach(section ${_libx_wanted})
     _libx_add_section(${section})
 endforeach()
+if(TARGET x::web) # x_web_pack() for the web files of the application (python3)
+    include("${libx_DATA_DIR}/web/pack/XWebPack.cmake")
+endif()
 foreach(section ${_libx_sections})
     if(TARGET x::${section})
         set(libx_${section}_FOUND TRUE)

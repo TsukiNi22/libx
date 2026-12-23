@@ -50,6 +50,7 @@ foreach(entry ${x_data_list})
     install(DIRECTORY ${CMAKE_SOURCE_DIR}/${source}/
         DESTINATION ${CMAKE_INSTALL_DATADIR}/libx/${destination}
         COMPONENT headers
+        USE_SOURCE_PERMISSIONS # the scripts stay executable
     )
 endforeach()
 
@@ -70,7 +71,7 @@ install(DIRECTORY ${CMAKE_SOURCE_DIR}/cmake/modules/
     DESTINATION ${X_CONFIG_DIR}/modules
     COMPONENT headers
 )
-install(FILES ${CMAKE_SOURCE_DIR}/LICENSE
+install(FILES ${CMAKE_SOURCE_DIR}/LICENSE ${CMAKE_SOURCE_DIR}/THIRD_PARTY_NOTICES.md
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/libx
     COMPONENT headers
 )
@@ -79,10 +80,6 @@ install(FILES ${CMAKE_SOURCE_DIR}/LICENSE
 if(WIN32)
     install(DIRECTORY ${X_THIRDPARTY}/json/nlohmann
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/x/thirdparty/json
-        COMPONENT headers
-    )
-    install(FILES ${CMAKE_SOURCE_DIR}/THIRD_PARTY_NOTICES.md
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/libx
         COMPONENT headers
     )
 endif()

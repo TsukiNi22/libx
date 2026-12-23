@@ -25,7 +25,8 @@ function(x_tests SECTION)
     target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR}/src) # internal headers of the sections
     target_link_libraries(${target} PRIVATE x::${SECTION} x::testkit ${ARG_LIBRARIES} GTest::gtest GTest::gtest_main)
     target_compile_options(${target} PRIVATE -g -ggdb3)
-    if(WIN32)
+    get_property(heavy GLOBAL PROPERTY X_HEAVY_SECTIONS)
+    if(WIN32 AND NOT SECTION IN_LIST heavy) # Qt is only shared: its DLLs are found through the emulator
         target_link_options(${target} PRIVATE -static)
     endif()
     gtest_discover_tests(${target} DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 120 PROPERTIES TIMEOUT 120)
