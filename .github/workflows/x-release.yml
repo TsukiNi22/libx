@@ -1,0 +1,60 @@
+name: x - Release (CD)
+
+# GitHub release of the tag: notes from its CHANGELOG.md section, the packages of this run attached
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        default: ubuntu-latest
+
+jobs:
+  release:
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: ghcr.io/tsukini22/git:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Checkout the CI scripts
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .libx
+
+      - name: Release notes
+        run: bash .libx/ci/scripts/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+
+      - name: Download compiled packages
+        uses: actions/download-artifact@v7
+        with:
+          pattern: compiled-packages*
+          merge-multiple: true
+          path: ${{ runner.temp }}/assets
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          command -v gh > /dev/null || dnf install -y gh
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          prerelease=()
+          case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease) ;; esac
+          mapfile -t assets < <(find "$RUNNER_TEMP/assets" -type f | sort)
+          # Checksums of every file (sha256sum -c SHA256SUMS --ignore-missing after a download)
+          if [ "${#assets[@]}" -gt 0 ]; then
+            sha256sum "${assets[@]}" | sed 's|  .*/|  |' > "$RUNNER_TEMP/SHA256SUMS"
+            assets+=("$RUNNER_TEMP/SHA256SUMS")
+          fi
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" \
+            "${prerelease[@]}" "${assets[@]}"

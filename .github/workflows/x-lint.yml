@@ -1,0 +1,86 @@
+name: x - Lint (CI)
+
+# shellcheck, actionlint and xstyle on the calling repository.
+# A tool that cannot be installed is a warning (step skipped), an issue found is an error.
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        default: ubuntu-latest
+      exclude:
+        description: "Folders xstyle does not read, comma separated"
+        type: string
+        default: "build,_deps,third_party"
+
+env:
+  ACTIONLINT_VERSION: "1.7.7"
+
+jobs:
+  lint:
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: ghcr.io/tsukini22/ci:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Shell scripts (shellcheck)
+        run: |
+          set -euo pipefail
+          command -v shellcheck > /dev/null || dnf install -y ShellCheck || true
+          if ! command -v shellcheck > /dev/null; then
+            echo "::warning title=shellcheck::shellcheck not installed: shell scripts not checked"
+            exit 0
+          fi
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mapfile -t scripts < <(git ls-files '*.sh' '.githooks/*')
+          if [ "${#scripts[@]}" -eq 0 ]; then
+            echo "No shell script."
+            exit 0
+          fi
+          shellcheck -S warning "${scripts[@]}"
+          echo "✓ ${#scripts[@]} shell script(s) ok"
+
+      - name: Workflows (actionlint)
+        if: always()
+        run: |
+          set -euo pipefail
+          if ! command -v actionlint > /dev/null; then
+            curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+              | tar -xz -C /usr/local/bin actionlint || true
+          fi
+          if ! command -v actionlint > /dev/null; then
+            echo "::warning title=actionlint::actionlint not installed: workflows not checked"
+            exit 0
+          fi
+          mapfile -t workflows < <(find .github/workflows -name "*.yml" | sort)
+          # Syntax, expressions and action inputs only; the job.workflow_* contexts are newer than actionlint
+          actionlint -shellcheck= -pyflakes= -ignore 'property "workflow_(repository|sha)" is not defined' "${workflows[@]}"
+          echo "✓ ${#workflows[@]} workflow(s) ok"
+
+      - name: Coding style (xstyle)
+        if: always()
+        env:
+          EXCLUDE: ${{ inputs.exclude }}
+        run: |
+          set -euo pipefail
+          if ! command -v xstyle > /dev/null; then
+            # Package repository of xstyle (Fedora)
+            printf '%s\n' '[xstyle]' 'name=xstyle' \
+              'baseurl=https://tsukini22.github.io/xstyle/fedora/$releasever/$basearch' 'enabled=1' 'gpgcheck=1' \
+              'gpgkey=https://tsukini22.github.io/xstyle/RPM-GPG-KEY-tsukini' > /etc/yum.repos.d/xstyle.repo
+            dnf install -y xstyle || true
+          fi
+          if ! command -v xstyle > /dev/null; then
+            echo "::warning title=xstyle::xstyle not installed: coding style not checked"
+            exit 0
+          fi
+          xstyle --no-color --r34 -r . -e "$EXCLUDE" -F major

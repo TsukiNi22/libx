@@ -1,0 +1,61 @@
+name: x - Docs (CD)
+
+# docs/ of the calling repository copied on its gh-pages (docs/)
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        default: ubuntu-latest
+      exclude:
+        description: "Folders of docs/ kept out of the site, space separated"
+        type: string
+        default: "site"
+
+jobs:
+  docs:
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: ghcr.io/tsukini22/git:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          path: main
+
+      - name: Checkout the CI scripts
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .libx
+
+      - name: Checkout gh-pages
+        uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+          path: gh-pages
+          fetch-depth: 1
+
+      - name: Sync docs/ into gh-pages
+        env:
+          EXCLUDE: ${{ inputs.exclude }}
+        run: |
+          set -euo pipefail
+          rm -rf gh-pages/docs
+          cp -r main/docs gh-pages/docs
+          read -ra folders <<< "$EXCLUDE"
+          for folder in "${folders[@]}"; do
+            rm -rf "gh-pages/docs/${folder:?}"
+          done
+          touch gh-pages/.nojekyll
+
+      - name: Commit and push
+        run: |
+          bash .libx/ci/scripts/push-pages.sh gh-pages "docs(pages): update the documentation ($GITHUB_SHA)"

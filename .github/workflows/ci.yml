@@ -1,0 +1,53 @@
+name: CI/CD
+
+# libx through its own reusable workflows (the x-*.yml files); another project calls them with
+# 'uses: TsukiNi22/libx/.github/workflows/x-<name>.yml@<tag>' and 'secrets: inherit'
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  decide:
+    uses: ./.github/workflows/x-decide.yml
+
+  lint:
+    needs: decide
+    if: needs.decide.outputs.ignore == 'false' && github.ref_type == 'branch'
+    uses: ./.github/workflows/x-lint.yml
+
+  tests:
+    needs: decide
+    if: needs.decide.outputs.ignore == 'false'
+    uses: ./.github/workflows/x-unit-tests.yml
+    with:
+      dependencies: json-devel tomlplusplus-devel gtest-devel qt6-qtbase-devel
+      toolchain: cmake/modules/mingw-w64.cmake
+
+  packages:
+    needs: [decide, tests]
+    if: needs.decide.outputs.build == 'true'
+    uses: ./.github/workflows/x-packages.yml
+    with:
+      stable: ${{ needs.decide.outputs.stable }}
+      stable-option: LIBX_STABLE_RELEASE
+      dependencies: json-devel tomlplusplus-devel
+      packages: libx libx-dev libx-op libx-db libx-as
+      mingw-packages: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-libx-db
+      toolchain: cmake/modules/mingw-w64.cmake
+    secrets: inherit
+
+  release:
+    needs: packages
+    if: github.ref_type == 'tag'
+    uses: ./.github/workflows/x-release.yml
+
+  docs:
+    needs: decide
+    if: needs.decide.outputs.ignore == 'false' && github.ref_type == 'branch'
+    uses: ./.github/workflows/x-docs.yml
+    with:
+      exclude: dev

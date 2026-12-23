@@ -1,0 +1,60 @@
+name: x - Decide (CI/CD)
+
+# What a push asks for, from its tag or from the keywords of its commit message:
+#   tag vX.Y.Z            packages of the stable channel
+#   tag vX.Y.Z-<suffix>   packages of the pre-release channel
+#   [build]               packages of the pre-release channel, without a tag
+#   [ignore]              nothing
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        default: ubuntu-latest
+    outputs:
+      build:
+        description: "'true' when packages are built and published"
+        value: ${{ jobs.decide.outputs.build }}
+      stable:
+        description: "'ON' for the stable channel, else 'OFF'"
+        value: ${{ jobs.decide.outputs.stable }}
+      ignore:
+        description: "'true' when nothing runs"
+        value: ${{ jobs.decide.outputs.ignore }}
+
+jobs:
+  decide:
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        shell: bash
+
+    outputs:
+      build: ${{ steps.decide.outputs.build }}
+      stable: ${{ steps.decide.outputs.stable }}
+      ignore: ${{ steps.decide.outputs.ignore }}
+
+    steps:
+      - name: Decide
+        id: decide
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          build=false; stable=OFF; ignore=false
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            if [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              build=true; stable=ON
+            elif [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-.+$ ]]; then
+              build=true
+            fi
+          else
+            [[ "$MESSAGE" != *'[build]'* ]] || build=true
+            [[ "$MESSAGE" != *'[ignore]'* ]] || ignore=true
+          fi
+          {
+            echo "build=$build"
+            echo "stable=$stable"
+            echo "ignore=$ignore"
+          } >> "$GITHUB_OUTPUT"
+          echo "Decision: build=$build stable=$stable ignore=$ignore"
