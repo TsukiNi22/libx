@@ -61,11 +61,13 @@ libx/
 │   │   └── pairing/          one-time code, device registry, QR
 │   ├── net/
 │   │   ├── http/             server, WebSocket
+│   │   ├── socket/           TCP, UDP, local (same account only)
 │   │   ├── discovery/        LAN
 │   │   └── exposure/         UPnP, Tailscale, tunnels, relay
 │   ├── term/
 │   │   ├── pty/              process behind a terminal
 │   │   ├── vt/               screen model
+│   │   ├── console           raw mode and hidden input of the own terminal
 │   │   └── tui/              widgets, keys, mouse, themes
 │   ├── desktop/
 │   │   ├── window/           list, place, close
@@ -106,7 +108,7 @@ libx/
 No arrow goes the other way. No section uses `testkit`: only tests and tools link it.
 
 ## Conventions
-- Namespace `x::<section>`; `find_package(libx 0.6 COMPONENTS app testkit)`.
+- Namespace `x::<section>`; `find_package(libx 0.7 COMPONENTS app testkit)`.
 - One CMake target and one `find_package` component per section, declared in the section's own folder
   ([SECTIONS.md](SECTIONS.md)).
 - Packages: `libx-op` / `-db` / `-as` hold every section, `libx-dev` the headers and CMake files; a section gets

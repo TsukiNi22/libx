@@ -7,16 +7,16 @@ Documentation: <https://tsukini22.github.io/libx/docs/> · [CHANGELOG](CHANGELOG
 ## Features
 | Section | Content |
 | ------- | ------- |
-| `x::app` | paths, settings (JSON / TOML), logs, command line, service, autostart, doctor, processes |
+| `x::app` | paths, settings (JSON / TOML), logs, command line, service and timer, autostart, doctor, processes |
 | `x::security` | crypto, secret store, post-quantum TLS 1.3, pairing, QR code, signatures |
-| `x::net` | sockets, HTTP(S) and websocket server and client, LAN discovery and exposure |
+| `x::net` | TCP and local sockets, HTTP(S) and websocket server and client, LAN discovery and exposure |
 | `x::mcp` | MCP server over stdio or HTTP, tools and permission levels |
 | `x::term` | pseudo terminals, screen model, terminal interfaces |
 | `x::design` | colors, sizes, shortcuts and texts (EN / FR) for C++, CSS and JavaScript |
 | `x::ui` | Qt theme, widgets, tray, terminal widget |
 | `x::web` | web files embedded in a program, theme and JavaScript components |
 | `x::suite` | manifest and status of the applications, signed update check |
-| `x::desktop` | windows, keyboard and mouse injection, clipboard |
+| `x::desktop` | windows, keyboard capture and injection, mouse, clipboard |
 | `x::testkit*` | sandbox, fuzzing, fakes and drivers of each section |
 | `android/shell` | Android application of a program with web pages |
 | `ci` | reusable GitHub workflows, packaging CMake modules |
@@ -57,7 +57,7 @@ sudo cmake --build build --target install_release
 ## Usage
 ```cmake
 find_package(utils 5.0.0 CONFIG REQUIRED)
-find_package(libx 0.6 CONFIG REQUIRED COMPONENTS app web OPTIONAL_COMPONENTS ui)
+find_package(libx 0.7 CONFIG REQUIRED COMPONENTS app web OPTIONAL_COMPONENTS ui)
 target_link_libraries(my_app PRIVATE x::app x::web utils::utils)
 x_web_pack(my_app FOLDER web NAME assets) # x::web::app::assets()
 ```
@@ -82,6 +82,11 @@ Keys of `app.conf`: [android/shell](android/shell/README.md).
 Each release publishes `updates.json` and its Ed25519 signature; `x::suite::suite_feed("<app>", state)` gives the
 source with the public key of the suite, `fetch_feed` verifies it, `download_asset` checks the file.
 
+## Windows install
+`ci/scripts/install.ps1` installs a program from its zip (`-Uninstall` removes it). A downloaded zip is checked against
+`-Sha256`, else against the `SHA256SUMS` of the release: that proves the download, not its publisher, so give `-Sha256`
+from a signed document when there is one.
+
 ## Unit tests
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON
@@ -91,7 +96,7 @@ ctest --test-dir build --output-on-failure
 
 ## Workflows / Release
 `CI/CD` runs on each push to `main` and `v*` tag, through the reusable workflows other projects can call
-(`.github/workflows/x-*.yml`).
+(`.github/workflows/x-*.yml`). With the GPG secrets, the RPM of a release are signed.
 
 | Trigger | Runs |
 | ------- | ---- |

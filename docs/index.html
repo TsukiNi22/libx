@@ -462,7 +462,7 @@ footer.site { padding-bottom: max(30px, env(safe-area-inset-bottom)); }
 <a class="skip-link" href="#main" data-i18n>Skip to the content</a>
 <header class="topbar">
   <button class="icon-btn menu-btn" type="button" id="menuBtn" aria-label="Open the navigation" data-i18n-aria-label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-  <a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" fill="none" aria-hidden="true"><!-- default logo: replace with the project logo (inline SVG, currentColor) --><rect x="4" y="4" width="18" height="22" rx="3" fill="currentColor" opacity=".35"/><rect x="9" y="7" width="18" height="22" rx="3" fill="currentColor"/><path d="M13 14h10M13 18h10M13 22h6" stroke="var(--surface)" stroke-width="2" stroke-linecap="round"/></svg><span class="repo-name">libx</span><span class="ver repo-version">v0.6.0</span></a>
+  <a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" fill="none" aria-hidden="true"><!-- default logo: replace with the project logo (inline SVG, currentColor) --><rect x="4" y="4" width="18" height="22" rx="3" fill="currentColor" opacity=".35"/><rect x="9" y="7" width="18" height="22" rx="3" fill="currentColor"/><path d="M13 14h10M13 18h10M13 22h6" stroke="var(--surface)" stroke-width="2" stroke-linecap="round"/></svg><span class="repo-name">libx</span><span class="ver repo-version">v0.7.0</span></a>
   <nav class="tabs" aria-label="Pages" hidden>
     <a href="index.html" class="current" aria-current="page" data-i18n>Technical</a>
   </nav>
@@ -572,6 +572,7 @@ doctor.add("ffmpeg", [] {
     return x::app::CheckResult{found ? x::app::Health::Ok : x::app::Health::Warning, found ? "found" : "missing", "install ffmpeg"};
 });
 std::cout &lt;&lt; x::app::report_text(doctor.run());</code></pre>
+<p><span data-lang="en">Since 0.7.0: <code>start_detached</code> / <code>run_attached</code>, <code>catch_stop</code> / <code>wait_stop</code>, <code>open_url</code>, <code>notify</code>, <code>parse_toml</code>, <code>Worker</code> and <code>Backlog</code>, a systemd user <code>Timer</code>, <code>Service::failed</code>, <code>Elevation::SudoNoPrompt</code> (never asks for a password).</span><span data-lang="fr">Depuis la 0.7.0 : <code>start_detached</code> / <code>run_attached</code>, <code>catch_stop</code> / <code>wait_stop</code>, <code>open_url</code>, <code>notify</code>, <code>parse_toml</code>, <code>Worker</code> et <code>Backlog</code>, un <code>Timer</code> utilisateur systemd, <code>Service::failed</code>, <code>Elevation::SudoNoPrompt</code> (ne demande jamais de mot de passe).</span></p>
 </section>
 
 <!-- 4 -->
@@ -579,6 +580,7 @@ std::cout &lt;&lt; x::app::report_text(doctor.run());</code></pre>
 <h2>4. <span data-lang="en">x::security</span><span data-lang="fr">x::security</span></h2>
 <p><span data-lang="en">Cryptography on OpenSSL 3, secrets, TLS 1.3 with a post-quantum key exchange and the pairing of a device.</span><span data-lang="fr">Cryptographie sur OpenSSL 3, secrets, TLS 1.3 avec échange de clés post-quantique et appairage d’un appareil.</span></p>
 <div class="table-wrap"><table><thead><tr><th scope="col"><span data-lang="en">Header</span><span data-lang="fr">En-tête</span></th><th scope="col"><span data-lang="en">Offers</span><span data-lang="fr">Contenu</span></th></tr></thead><tbody><tr><td>crypto/</td><td><span data-lang="en">bytes, random, SHA and HMAC, Argon2id, AES-256-GCM, Ed25519 signatures, secret store (keyring, DPAPI, 0600 file)</span><span data-lang="fr">octets, aléatoire, SHA et HMAC, Argon2id, AES-256-GCM, signatures Ed25519, coffre de secrets (trousseau, DPAPI, fichier 0600)</span></td></tr><tr><td>tls/</td><td><span data-lang="en">self-signed identity, fingerprints, TLS 1.3 over memory, certificate pinning</span><span data-lang="fr">identité auto-signée, empreintes, TLS 1.3 en mémoire, épinglage de certificat</span></td></tr><tr><td>pairing/</td><td><span data-lang="en">one-time code, device registry, challenge of host and client, known hosts, QR code</span><span data-lang="fr">code à usage unique, registre des appareils, défi entre hôte et client, hôtes connus, QR code</span></td></tr></tbody></table></div>
+<p><span data-lang="en">Since 0.7.0: incremental <code>Sha256</code>, and <code>HostPolicy::codeFailures</code> replaces a pairing code tried too often.</span><span data-lang="fr">Depuis la 0.7.0 : <code>Sha256</code> incrémental, et <code>HostPolicy::codeFailures</code> remplace un code d’appairage trop essayé.</span></p>
 </section>
 
 <!-- 5 -->
@@ -586,6 +588,7 @@ std::cout &lt;&lt; x::app::report_text(doctor.run());</code></pre>
 <h2>5. <span data-lang="en">x::net</span><span data-lang="fr">x::net</span></h2>
 <p><span data-lang="en">Sockets, one event loop, an HTTP and websocket server and client, and the ways to reach a computer. Clear text is served on the loopback only.</span><span data-lang="fr">Sockets, une boucle d’événements, un serveur et un client HTTP et websocket, et les façons de joindre un ordinateur. Le clair n’est servi que sur la boucle locale.</span></p>
 <div class="table-wrap"><table><thead><tr><th scope="col"><span data-lang="en">Header</span><span data-lang="fr">En-tête</span></th><th scope="col"><span data-lang="en">Offers</span><span data-lang="fr">Contenu</span></th></tr></thead><tbody><tr><td>socket/ loop/</td><td><span data-lang="en">addresses, TCP and UDP, interfaces, loop with timers and TLS streams</span><span data-lang="fr">adresses, TCP et UDP, interfaces, boucle avec minuteries et flux TLS</span></td></tr><tr><td>http/</td><td><span data-lang="en">requests, responses and security headers, allowed hosts and origins, ticket and cookie, websocket</span><span data-lang="fr">requêtes, réponses et en-têtes de sécurité, hôtes et origines autorisés, ticket et cookie, websocket</span></td></tr><tr><td>discovery/ exposure/</td><td><span data-lang="en">LAN beacon; UPnP, Tailscale, bore, cloudflared, ngrok, manual address</span><span data-lang="fr">balise du réseau local ; UPnP, Tailscale, bore, cloudflared, ngrok, adresse manuelle</span></td></tr></tbody></table></div>
+<p><span data-lang="en">Since 0.7.0: local sockets of the same account (<code>LocalListener</code>, <code>connect_local</code>), asynchronous routes (<code>routeAsync</code>), files sent in pieces (<code>Response::fromFile</code>), <code>Access::openSession</code> and <code>serve_until_signal</code>.</span><span data-lang="fr">Depuis la 0.7.0 : sockets locales du même compte (<code>LocalListener</code>, <code>connect_local</code>), routes asynchrones (<code>routeAsync</code>), fichiers envoyés par morceaux (<code>Response::fromFile</code>), <code>Access::openSession</code> et <code>serve_until_signal</code>.</span></p>
 </section>
 
 <!-- 6 -->
@@ -605,6 +608,7 @@ x::term::Loop loop(*terminal, x::term::detect_capabilities());
 
 loop.run([&amp;](const x::term::Event&amp; event) {if (x::term::is_key(event, "q")) loop.quit();},
     [](x::term::Grid&amp; grid) -&gt; std::optional&lt;x::term::Point&gt; {grid.text(0, 0, "press q", {}); return std::nullopt;});</code></pre>
+<p><span data-lang="en">Since 0.7.0: <code>RawConsole</code> and <code>read_secret</code> for the own terminal; <code>KeyParser</code> no longer reads the answers of a terminal as keys.</span><span data-lang="fr">Depuis la 0.7.0 : <code>RawConsole</code> et <code>read_secret</code> pour le terminal du programme ; <code>KeyParser</code> ne lit plus les réponses d’un terminal comme des touches.</span></p>
 </section>
 
 <!-- 8 -->
@@ -614,6 +618,7 @@ loop.run([&amp;](const x::term::Event&amp; event) {if (x::term::is_key(event, "q
 <div class="table-wrap"><table><thead><tr><th scope="col"><span data-lang="en">Header</span><span data-lang="fr">En-tête</span></th><th scope="col"><span data-lang="en">Offers</span><span data-lang="fr">Contenu</span></th></tr></thead><tbody><tr><td>design/</td><td><span data-lang="en">colors (light, dark) and contrast, shortcuts, texts</span><span data-lang="fr">couleurs (clair, sombre) et contraste, raccourcis, textes</span></td></tr><tr><td>ui/</td><td><span data-lang="en">Qt theme following the system, icons, widgets, keyboard, settings form, pairing view, tray, terminal widget</span><span data-lang="fr">thème Qt suivant le système, icônes, widgets, clavier, formulaire de réglages, appairage, zone de notification, terminal</span></td></tr><tr><td>web/</td><td><span data-lang="en">files embedded (gzip, ETag) or served from a folder, <code>/x/x.css</code> and <code>/x/x.js</code></span><span data-lang="fr">fichiers embarqués (gzip, ETag) ou servis depuis un dossier, <code>/x/x.css</code> et <code>/x/x.js</code></span></td></tr></tbody></table></div>
 <pre data-title="CMakeLists.txt"><code>find_package(libx 0.6 CONFIG REQUIRED COMPONENTS web OPTIONAL_COMPONENTS ui)
 x_web_pack(my_app FOLDER web NAME assets)   # x::web::app::assets()</code></pre>
+<p><span data-lang="en">Since 0.7.0: the terminal widget tells what was typed (<code>onTyped</code>), scrolls to a row (<code>reveal</code>) and draws characters over the screen (<code>setOverlay</code>).</span><span data-lang="fr">Depuis la 0.7.0 : le widget terminal signale ce qui est saisi (<code>onTyped</code>), va à une ligne (<code>reveal</code>) et dessine des caractères par-dessus l’écran (<code>setOverlay</code>).</span></p>
 </section>
 
 <!-- 9 -->
@@ -626,6 +631,7 @@ const auto release = x::suite::find_update(feed, "xtty", "1.0.0");
 
 if (release &amp;&amp; !release-&gt;assets.empty())
     x::suite::download_asset(release-&gt;assets.front(), paths.cache() / release-&gt;assets.front().name);</code></pre>
+<p><span data-lang="en">Since 0.7.0: <code>fetch_signed</code> for any signed document, headers for <code>curl_fetch</code>, the name checks of <code>x/suite/text.hpp</code> and the status <code>failed</code> of a service.</span><span data-lang="fr">Depuis la 0.7.0 : <code>fetch_signed</code> pour tout document signé, des en-têtes pour <code>curl_fetch</code>, les contrôles de noms de <code>x/suite/text.hpp</code> et l’état <code>failed</code> d’un service.</span></p>
 </section>
 
 <!-- 10 -->
@@ -634,6 +640,7 @@ if (release &amp;&amp; !release-&gt;assets.empty())
 <p><span data-lang="en">Windows of the session, keyboard and mouse injection, clipboard. Every optional library of Linux is loaded when needed and its absence is told by the doctor.</span><span data-lang="fr">Fenêtres de la session, injection clavier et souris, presse-papiers. Chaque bibliothèque Linux optionnelle est chargée au besoin et le diagnostic signale son absence.</span></p>
 <div class="table-wrap"><table><thead><tr><th scope="col"><span data-lang="en">Header</span><span data-lang="fr">En-tête</span></th><th scope="col"><span data-lang="en">Offers</span><span data-lang="fr">Contenu</span></th></tr></thead><tbody><tr><td>window/</td><td><span data-lang="en">Sway, Hyprland, KWin, GNOME Shell extension, X11, Windows; macOS lists only</span><span data-lang="fr">Sway, Hyprland, KWin, extension GNOME Shell, X11, Windows ; macOS en liste seule</span></td></tr><tr><td>input/</td><td><span data-lang="en">uinput, XTest, SendInput, CGEvent; key table and keyboard layouts</span><span data-lang="fr">uinput, XTest, SendInput, CGEvent ; table des touches et dispositions</span></td></tr><tr><td>clipboard/</td><td><span data-lang="en">X11, wl-clipboard, Windows, macOS; watch and content</span><span data-lang="fr">X11, wl-clipboard, Windows, macOS ; surveillance et contenu</span></td></tr><tr><td>android/shell</td><td><span data-lang="en">application showing the pages of a host (pinned certificate, QR code, signed update), built from an <code>app.conf</code></span><span data-lang="fr">application affichant les pages d’un hôte (certificat épinglé, QR code, mise à jour signée), construite depuis un <code>app.conf</code></span></td></tr></tbody></table></div>
 <pre data-title="Android"><code>/usr/share/libx/android/shell/build_apk.sh path/to/app.conf</code></pre>
+<p><span data-lang="en">Since 0.7.0: workspaces, focused window and key capture; in the Android shell <code>Shell.openPinned</code>, <code>AARS</code> libraries, <code>ACTIVITY</code>, and a pairing code that never goes in a URL.</span><span data-lang="fr">Depuis la 0.7.0 : espaces de travail, fenêtre active et capture des touches ; dans la coquille Android <code>Shell.openPinned</code>, bibliothèques <code>AARS</code>, <code>ACTIVITY</code>, et un code d’appairage qui ne passe jamais dans une URL.</span></p>
 </section>
 
 <!-- 11 -->
@@ -652,17 +659,18 @@ x::testkit::fuzz({"a = 1", "[t]\nb = 'x'"}, 1000, [](const std::string&amp; inpu
 <div class="table-wrap"><table><thead><tr><th scope="col"><span data-lang="en">Workflow</span><span data-lang="fr">Workflow</span></th><th scope="col"><span data-lang="en">Does</span><span data-lang="fr">Rôle</span></th></tr></thead><tbody><tr><td><code>x-decide.yml</code></td><td><span data-lang="en">tag or commit keyword → build, channel, skip</span><span data-lang="fr">tag ou mot-clé de commit → build, canal, ignorer</span></td></tr><tr><td><code>x-lint.yml</code></td><td><span data-lang="en">shellcheck, actionlint, xstyle</span><span data-lang="fr">shellcheck, actionlint, xstyle</span></td></tr><tr><td><code>x-unit-tests.yml</code></td><td><span data-lang="en">Linux Debug and ASan, Windows under wine</span><span data-lang="fr">Linux Debug et ASan, Windows sous wine</span></td></tr><tr><td><code>x-packages.yml</code></td><td><span data-lang="en">RPM, DEB, Arch, mingw64 packages, signed on gh-pages</span><span data-lang="fr">paquets RPM, DEB, Arch, mingw64, signés sur gh-pages</span></td></tr><tr><td><code>x-release.yml</code></td><td><span data-lang="en">GitHub release from the CHANGELOG, packages attached</span><span data-lang="fr">release GitHub depuis le CHANGELOG, paquets joints</span></td></tr><tr><td><code>x-docs.yml</code></td><td><span data-lang="en"><code>docs/</code> on gh-pages</span><span data-lang="fr"><code>docs/</code> sur gh-pages</span></td></tr></tbody></table></div>
 <pre data-title=".github/workflows/ci.yml"><code>jobs:
   decide:
-    uses: TsukiNi22/libx/.github/workflows/x-decide.yml@v0.6.0
+    uses: TsukiNi22/libx/.github/workflows/x-decide.yml@v0.7.0
   packages:
     needs: decide
     if: needs.decide.outputs.build == 'true'
-    uses: TsukiNi22/libx/.github/workflows/x-packages.yml@v0.6.0
+    uses: TsukiNi22/libx/.github/workflows/x-packages.yml@v0.7.0
     with:
       stable: ${{ needs.decide.outputs.stable }}
       stable-option: MY_APP_STABLE_RELEASE
       packages: my-app my-app-op
     secrets: inherit</code></pre>
 <p><span data-lang="en">The packaging modules come with <code>libx-dev</code>: <code>include(XPackaging)</code> after <code>find_package(libx)</code> gives <code>x_packaging_begin</code>, <code>x_package</code> and <code>x_packaging_end</code>; <code>XBuildTypes</code> gives the Debug / Asan / Optimized flags.</span><span data-lang="fr">Les modules de paquets viennent avec <code>libx-dev</code> : <code>include(XPackaging)</code> après <code>find_package(libx)</code> donne <code>x_packaging_begin</code>, <code>x_package</code> et <code>x_packaging_end</code> ; <code>XBuildTypes</code> donne les options Debug / Asan / Optimized.</span></p>
+<p><span data-lang="en">The RPM of a release are signed before they are published (<code>sign</code> job). <code>install.ps1</code> unpacks a downloaded zip only when its SHA-256 is the expected one (<code>-Sha256</code>, else <code>SHA256SUMS</code>).</span><span data-lang="fr">Les RPM d’une version sont signés avant publication (job <code>sign</code>). <code>install.ps1</code> ne décompresse un zip téléchargé que si son SHA-256 est celui attendu (<code>-Sha256</code>, sinon <code>SHA256SUMS</code>).</span></p>
 </section>
 
 <!-- 13 -->
@@ -677,7 +685,7 @@ cmake --build build-windows --parallel 2</code></pre>
 </section>
 </main>
 </div>
-<footer class="site"><span data-lang="en"><span class="repo-name">libx</span> documentation · generated from the <a class="repo-link" href="https://github.com/TsukiNi22/libx">repository</a> (<span class="repo-version">v0.6.0</span>, <span class="repo-license">MIT</span>)</span><span data-lang="fr">Documentation de <span class="repo-name">libx</span> · générée depuis le <a class="repo-link" href="https://github.com/TsukiNi22/libx">dépôt</a> (<span class="repo-version">v0.6.0</span>, <span class="repo-license">MIT</span>)</span></footer>
+<footer class="site"><span data-lang="en"><span class="repo-name">libx</span> documentation · generated from the <a class="repo-link" href="https://github.com/TsukiNi22/libx">repository</a> (<span class="repo-version">v0.7.0</span>, <span class="repo-license">MIT</span>)</span><span data-lang="fr">Documentation de <span class="repo-name">libx</span> · générée depuis le <a class="repo-link" href="https://github.com/TsukiNi22/libx">dépôt</a> (<span class="repo-version">v0.7.0</span>, <span class="repo-license">MIT</span>)</span></footer>
 <script>
 // French texts of the page (English text -> French text), extend it with the page content
 window.DOC_FR = {

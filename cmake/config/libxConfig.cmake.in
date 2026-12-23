@@ -1,6 +1,6 @@
 @PACKAGE_INIT@
 
-# find_package(libx 0.6 CONFIG REQUIRED COMPONENTS app testkit) -> x::app, x::testkit
+# find_package(libx 0.7 CONFIG REQUIRED COMPONENTS app testkit) -> x::app, x::testkit
 include(CMakeFindDependencyMacro)
 find_dependency(utils @LIBX_UTILS_VERSION@ CONFIG)
 

@@ -14,6 +14,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## v0.7.0 - 2026-12-23
+
+What the applications of the suite needed. Nothing of the 0.6.0 API is removed or renamed.
+
+### Added
+- `x::app`: `start_detached` and `run_attached` (a program left running, or run on the terminal of the caller),
+  `catch_stop` / `wait_stop` / `request_stop`, `open_url`, `notify`, `parse_toml`, `Worker` and `Backlog`, a systemd
+  user `Timer` for `Service`, `Service::failed`, `Elevation::SudoNoPrompt` (`sudo -n`, never a password, no fallback)
+- `x::desktop`: workspace of a window, `moveToWorkspace`, `focused`, capture of the keys of the session (`ICapture`,
+  X11, Windows, Linux input devices)
+- `x::term`: `RawConsole` and `read_secret`; `KeyParser` drops the answers of the terminal (`expectPosition`)
+- `x::security`: incremental `Sha256`; `HostPolicy::codeFailures` replaces a pairing code tried too often
+- `x::net`: `LocalListener` / `connect_local`, asynchronous routes (`routeAsync`), files sent in pieces
+  (`Response::fromFile`), `Access::openSession`, `serve_until_signal`
+- `x::ui`: `TerminalWidget` `onTyped`, `reveal` and `setOverlay`
+- `x::suite`: `fetch_signed`, headers of `CurlOptions`, `is_line` / `is_file_name`, `ServiceState::Failed`
+- `x::testkit_desktop`: the fake windows have workspaces and a focus
+- Android shell: `Shell.openPinned` for native code, `AARS` (`.aar` libraries), `ACTIVITY`, public `Ui`
+- CI: the RPM are signed before the release and gh-pages take them (`sign` job, `sign-rpms.sh`)
+
+### Changed
+- Android shell: the pairing code of a link is no longer put in the URL of the page, it gets `window.xPairingCode`
+  and the event `x-pairing-code`
+- CI: `install.ps1` unpacks a downloaded zip only when its SHA-256 is the one of `-Sha256` or of `SHA256SUMS`
+- A service that gave up is `failed` in the status of an application, no longer `stopped`
+
 ## v0.6.0 - 2026-12-23
 
 ### Added
