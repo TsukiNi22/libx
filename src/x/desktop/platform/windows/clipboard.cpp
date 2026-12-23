@@ -1,0 +1,231 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file clipboard.cpp
+
+File Description:
+##  Clipboard of Windows
+\**************************************************************/
+
+#define WIN32_LEAN_AND_MEAN
+#define _Attribute
+#include <utils/utils.hpp>
+#include "x/desktop/platform/windows/wide.hpp"
+#include "x/desktop/clipboard/IClipboard.hpp"
+#include "x/desktop/clipboard/TextWatch.hpp"
+#include <shellapi.h>
+#include <windows.h>
+#include <optional>
+#include <cstring>
+#include <thread>
+#include <cwchar>
+
+//----------------------------------------------------------------//
+/* DEFINE */
+
+#define OPEN_TRIES 20 // another program may hold the clipboard
+#define WATCH_PERIOD std::chrono::milliseconds(300)
+
+//----------------------------------------------------------------//
+/* CLASS */
+
+// The clipboard held open: one program at a time
+class OpenedClipboard {
+    private:
+        bool _open = false;
+
+    public:
+        // ------------ Function ---------- //
+        _nodiscard inline bool isOpen(void) const {return this->_open;};
+
+        // ------------ Operator ---------- //
+        OpenedClipboard& operator=(const OpenedClipboard&) = delete;
+
+        // ---------- Constructor --------- //
+        OpenedClipboard(void)
+        {
+            for (int i = 0; i < OPEN_TRIES && !this->_open; ++i) {
+                this->_open = ::OpenClipboard(nullptr) != 0;
+                if (!this->_open) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+        };
+        OpenedClipboard(const OpenedClipboard&) = delete;
+
+        // ----------- Destructor --------- //
+        ~OpenedClipboard() noexcept {if (this->_open) (void)::CloseClipboard();};
+};
+
+class WinClipboard final: public x::desktop::IClipboard {
+    private:
+        const std::size_t _limit;
+        x::desktop::TextWatch _watch;
+
+    public:
+        // ---------- Pre-Function -------- //
+        _nodiscard std::vector<std::string> types(void) override;
+        _nodiscard x::desktop::Clip read(std::string_view type, const std::size_t limit) override;
+        bool write(std::string_view text) override;
+        void watch(std::function<void(const std::string&)> changed) override;
+
+        // ------------ Function ---------- //
+        _nodiscard std::string name(void) const override {return "win32";};
+
+        // ---------- Constructor --------- //
+        explicit WinClipboard(const std::size_t limit): _limit{limit} { /* Nothing */ };
+};
+
+//----------------------------------------------------------------//
+/* TOOLS */
+
+_cold static UINT png_format(void)
+{
+    static const UINT format = ::RegisterClipboardFormatW(L"PNG");
+
+    return format;
+}
+
+// The bytes of a format of the opened clipboard, nullopt when it is not held
+_cold static std::optional<std::string> bytes_of(const UINT format)
+{
+    const HANDLE handle = ::GetClipboardData(format);
+
+    if (handle == nullptr) return std::nullopt;
+
+    const void* data = ::GlobalLock(handle);
+    if (data == nullptr) return std::nullopt;
+    std::string bytes(static_cast<const char*>(data), ::GlobalSize(handle));
+    (void)::GlobalUnlock(handle);
+    return bytes;
+}
+
+// "file:///C:/a%20b", percent encoded UTF-8
+_cold static std::string uri_of(const std::wstring& path)
+{
+    static constexpr char DIGITS[] = "0123456789ABCDEF";
+    std::string uri = "file:///";
+
+    for (const char c: x::desktop::from_wide(path)) {
+        const unsigned char byte = static_cast<unsigned char>(c);
+        if (c == '\\') uri += '/';
+        else if (byte > 0x20 && byte < 0x7F && c != '%' && c != '#' && c != '?') uri += c;
+        else uri += {'%', DIGITS[byte >> 4], DIGITS[byte & 0xF]};
+    }
+    return uri;
+}
+
+// A DIB is a bitmap file without its file header
+_cold static std::string bitmap_of(const std::string& dib)
+{
+    BITMAPFILEHEADER file = {};
+    BITMAPINFOHEADER info = {};
+
+    if (dib.size() < sizeof(info)) return "";
+    std::memcpy(&info, dib.data(), sizeof(info));
+    const DWORD colors = info.biClrUsed != 0 ? info.biClrUsed : info.biBitCount <= 8 ? 1u << info.biBitCount : 0u;
+    const DWORD masks = info.biCompression == BI_BITFIELDS && info.biSize == sizeof(info) ? 12u : 0u;
+    file.bfType = 0x4D42; // "BM"
+    file.bfSize = static_cast<DWORD>(sizeof(file) + dib.size());
+    file.bfOffBits = static_cast<DWORD>(sizeof(file) + info.biSize + masks + colors * sizeof(RGBQUAD));
+    return std::string(reinterpret_cast<const char*>(&file), sizeof(file)) + dib;
+}
+
+//----------------------------------------------------------------//
+/* FUNCTION */
+
+std::vector<std::string> WinClipboard::types(void)
+{
+    const OpenedClipboard opened;
+    std::vector<std::string> types;
+
+    if (!opened.isOpen()) return types;
+    if (::IsClipboardFormatAvailable(CF_HDROP)) types.emplace_back("text/uri-list");
+    if (::IsClipboardFormatAvailable(png_format())) types.emplace_back("image/png");
+    if (::IsClipboardFormatAvailable(CF_DIB)) types.emplace_back("image/bmp");
+    if (::IsClipboardFormatAvailable(CF_UNICODETEXT)) types.emplace_back(X_CLIPBOARD_TEXT);
+    return types;
+}
+
+x::desktop::Clip WinClipboard::read(std::string_view type, const std::size_t limit)
+{
+    const OpenedClipboard opened;
+    std::optional<std::string> data;
+
+    if (!opened.isOpen()) return {x::desktop::ClipStatus::Failed, ""};
+    if (type == X_CLIPBOARD_TEXT) {
+        if (const std::optional<std::string> wide = bytes_of(CF_UNICODETEXT)) {
+            const wchar_t* text = reinterpret_cast<const wchar_t*>(wide->data());
+            data = x::desktop::from_wide(std::wstring_view(text, ::wcsnlen(text, wide->size() / sizeof(wchar_t))));
+        }
+    } else if (type == "text/uri-list") {
+        if (const HDROP drop = static_cast<HDROP>(::GetClipboardData(CF_HDROP))) {
+            data = "";
+            const UINT count = ::DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
+            for (UINT i = 0; i < count; ++i) {
+                std::wstring path(::DragQueryFileW(drop, i, nullptr, 0), L'\0');
+                (void)::DragQueryFileW(drop, i, path.data(), static_cast<UINT>(path.size() + 1));
+                *data += uri_of(path) + "\r\n";
+            }
+        }
+    } else if (type == "image/png") {
+        data = bytes_of(png_format());
+    } else if (type == "image/bmp") {
+        if (const std::optional<std::string> dib = bytes_of(CF_DIB)) data = bitmap_of(*dib);
+    }
+
+    if (!data) return {x::desktop::ClipStatus::Missing, ""};
+    if (data->size() > limit) return {x::desktop::ClipStatus::TooBig, ""};
+    return {x::desktop::ClipStatus::Ok, std::move(*data)};
+}
+
+bool WinClipboard::write(std::string_view text)
+{
+    if (text.empty() || text.size() > this->_limit) return false;
+
+    const std::wstring wide = x::desktop::to_wide(text);
+    const std::size_t size = (wide.size() + 1) * sizeof(wchar_t);
+    const HGLOBAL memory = ::GlobalAlloc(GMEM_MOVEABLE, size);
+    if (memory == nullptr) return false;
+    void* data = ::GlobalLock(memory);
+    if (data != nullptr) {
+        std::memcpy(data, wide.c_str(), size);
+        (void)::GlobalUnlock(memory);
+        this->_watch.wrote(text);
+        const OpenedClipboard opened;
+        // The system owns the memory once taken
+        if (opened.isOpen() && ::EmptyClipboard() && ::SetClipboardData(CF_UNICODETEXT, memory) != nullptr) return true;
+    }
+    (void)::GlobalFree(memory);
+    return false;
+}
+
+void WinClipboard::watch(std::function<void(const std::string&)> changed)
+{
+    this->_watch.start([this, sequence = DWORD{0}](void) mutable -> std::optional<std::string> {
+        const DWORD now = ::GetClipboardSequenceNumber();
+        if (now == sequence) return std::nullopt;
+        sequence = now;
+        x::desktop::Clip clip = this->read(X_CLIPBOARD_TEXT, this->_limit);
+        if (clip.status != x::desktop::ClipStatus::Ok) return std::nullopt;
+        return std::move(clip.data);
+    }, std::move(changed), WATCH_PERIOD, this->_limit);
+}
+
+std::unique_ptr<x::desktop::IClipboard> x::desktop::create_clipboard(const x::desktop::ClipboardOptions& options, std::string& error)
+{
+    error.clear();
+    if (options.session.display != x::desktop::DisplayServer::Windows) {
+        error = "no graphical session";
+        return nullptr;
+    }
+    return std::make_unique<WinClipboard>(options.limit);
+}

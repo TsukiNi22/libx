@@ -1,0 +1,85 @@
+# Sourced by build_apk.sh: the manifest (only the permissions the configuration needs) and the main activity
+
+xml_escape() {
+    local value="${1//&/\&amp;}"
+    value="${value//</\&lt;}"
+    value="${value//>/\&gt;}"
+    echo "${value//\"/\&quot;}"
+}
+
+permission() {
+    echo "    <uses-permission android:name=\"$1\" />"
+}
+
+write_permissions() {
+    local extra
+
+    permission android.permission.INTERNET
+    [[ "$UPDATE" != 1 ]] || permission android.permission.REQUEST_INSTALL_PACKAGES
+    if [[ "$CAMERA" == 1 ]]; then
+        permission android.permission.CAMERA
+        echo '    <uses-feature android:name="android.hardware.camera.any" android:required="false" />'
+    fi
+    if [[ "$MICROPHONE" == 1 ]]; then
+        permission android.permission.RECORD_AUDIO
+        permission android.permission.MODIFY_AUDIO_SETTINGS
+        echo '    <uses-feature android:name="android.hardware.microphone" android:required="false" />'
+    fi
+    for extra in $PERMISSIONS; do
+        [[ "$extra" == *.* ]] || extra="android.permission.$extra"
+        permission "$extra"
+    done
+}
+
+# The activity keeps the name <ID>.MainActivity: shortcuts and launchers of an installed application stay valid
+write_manifest() {
+    local label
+
+    label="$(xml_escape "$NAME")"
+    [[ "$label" != [@?]* ]] || label="\\$label"
+    {
+        cat <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="$ID">
+
+$(write_permissions)
+
+    <application
+        android:label="$label"
+        android:icon="@drawable/icon"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <activity
+            android:name="$ID.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="$SCHEME" />
+            </intent-filter>
+        </activity>
+XML
+        [[ "$UPDATE" != 1 ]] || printf '\n        <receiver\n            android:name="io.github.tsukini22.x.shell.InstallReceiver"\n            android:exported="false" />\n'
+        [[ -z "$MANIFEST_APPLICATION" ]] || cat "$MANIFEST_APPLICATION"
+        printf '    </application>\n</manifest>\n'
+    } > "$1"
+}
+
+write_activity() {
+    local folder="$1/${ID//./\/}"
+
+    mkdir -p "$folder"
+    printf 'package %s;\n\npublic final class MainActivity extends io.github.tsukini22.x.shell.ShellActivity {}\n' "$ID" > "$folder/MainActivity.java"
+}
