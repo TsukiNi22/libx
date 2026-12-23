@@ -27,7 +27,6 @@ File Description:
 
 //----------------------------------------------------------------//
 /* DEFINE */
-static constexpr std::string_view LIBRARY = "/x"; // prefix of the pack of libx
 static constexpr std::size_t MAX_PATH_SIZE = 512;
 static constexpr std::uintmax_t MAX_FILE_SIZE = 32 * 1024 * 1024; // of a folder
 
@@ -88,11 +87,6 @@ void x::web::Assets::add(const x::web::Pack& pack, std::string prefix)
     if (!prefix.empty() && (!safe_path(prefix) || prefix.back() == '/'))
         throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "Assets: a prefix is \"\" or \"/name\", not: " + prefix);
     this->_packs.emplace_back(std::move(prefix), pack);
-}
-
-void x::web::Assets::addLibrary(void) // xstyle: ignore CPP-SINGLE-STATEMENT
-{
-    this->add(x::web::library_pack(), std::string(LIBRARY));
 }
 
 void x::web::Assets::setFolder(const std::filesystem::path& folder)

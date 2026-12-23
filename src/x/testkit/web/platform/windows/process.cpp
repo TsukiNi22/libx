@@ -66,7 +66,7 @@ x::testkit::ChildProcess::ChildProcess(const std::filesystem::path& program, con
     this->_program = reinterpret_cast<std::intptr_t>(started.hProcess);
 }
 
-bool x::testkit::ChildProcess::running(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+bool x::testkit::ChildProcess::running(void) // xstyle: ignore CPP-SINGLE-STATEMENT (needs windows.h)
 {
     return ::WaitForSingleObject(reinterpret_cast<HANDLE>(this->_program), 0) == WAIT_TIMEOUT;
 }

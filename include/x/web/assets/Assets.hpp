@@ -58,12 +58,13 @@ class Assets {
         std::string _policy; // Content-Security-Policy, empty: the one of the server
         std::atomic<bool> _noStore = false;
 
+        static constexpr std::string_view LIBRARY = "/x"; // prefix of the pack of libx
+
     public:
         // ---------- Pre-Function -------- //
         /* setup */
         void add(const x::web::Pack& pack, std::string prefix = ""); // prefix: "" or "/name"
         void setFolder(const std::filesystem::path& folder); // development: serve this folder, throws InvalidArgument without index.html
-        void addLibrary(void); // theme and components of libx under "/x/"
 
         /* files */
         _nodiscard std::optional<x::web::Asset> find(std::string_view path) const;
@@ -73,6 +74,7 @@ class Assets {
 
         // ------------ Function ---------- //
         /* setter */
+        inline void addLibrary(void)              {this->add(x::web::library_pack(), std::string(LIBRARY));}; // theme and components of libx under "/x/"
         inline void setPolicy(std::string policy) {this->_policy = std::move(policy);}; // Content-Security-Policy instead of the one of the server
         inline void setNoStore(void) noexcept     {this->_noStore.store(true);}; // after sensitive data was shown: never kept by the browser again
 

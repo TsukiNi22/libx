@@ -139,12 +139,12 @@ static std::vector<std::string> strings_of(const x::app::Value& list)
     return strings;
 }
 
-std::vector<std::string> x::testkit::Browser::errors(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+std::vector<std::string> x::testkit::Browser::errors(void) // xstyle: ignore CPP-SINGLE-STATEMENT (uses helpers private to this file)
 {
     return strings_of(this->execute(ERRORS));
 }
 
-std::vector<std::string> x::testkit::Browser::unnamed(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+std::vector<std::string> x::testkit::Browser::unnamed(void) // xstyle: ignore CPP-SINGLE-STATEMENT (uses helpers private to this file)
 {
     return strings_of(this->execute(UNNAMED));
 }

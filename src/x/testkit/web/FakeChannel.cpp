@@ -31,7 +31,7 @@ x::testkit::FakeChannel::FakeChannel(x::testkit::MarionetteHandler handler)
     this->queue_({{"applicationType", "gecko"}, {"marionetteProtocol", 3}});
 }
 
-void x::testkit::FakeChannel::queue_(const x::app::Value& message) // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::testkit::FakeChannel::queue_(const x::app::Value& message) // xstyle: ignore CPP-SINGLE-STATEMENT (uses the private frames.hpp)
 {
     this->_out += x::testkit::frames::frame(message);
 }
