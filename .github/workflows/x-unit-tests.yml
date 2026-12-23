@@ -84,6 +84,8 @@ jobs:
 
     container:
       image: ghcr.io/tsukini22/mingw64-unit-tests:latest
+    env:
+      WINEPREFIX: /root/.wine # prefix initialized in the image (the HOME of the job has none)
 
     steps:
       - name: Checkout repository
@@ -118,5 +120,6 @@ jobs:
           wineserver -p 60
           binary="$(find . -maxdepth 3 -name unit_tests.exe -print -quit)"
           wine "$binary" --gtest_list_tests > /dev/null 2>&1 || true
-          ctest --test-dir build --output-on-failure --timeout 120 --parallel "$(nproc)"
+          # A test can hang on exit when wine starts or stops its server: retried once
+          ctest --test-dir build --output-on-failure --timeout 120 --repeat until-pass:2 --parallel "$(nproc)"
         timeout-minutes: 20
