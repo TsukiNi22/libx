@@ -18,14 +18,19 @@ jobs:
     needs: decide
     if: needs.decide.outputs.ignore == 'false' && github.ref_type == 'branch'
     uses: ./.github/workflows/x-lint.yml
+    with:
+      exclude: build,_deps,android/shell/vendor,src/x/security/pairing/qrcodegen # vendored code
 
   tests:
     needs: decide
     if: needs.decide.outputs.ignore == 'false'
     uses: ./.github/workflows/x-unit-tests.yml
     with:
-      dependencies: json-devel tomlplusplus-devel gtest-devel qt6-qtbase-devel
-      mingw-dependencies: json-devel tomlplusplus-devel # headers of the host, copied by the cross build
+      dependencies: >-
+        json-devel tomlplusplus-devel gtest-devel openssl-devel libX11-devel libXfixes-devel qt6-qtbase-devel
+        qt6-qtbase-gui dejavu-sans-fonts python3 jq openssl
+      # the headers of the host are copied by the cross build
+      mingw-dependencies: json-devel tomlplusplus-devel mingw64-openssl mingw64-qt6-qtbase python3
       toolchain: cmake/modules/mingw-w64.cmake
 
   packages:
@@ -35,10 +40,10 @@ jobs:
     with:
       stable: ${{ needs.decide.outputs.stable }}
       stable-option: LIBX_STABLE_RELEASE
-      dependencies: json-devel tomlplusplus-devel
-      packages: libx libx-dev libx-op libx-db libx-as
+      dependencies: json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel qt6-qtbase-devel python3
+      packages: libx libx-dev libx-op libx-db libx-as libx-ui-dev libx-testkit-ui-dev
       mingw-packages: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-libx-db
-      mingw-dependencies: json-devel tomlplusplus-devel
+      mingw-dependencies: json-devel tomlplusplus-devel mingw64-openssl mingw64-qt6-qtbase python3
       toolchain: cmake/modules/mingw-w64.cmake
     secrets: inherit
 
@@ -46,6 +51,8 @@ jobs:
     needs: packages
     if: github.ref_type == 'tag'
     uses: ./.github/workflows/x-release.yml
+    secrets:
+      XSUITE_UPDATE_KEY: ${{ secrets.XSUITE_UPDATE_KEY }}
 
   docs:
     needs: decide

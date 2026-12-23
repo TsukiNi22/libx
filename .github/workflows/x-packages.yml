@@ -107,7 +107,7 @@ jobs:
           set -euo pipefail
           cmake -S . -B build -D"$STABLE_OPTION=$STABLE" -DPACKAGE_RELEASE="$GITHUB_RUN_NUMBER"
           cmake --build build --target package_release --parallel "$(nproc)"
-        timeout-minutes: 15
+        timeout-minutes: 40
 
       - name: Check packages
         env:
@@ -175,7 +175,7 @@ jobs:
           cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" -D"$STABLE_OPTION=$STABLE" \
             -DPACKAGE_RELEASE="$GITHUB_RUN_NUMBER"
           cmake --build build --target package_release --parallel "$(nproc)"
-        timeout-minutes: 15
+        timeout-minutes: 40
 
       - name: Check packages
         env:

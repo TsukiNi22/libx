@@ -7,6 +7,14 @@ on:
       runner:
         type: string
         default: ubuntu-latest
+      app:
+        description: Name of the application in the update feed, the one of the repository when empty
+        type: string
+        default: ''
+    secrets:
+      XSUITE_UPDATE_KEY:
+        description: Ed25519 private key (PEM) signing updates.json, without it the release has no feed
+        required: false
 
 jobs:
   release:
@@ -41,6 +49,17 @@ jobs:
           merge-multiple: true
           path: ${{ runner.temp }}/assets
 
+      - name: Sign the update feed
+        env:
+          XSUITE_UPDATE_KEY: ${{ secrets.XSUITE_UPDATE_KEY }}
+          APP: ${{ inputs.app || github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          command -v jq > /dev/null || dnf install -y jq
+          command -v openssl > /dev/null || dnf install -y openssl
+          bash .libx/ci/scripts/update-feed.sh "$APP" "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" \
+            "$RUNNER_TEMP/assets" "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/feed"
+
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -56,5 +75,7 @@ jobs:
             sha256sum "${assets[@]}" | sed 's|  .*/|  |' > "$RUNNER_TEMP/SHA256SUMS"
             assets+=("$RUNNER_TEMP/SHA256SUMS")
           fi
+          # The signed feed, out of the checksums it repeats
+          [ -f "$RUNNER_TEMP/feed/updates.json" ] && assets+=("$RUNNER_TEMP/feed/updates.json" "$RUNNER_TEMP/feed/updates.json.sig")
           gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" \
             "${prerelease[@]}" "${assets[@]}"

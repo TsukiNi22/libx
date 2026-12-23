@@ -64,7 +64,7 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON
           cmake --build build --parallel "$(nproc)"
           ctest --test-dir build --output-on-failure --timeout 60 --parallel "$(nproc)"
-        timeout-minutes: 12
+        timeout-minutes: 30
 
       # Same tests with the AddressSanitizer (memory errors, leaks)
       - name: Tests (Asan)
@@ -73,7 +73,7 @@ jobs:
           cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Asan -DBUILD_TESTS=ON
           cmake --build build-asan --parallel "$(nproc)"
           ctest --test-dir build-asan --output-on-failure --timeout 120 --parallel "$(nproc)"
-        timeout-minutes: 15
+        timeout-minutes: 35
 
   windows:
     if: inputs.windows
@@ -122,4 +122,4 @@ jobs:
           wine "$binary" --gtest_list_tests > /dev/null 2>&1 || true
           # A test can hang on exit when wine starts or stops its server: retried once
           ctest --test-dir build --output-on-failure --timeout 120 --repeat until-pass:2 --parallel "$(nproc)"
-        timeout-minutes: 20
+        timeout-minutes: 40
