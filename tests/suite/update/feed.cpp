@@ -83,6 +83,19 @@ TEST(Feed, RefusesInvalidContent)
     }
 }
 
+TEST(Feed, ReadRelease)
+{
+    x::app::Value entry = sample()["apps"][0];
+
+    entry["extra"] = true; // unknown members are ignored
+    const x::suite::Release release = x::suite::read_release(entry);
+    EXPECT_EQ(release.name, sample()["apps"][0]["name"].get<std::string>());
+    EXPECT_EQ(release.version, sample()["apps"][0]["version"].get<std::string>());
+    entry["name"] = "../evil";
+    EXPECT_THROW((void)x::suite::read_release(entry), utils::exception::IException);
+    EXPECT_THROW((void)x::suite::read_release(x::app::Value::array()), utils::exception::IException);
+}
+
 TEST(Feed, FindUpdate)
 {
     const x::suite::Feed feed = x::suite::read_feed(sample().dump());

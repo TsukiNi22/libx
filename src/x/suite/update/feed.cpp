@@ -66,7 +66,7 @@ static x::suite::Asset asset_of(const x::app::Value& value)
     return asset;
 }
 
-static x::suite::Release release_of(const x::app::Value& value)
+x::suite::Release x::suite::read_release(const x::app::Value& value)
 {
     require(value.is_object(), "an application is not an object");
 
@@ -103,7 +103,7 @@ x::suite::Feed x::suite::read_feed(std::string_view text)
     feed.sequence = root["sequence"].get<std::uint64_t>();
 
     for (const x::app::Value& app: list_of(root, "apps"))
-        feed.apps.push_back(release_of(app));
+        feed.apps.push_back(x::suite::read_release(app));
     return feed;
 }
 
