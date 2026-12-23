@@ -18,6 +18,8 @@ File Description:
 \**************************************************************/
 
 #include "x/app/doctor/Doctor.hpp"
+#include "x/app/paths/files.hpp"
+#include "x/testkit/Sandbox.hpp"
 #include <gtest/gtest.h>
 #include <stdexcept>
 
@@ -41,12 +43,19 @@ TEST(Doctor, Report)
     EXPECT_EQ(x::app::report_json(findings)["checks"][2]["health"], "failure");
 }
 
+// A PATH of the test: the one of the machine says nothing sure (wine of a container)
 TEST(Doctor, FindProgram)
 {
+    x::testkit::Sandbox sandbox;
     #ifndef _WIN32
-        EXPECT_TRUE(x::app::find_program("sh").has_value());
+        const std::string file = "tool";
     #else
-        EXPECT_TRUE(x::app::find_program("cmd").has_value());
+        const std::string file = "tool.exe";
     #endif
+
+    x::app::write_file(sandbox.path("bin/" + file), "");
+    std::filesystem::permissions(sandbox.path("bin/" + file), std::filesystem::perms::owner_exec, std::filesystem::perm_options::add);
+    sandbox.set("PATH", sandbox.path("bin").string());
+    EXPECT_EQ(x::app::find_program("tool"), sandbox.path("bin") / file);
     EXPECT_EQ(x::app::find_program("no-such-program-of-libx"), std::nullopt);
 }
