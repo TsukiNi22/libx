@@ -3,5 +3,6 @@ x_section(testkit
     SOURCES
         Sandbox.cpp
         fuzz.cpp
+        JobProbe.cpp
     DEPENDS x::app
 )

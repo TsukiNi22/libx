@@ -4,6 +4,7 @@ x_tests(app
         paths/files.cpp
         settings/Document.cpp
         settings/Schema.cpp
+        job/Job.cpp
         log/AuditLog.cpp
         log/TextLog.cpp
         cli/common.cpp

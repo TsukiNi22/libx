@@ -10,6 +10,9 @@ x_section(app
         settings/toml.cpp
         settings/edit.cpp
 
+        ## job
+        job/Job.cpp
+
         ## log
         log/AuditLog.cpp
         log/TextLog.cpp
@@ -29,7 +32,8 @@ x_section(app
         platform/${X_PLATFORM}/system.cpp
         platform/${X_PLATFORM}/Service.cpp
         platform/${X_PLATFORM}/Autostart.cpp
-    DEPENDS utils::utils x_json $<$<PLATFORM_ID:Windows>:advapi32>
+    DEPENDS utils::utils x_json Threads::Threads $<$<PLATFORM_ID:Windows>:advapi32>
+    FIND "Threads"
     PRIVATE_INCLUDES ${X_TOML_INCLUDE}
 )
 
