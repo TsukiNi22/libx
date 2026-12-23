@@ -32,6 +32,7 @@ File Description:
 #define PROPERTY_LIMIT 4096 // 32 bit items of a property
 #define SOURCE_PAGER 2 // the request comes from a pager: obeyed
 #define STATE_REMOVE 0 // _NET_WM_STATE
+#define EVERY_DESKTOP 0xFFFFFFFFUL // _NET_WM_DESKTOP of a sticky window
 
 //----------------------------------------------------------------//
 /* CLASS */
@@ -54,6 +55,8 @@ class X11Windows final: public x::desktop::IWindows {
         bool activate(const std::uint64_t id) override;
         bool place(const std::uint64_t id, const x::desktop::Rect& frame) override;
         bool close(const std::uint64_t id) override;
+        bool moveToWorkspace(const std::uint64_t id, const int workspace) override;
+        _nodiscard std::optional<std::uint64_t> focused(void) override;
 
         // ------------ Function ---------- //
         _nodiscard std::string name(void) const override {return "x11";};
@@ -118,6 +121,8 @@ std::optional<x::desktop::WindowInfo> X11Windows::describe_(const Window window)
 
     const std::vector<unsigned long> pid = this->numbers_(window, this->_display->atom("_NET_WM_PID"), XA_CARDINAL);
     if (!pid.empty()) info.pid = static_cast<long long>(pid.front());
+    const std::vector<unsigned long> desktop = this->numbers_(window, this->_display->atom("_NET_WM_DESKTOP"), XA_CARDINAL);
+    if (!desktop.empty() && (desktop.front() & EVERY_DESKTOP) != EVERY_DESKTOP) info.workspace = static_cast<int>(desktop.front()) + 1;
     if (x.getClassHint(this->_display->get(), window, &hint) != 0) {
         if (hint.res_class != nullptr) info.app = hint.res_class;
         if (hint.res_class != nullptr) (void)x.free(hint.res_class);
@@ -196,6 +201,29 @@ bool X11Windows::close(const std::uint64_t id)
     this->send_(window, "_NET_CLOSE_WINDOW", {CurrentTime, SOURCE_PAGER, 0, 0, 0});
     (void)this->_display->x().flush(this->_display->get());
     return true;
+}
+
+bool X11Windows::moveToWorkspace(const std::uint64_t id, const int workspace)
+{
+    std::lock_guard<std::mutex> lock(this->_lock);
+    const Window window = static_cast<Window>(id);
+
+    if (workspace < 1 || !this->exists_(window)) return false;
+
+    const std::vector<unsigned long> count = this->numbers_(this->_display->root(), this->_display->atom("_NET_NUMBER_OF_DESKTOPS"), XA_CARDINAL);
+    if (count.empty() || static_cast<unsigned long>(workspace) > count.front()) return false;
+    this->send_(window, "_NET_WM_DESKTOP", {workspace - 1, SOURCE_PAGER, 0, 0, 0});
+    (void)this->_display->x().flush(this->_display->get());
+    return true;
+}
+
+std::optional<std::uint64_t> X11Windows::focused(void)
+{
+    std::lock_guard<std::mutex> lock(this->_lock);
+    const std::vector<unsigned long> active = this->numbers_(this->_display->root(), this->_display->atom("_NET_ACTIVE_WINDOW"), XA_WINDOW);
+
+    if (active.empty() || active.front() == 0) return std::nullopt;
+    return static_cast<std::uint64_t>(active.front());
 }
 
 std::unique_ptr<x::desktop::IWindows> x::desktop::create_x11_windows(std::string& error)

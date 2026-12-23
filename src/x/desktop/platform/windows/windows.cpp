@@ -41,6 +41,7 @@ class WinWindows final: public x::desktop::IWindows {
         bool activate(const std::uint64_t id) override;
         bool place(const std::uint64_t id, const x::desktop::Rect& frame) override;
         bool close(const std::uint64_t id) override;
+        _nodiscard std::optional<std::uint64_t> focused(void) override;
 
         // ------------ Function ---------- //
         _nodiscard std::string name(void) const override {return "win32";};
@@ -131,7 +132,7 @@ std::vector<x::desktop::WindowInfo> WinWindows::list(void)
     return windows;
 }
 
-std::optional<x::desktop::WindowInfo> WinWindows::info(const std::uint64_t id) // xstyle: ignore CPP-SINGLE-STATEMENT
+std::optional<x::desktop::WindowInfo> WinWindows::info(const std::uint64_t id) // xstyle: ignore CPP-SINGLE-STATEMENT (needs windows.h)
 {
     return describe(handle_of(id)); // also the minimized ones
 }
@@ -159,6 +160,18 @@ bool WinWindows::close(const std::uint64_t id)
     const HWND window = handle_of(id);
 
     return ::IsWindow(window) && ::PostMessageW(window, WM_CLOSE, 0, 0) != 0;
+}
+
+std::optional<std::uint64_t> WinWindows::focused(void)
+{
+    HWND window = ::GetForegroundWindow();
+
+    if (window != nullptr && !describe(window)) window = ::GetAncestor(window, GA_ROOTOWNER); // a dialog: its window
+    if (window == nullptr) return std::nullopt;
+
+    const std::optional<x::desktop::WindowInfo> info = describe(window);
+    if (!info) return std::nullopt;
+    return info->id;
 }
 
 std::unique_ptr<x::desktop::IWindows> x::desktop::create_windows(const x::desktop::WindowsOptions& options, std::string& error)

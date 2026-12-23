@@ -15,6 +15,7 @@ x_tests(desktop
         session.cpp
         doctor.cpp
         window/IWindows.cpp
+        input/ICapture.cpp
         input/IInjector.cpp
         input/keymap.cpp
         input/Layout.cpp

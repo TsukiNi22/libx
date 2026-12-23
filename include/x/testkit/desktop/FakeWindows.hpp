@@ -47,12 +47,14 @@ class FakeWindows final: public x::desktop::IWindows {
         bool activate(const std::uint64_t id) override;
         bool place(const std::uint64_t id, const x::desktop::Rect& frame) override;
         bool close(const std::uint64_t id) override;
+        bool moveToWorkspace(const std::uint64_t id, const int workspace) override; // 1 based
 
         // ------------ Function ---------- //
         /* getter */
-        _nodiscard std::string name(void) const override                   {return "fake";};
-        _nodiscard inline std::uint64_t active(void) const                 {return this->_active;};
-        _nodiscard std::vector<x::desktop::WindowInfo> list(void) override {return this->_windows;};
+        _nodiscard std::string name(void) const override   {return "fake";};
+        _nodiscard inline std::optional<std::uint64_t> focused(void) override {return this->_active == 0 ? std::nullopt : std::optional(this->_active);};
+        _nodiscard inline std::uint64_t active(void) const {return this->_active;};
+        _nodiscard std::vector<x::desktop::WindowInfo> list(void) override    {return this->_windows;};
 };
 
 } // namespace end

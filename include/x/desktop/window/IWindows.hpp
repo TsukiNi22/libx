@@ -41,6 +41,7 @@ struct WindowInfo {
     std::string app = ""; // application id, window class or program name
     long long pid = 0; // 0 = unknown
     x::desktop::Rect frame; // desktop pixels
+    int workspace = 0; // 1 based, 0 = unknown or on every workspace
 };
 
 // GNOME gives its windows only to a Shell extension: the D-Bus object of the one of the application
@@ -60,7 +61,8 @@ struct WindowsOptions {
 
 /*
  * The normal visible windows (no panel, no dock, no minimized one)
- * activate(), place() and close() return false when the window is gone or the desktop refuses
+ * activate(), place(), close() and moveToWorkspace() return false when the window is gone or the desktop refuses
+ * Workspaces are given by Sway, Hyprland, KDE, X11 and a GNOME extension that knows them, not by Windows and macOS
 */
 class IWindows {
     public:
@@ -71,6 +73,11 @@ class IWindows {
         virtual bool place(const std::uint64_t id, const x::desktop::Rect& frame) = 0; // moved and resized
         virtual bool close(const std::uint64_t id) = 0; // asks, the application may keep it
         _nodiscard virtual std::string name(void) const = 0; // "sway", "hyprland", "kwin", "gnome-shell", "x11", "win32", "quartz"
+
+        // ------------ Function ---------- //
+        /* tools, what a desktop may not give */
+        inline virtual bool moveToWorkspace(const std::uint64_t, const int)  {return false;}; // id, workspace (1 based); false too when unsupported
+        _nodiscard inline virtual std::optional<std::uint64_t> focused(void) {return std::nullopt;}; // the window with the keyboard, nullopt: none or unknown
 
         // ----------- Destructor --------- //
         virtual ~IWindows() = default;

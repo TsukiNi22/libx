@@ -30,6 +30,7 @@ class QuartzWindows final: public x::desktop::IWindows {
     public:
         // ---------- Pre-Function -------- //
         _nodiscard std::vector<x::desktop::WindowInfo> list(void) override;
+        _nodiscard std::optional<std::uint64_t> focused(void) override;
 
         // ------------ Function ---------- //
         /* Quartz only lists */
@@ -80,6 +81,15 @@ std::vector<x::desktop::WindowInfo> QuartzWindows::list(void)
     }
     ::CFRelease(all);
     return windows;
+}
+
+// The list is in stacking order: the front one has the keyboard
+std::optional<std::uint64_t> QuartzWindows::focused(void)
+{
+    const std::vector<x::desktop::WindowInfo> windows = this->list();
+
+    if (windows.empty()) return std::nullopt;
+    return windows.front().id;
 }
 
 std::unique_ptr<x::desktop::IWindows> x::desktop::create_windows(const x::desktop::WindowsOptions& options, std::string& error)

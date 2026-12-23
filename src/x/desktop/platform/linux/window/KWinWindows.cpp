@@ -43,14 +43,27 @@ File Description:
 static constexpr std::string_view LIST_SCRIPT = R"JS(
 var all = workspace.windowList ? workspace.windowList() : workspace.clientList();
 var found = [];
+// Plasma 6 gives a list of desktops (empty: all), Plasma 5 a number (-1: all)
+function numberOf(w) {
+    if (w.desktops === undefined) return w.desktop > 0 ? w.desktop : 0;
+    if (w.desktops.length !== 1) return 0;
+    for (var j = 0; j < workspace.desktops.length; ++j)
+        if (workspace.desktops[j].id === w.desktops[0].id) return j + 1;
+    return 0;
+}
 for (var i = 0; i < all.length; ++i) {
     var w = all[i];
     if (!w.normalWindow && !w.dialog) continue;
     var g = w.frameGeometry;
     found.push({uuid: String(w.internalId), title: String(w.caption), app: String(w.resourceClass), pid: w.pid,
-        x: Math.round(g.x), y: Math.round(g.y), width: Math.round(g.width), height: Math.round(g.height)});
+        x: Math.round(g.x), y: Math.round(g.y), width: Math.round(g.width), height: Math.round(g.height), workspace: numberOf(w)});
 }
 var answer = found;
+)JS";
+
+static constexpr std::string_view FOCUSED_SCRIPT = R"JS(
+var w = workspace.activeWindow !== undefined ? workspace.activeWindow : workspace.activeClient;
+var answer = w && (w.normalWindow || w.dialog) ? String(w.internalId) : "";
 )JS";
 
 /* {} = the window, then what to do with it */
@@ -68,6 +81,9 @@ for (var i = 0; i < all.length; ++i) {{
 static constexpr std::string_view ACTIVATE = "w.minimized = false; if (workspace.activeWindow !== undefined) workspace.activeWindow = w; else workspace.activeClient = w;";
 static constexpr std::string_view PLACE = "if (w.setMaximize) w.setMaximize(false, false); w.frameGeometry = {{x: {}, y: {}, width: {}, height: {}}};";
 static constexpr std::string_view CLOSE = "w.closeWindow();";
+// {0} = the workspace, 1 based; "continue" leaves the answer false
+static constexpr std::string_view MOVE = "if (w.desktops !== undefined) {{ if ({0} > workspace.desktops.length) continue; w.desktops = [workspace.desktops[{0} - 1]]; }} "
+    "else {{ if ({0} > workspace.desktops) continue; w.desktop = {0}; }}";
 
 //----------------------------------------------------------------//
 /* CLASS */
@@ -87,12 +103,14 @@ class KWinWindows final: public x::desktop::IWindows {
     public:
         // ---------- Pre-Function -------- //
         _nodiscard std::vector<x::desktop::WindowInfo> list(void) override;
+        _nodiscard std::optional<std::uint64_t> focused(void) override;
 
         // ------------ Function ---------- //
-        _nodiscard std::string name(void) const override                           {return "kwin";};
-        bool activate(const std::uint64_t id) override                             {return this->act_(id, ACTIVATE);};
+        _nodiscard std::string name(void) const override {return "kwin";};
+        bool activate(const std::uint64_t id) override   {return this->act_(id, ACTIVATE);};
         bool place(const std::uint64_t id, const x::desktop::Rect& frame) override {return this->act_(id, std::format(PLACE, frame.x, frame.y, frame.width, frame.height));};
-        bool close(const std::uint64_t id) override                                {return this->act_(id, CLOSE);};
+        bool close(const std::uint64_t id) override      {return this->act_(id, CLOSE);};
+        bool moveToWorkspace(const std::uint64_t id, const int workspace) override {return workspace > 0 && this->act_(id, std::format(MOVE, workspace));};
 
         // ---------- Constructor --------- //
         explicit KWinWindows(std::unique_ptr<x::desktop::SessionBus> bus): _bus{std::move(bus)} { /* Nothing */ };
@@ -174,6 +192,7 @@ std::vector<x::desktop::WindowInfo> KWinWindows::list_(void)
         window.pid = x::desktop::number_of(entry, "pid");
         window.frame = {static_cast<int>(x::desktop::number_of(entry, "x")), static_cast<int>(x::desktop::number_of(entry, "y")),
             static_cast<int>(x::desktop::number_of(entry, "width")), static_cast<int>(x::desktop::number_of(entry, "height"))};
+        window.workspace = static_cast<int>(x::desktop::number_of(entry, "workspace"));
         this->_uuids[window.id] = uuid;
         windows.push_back(std::move(window));
     }
@@ -197,6 +216,21 @@ std::vector<x::desktop::WindowInfo> KWinWindows::list(void)
     std::lock_guard<std::mutex> lock(this->_lock);
 
     return this->list_();
+}
+
+std::optional<std::uint64_t> KWinWindows::focused(void)
+{
+    std::lock_guard<std::mutex> lock(this->_lock);
+    const std::optional<std::string> answer = this->run_(FOCUSED_SCRIPT);
+
+    if (!answer) return std::nullopt;
+
+    const x::app::Value uuid = x::app::Value::parse(*answer, nullptr, false);
+    if (!uuid.is_string() || uuid.get<std::string>().empty()) return std::nullopt;
+
+    const std::uint64_t id = id_of(uuid.get<std::string>());
+    this->_uuids[id] = uuid.get<std::string>();
+    return id;
 }
 
 std::unique_ptr<x::desktop::IWindows> x::desktop::create_kwin_windows(std::string& error)

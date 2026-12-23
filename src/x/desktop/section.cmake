@@ -25,6 +25,7 @@ if(X_PLATFORM STREQUAL "linux")
         platform/linux/input/xkb.cpp
         platform/linux/input/UInputInjector.cpp
         platform/linux/input/XTestInjector.cpp
+        platform/linux/input/capture.cpp
         platform/linux/clipboard/factory.cpp
         platform/linux/clipboard/X11Clipboard.cpp
         platform/linux/clipboard/X11Request.cpp
@@ -34,6 +35,7 @@ else()
     list(APPEND x_desktop_platform
         platform/${X_PLATFORM}/windows.cpp
         platform/${X_PLATFORM}/injector.cpp
+        platform/${X_PLATFORM}/capture.cpp
         platform/${X_PLATFORM}/clipboard.cpp
     )
 endif()

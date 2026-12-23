@@ -72,6 +72,14 @@ struct X11Library {
     decltype(&::XFlush) flush = load<decltype(&::XFlush)>("XFlush");
     decltype(&::XSync) sync = load<decltype(&::XSync)>("XSync");
     decltype(&::XFree) free = load<decltype(&::XFree)>("XFree");
+
+    /* capture of the keys */
+    decltype(&::XQueryExtension) queryExtension = load<decltype(&::XQueryExtension)>("XQueryExtension");
+    decltype(&::XGetEventData) getEventData = load<decltype(&::XGetEventData)>("XGetEventData");
+    decltype(&::XFreeEventData) freeEventData = load<decltype(&::XFreeEventData)>("XFreeEventData");
+    decltype(&::XkbGetState) keyboardState = load<decltype(&::XkbGetState)>("XkbGetState");
+    decltype(&::XkbLookupKeySym) lookupKeySym = load<decltype(&::XkbLookupKeySym)>("XkbLookupKeySym");
+    decltype(&::XRefreshKeyboardMapping) refreshMapping = load<decltype(&::XRefreshKeyboardMapping)>("XRefreshKeyboardMapping");
 };
 
 //----------------------------------------------------------------//

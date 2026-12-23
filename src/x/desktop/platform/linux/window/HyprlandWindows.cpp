@@ -23,6 +23,7 @@ File Description:
 #include "x/desktop/platform/linux/window/json.hpp"
 #include "x/desktop/platform/linux/socket.hpp"
 #include <nlohmann/json.hpp>
+#include <algorithm>
 #include <optional>
 #include <cstdlib>
 #include <format>
@@ -44,6 +45,8 @@ class HyprlandWindows final: public x::desktop::IWindows {
         // ---------- Pre-Function -------- //
         _nodiscard std::vector<x::desktop::WindowInfo> list(void) override;
         bool place(const std::uint64_t id, const x::desktop::Rect& frame) override;
+        bool moveToWorkspace(const std::uint64_t id, const int workspace) override {return workspace > 0 && this->dispatch_(std::format("movetoworkspacesilent {},address:0x{:x}", workspace, id));};
+        _nodiscard std::optional<std::uint64_t> focused(void) override;
 
         // ------------ Function ---------- //
         _nodiscard std::string name(void) const override {return "hyprland";};
@@ -64,6 +67,15 @@ _cold static int pair_of(const x::app::Value& client, const char* key, const std
 
     if (it == client.end() || !it->is_array() || it->size() != 2 || !(*it)[index].is_number()) return 0;
     return (*it)[index].get<int>();
+}
+
+// "workspace": {"id": n, "name": ...}, negative for the special ones
+_cold static int workspace_of(const x::app::Value& client)
+{
+    auto it = client.find("workspace");
+
+    if (it == client.end() || !it->is_object()) return 0;
+    return static_cast<int>(std::max(x::desktop::number_of(*it, "id"), 0LL));
 }
 
 //----------------------------------------------------------------//
@@ -94,6 +106,7 @@ std::vector<x::desktop::WindowInfo> HyprlandWindows::list(void)
         window.app = x::desktop::text_of(client, "class");
         window.pid = x::desktop::number_of(client, "pid");
         window.frame = {pair_of(client, "at", 0), pair_of(client, "at", 1), pair_of(client, "size", 0), pair_of(client, "size", 1)};
+        window.workspace = workspace_of(client);
         if (window.id != 0) windows.push_back(std::move(window));
     }
     return windows;
@@ -105,6 +118,20 @@ bool HyprlandWindows::place(const std::uint64_t id, const x::desktop::Rect& fram
     if (!this->dispatch_(std::format("setfloating address:0x{:x}", id))) return false;
     if (!this->dispatch_(std::format("resizewindowpixel exact {} {},address:0x{:x}", frame.width, frame.height, id))) return false;
     return this->dispatch_(std::format("movewindowpixel exact {} {},address:0x{:x}", frame.x, frame.y, id));
+}
+
+std::optional<std::uint64_t> HyprlandWindows::focused(void)
+{
+    const std::optional<std::string> answer = this->send_("j/activewindow");
+
+    if (!answer) return std::nullopt;
+
+    const x::app::Value window = x::app::Value::parse(*answer, nullptr, false);
+    if (!window.is_object()) return std::nullopt;
+
+    const std::uint64_t id = std::strtoull(x::desktop::text_of(window, "address").c_str(), nullptr, 16); // {} when none
+    if (id == 0) return std::nullopt;
+    return id;
 }
 
 std::unique_ptr<x::desktop::IWindows> x::desktop::create_hyprland_windows(const std::string& socket, std::string& error)

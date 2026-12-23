@@ -56,6 +56,15 @@ bool x::testkit::FakeWindows::place(const std::uint64_t id, const x::desktop::Re
     return true;
 }
 
+bool x::testkit::FakeWindows::moveToWorkspace(const std::uint64_t id, const int workspace)
+{
+    x::desktop::WindowInfo* window = this->find_(id);
+
+    if (window == nullptr || workspace < 1) return false;
+    window->workspace = workspace;
+    return true;
+}
+
 bool x::testkit::FakeWindows::close(const std::uint64_t id)
 {
     if (std::erase_if(this->_windows, [id](const x::desktop::WindowInfo& window) {return window.id == id;}) == 0) return false;

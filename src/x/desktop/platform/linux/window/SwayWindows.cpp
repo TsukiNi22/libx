@@ -23,6 +23,7 @@ File Description:
 #include "x/desktop/platform/linux/window/json.hpp"
 #include "x/desktop/platform/linux/socket.hpp"
 #include <nlohmann/json.hpp>
+#include <algorithm>
 #include <optional>
 #include <cstring>
 #include <format>
@@ -51,6 +52,8 @@ class SwayWindows final: public x::desktop::IWindows {
         // ---------- Pre-Function -------- //
         _nodiscard std::vector<x::desktop::WindowInfo> list(void) override;
         bool place(const std::uint64_t id, const x::desktop::Rect& frame) override;
+        bool moveToWorkspace(const std::uint64_t id, const int workspace) override {return workspace > 0 && this->run_(std::format("[con_id={}] move container to workspace number {}", id, workspace));};
+        _nodiscard std::optional<std::uint64_t> focused(void) override;
 
         // ------------ Function ---------- //
         _nodiscard std::string name(void) const override {return "sway";};
@@ -65,9 +68,11 @@ class SwayWindows final: public x::desktop::IWindows {
 /* TOOLS */
 
 // The views are the nodes with a process, under outputs, workspaces and containers
-_hot static void collect(const x::app::Value& node, std::vector<x::desktop::WindowInfo>& windows)
+_hot static void collect(const x::app::Value& node, int workspace, std::vector<x::desktop::WindowInfo>& windows, std::optional<std::uint64_t>& focused)
 {
     if (x::desktop::text_of(node, "name") == "__i3") return; // the scratchpad is not shown
+    // A workspace without number has -1
+    if (x::desktop::text_of(node, "type") == "workspace") workspace = static_cast<int>(std::max(x::desktop::number_of(node, "num"), 0LL));
 
     if (node.contains("pid")) {
         x::desktop::WindowInfo window;
@@ -81,12 +86,14 @@ _hot static void collect(const x::app::Value& node, std::vector<x::desktop::Wind
             window.frame = {static_cast<int>(x::desktop::number_of(rect, "x")), static_cast<int>(x::desktop::number_of(rect, "y")),
                 static_cast<int>(x::desktop::number_of(rect, "width")), static_cast<int>(x::desktop::number_of(rect, "height"))};
         }
+        window.workspace = workspace;
+        if (node.contains("focused") && node["focused"] == true) focused = window.id;
         windows.push_back(std::move(window));
     }
     for (const char* children: {"nodes", "floating_nodes"}) {
         if (!node.contains(children)) continue;
         for (const x::app::Value& child: node[children])
-            collect(child, windows);
+            collect(child, workspace, windows, focused);
     }
 }
 
@@ -129,12 +136,26 @@ std::vector<x::desktop::WindowInfo> SwayWindows::list(void)
 {
     const std::optional<std::string> answer = this->send_(IPC_GET_TREE, "");
     std::vector<x::desktop::WindowInfo> windows;
+    std::optional<std::uint64_t> focused;
 
     if (!answer) return windows;
 
     const x::app::Value tree = x::app::Value::parse(*answer, nullptr, false);
-    if (tree.is_object()) collect(tree, windows);
+    if (tree.is_object()) collect(tree, 0, windows, focused);
     return windows;
+}
+
+std::optional<std::uint64_t> SwayWindows::focused(void)
+{
+    const std::optional<std::string> answer = this->send_(IPC_GET_TREE, "");
+    std::vector<x::desktop::WindowInfo> windows;
+    std::optional<std::uint64_t> focused;
+
+    if (!answer) return std::nullopt;
+
+    const x::app::Value tree = x::app::Value::parse(*answer, nullptr, false);
+    if (tree.is_object()) collect(tree, 0, windows, focused);
+    return focused;
 }
 
 bool SwayWindows::place(const std::uint64_t id, const x::desktop::Rect& frame)

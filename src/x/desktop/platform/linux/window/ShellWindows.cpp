@@ -21,6 +21,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/desktop/platform/linux/window/backends.hpp"
 #include "x/desktop/platform/linux/dbus.hpp"
+#include <unordered_map>
 #include <algorithm>
 #include <mutex>
 
@@ -48,6 +49,8 @@ class ShellWindows final: public x::desktop::IWindows {
         bool activate(const std::uint64_t id) override;
         bool place(const std::uint64_t id, const x::desktop::Rect& frame) override;
         bool close(const std::uint64_t id) override;
+        bool moveToWorkspace(const std::uint64_t id, const int workspace) override;
+        _nodiscard std::optional<std::uint64_t> focused(void) override;
 
         // ------------ Function ---------- //
         _nodiscard std::string name(void) const override {return "gnome-shell";};
@@ -77,6 +80,14 @@ std::optional<std::vector<x::desktop::WindowInfo>> ShellWindows::query(std::stri
 
     if (!answer) return std::nullopt;
     if (answer->empty()) return windows;
+
+    // a(ti): id, workspace; an extension without the method leaves them unknown
+    std::string ignored;
+    const std::optional<std::vector<x::desktop::BusValue>> placed = this->_bus->call({this->_shell.destination, this->_shell.path, this->_shell.interface, "GetWorkspaces"}, {}, ignored);
+    std::unordered_map<std::uint64_t, int> workspaces;
+    if (placed && !placed->empty())
+        for (const x::desktop::BusValue& entry: placed->front().items)
+            if (entry.items.size() >= 2) workspaces[static_cast<std::uint64_t>(entry.items[0].number)] = static_cast<int>(entry.items[1].number);
     for (const x::desktop::BusValue& entry: answer->front().items) {
         if (entry.items.size() < WINDOW_FIELDS) continue;
         x::desktop::WindowInfo window;
@@ -86,6 +97,7 @@ std::optional<std::vector<x::desktop::WindowInfo>> ShellWindows::query(std::stri
         window.pid = entry.items[3].number;
         window.frame = {static_cast<int>(entry.items[4].number), static_cast<int>(entry.items[5].number),
             static_cast<int>(entry.items[6].number), static_cast<int>(entry.items[7].number)};
+        if (const auto found = workspaces.find(window.id); found != workspaces.end()) window.workspace = found->second;
         windows.push_back(std::move(window));
     }
     return windows;
@@ -112,6 +124,21 @@ bool ShellWindows::place(const std::uint64_t id, const x::desktop::Rect& frame)
 bool ShellWindows::close(const std::uint64_t id)
 {
     return this->call_("CloseWindow", {id});
+}
+
+bool ShellWindows::moveToWorkspace(const std::uint64_t id, const int workspace)
+{
+    return workspace > 0 && this->call_("MoveToWorkspace", {id, static_cast<std::int32_t>(workspace)});
+}
+
+std::optional<std::uint64_t> ShellWindows::focused(void)
+{
+    std::lock_guard<std::mutex> lock(this->_lock);
+    std::string error;
+    const std::optional<std::vector<x::desktop::BusValue>> answer = this->_bus->call({this->_shell.destination, this->_shell.path, this->_shell.interface, "GetFocusedWindow"}, {}, error);
+
+    if (!answer || answer->empty() || answer->front().number == 0) return std::nullopt;
+    return static_cast<std::uint64_t>(answer->front().number);
 }
 
 std::unique_ptr<x::desktop::IWindows> x::desktop::create_shell_windows(const x::desktop::ShellExtension& shell, std::string& error)
