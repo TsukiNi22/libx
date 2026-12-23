@@ -6,6 +6,8 @@ libx is under the MIT license (see `LICENSE`). It also holds or uses the followi
 | --------- | ------- | ------- | --- |
 | [JSON for Modern C++](https://github.com/nlohmann/json) | 3.x | MIT | public headers of libx |
 | [toml++](https://github.com/marzer/tomlplusplus) | 3.x | MIT | built inside `x::app` |
+| [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) | 1.x | MIT | built inside `x::security` (`src/x/security/pairing/qrcodegen/`) |
+| [jsQR](https://github.com/cozmo/jsQR) | 1.x | Apache 2.0 | QR code reader of the Android shell (`android/shell/vendor/`) |
 
 The Windows (`mingw64-`) packages hold a copy of the JSON for Modern C++ headers (`include/x/thirdparty/`).
 
@@ -17,7 +19,11 @@ Copyright (c) 2013-2025 Niels Lohmann
 
 Copyright (c) Mark Gillard
 
-## MIT License (both)
+## QR Code generator
+
+Copyright (c) Project Nayuki
+
+## MIT License (JSON for Modern C++, toml++, QR Code generator)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
 documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
@@ -31,3 +37,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## jsQR
+
+Apache License 2.0: the whole text is beside the file, in `android/shell/vendor/LICENSE-jsQR.txt`
+(`share/libx/android/shell/vendor/` once installed).

@@ -1,5 +1,7 @@
 # libx: roadmap
 
+M0 to M6 are written (`v0.6.0`); the moves of the existing apps are what is left before `v1.0.0`.
+
 Each release is followed by the move of the existing apps to its sections. A move is done when the app builds on
 libx, its copy is deleted and its tests still pass. The rework session does the moves: during the current rework when
 the section is ready in time, else right after it.

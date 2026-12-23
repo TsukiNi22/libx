@@ -7,16 +7,27 @@ Documentation: <https://tsukini22.github.io/libx/docs/> · [CHANGELOG](CHANGELOG
 ## Features
 | Section | Content |
 | ------- | ------- |
-| `x::app` | paths, settings (JSON / TOML), audit and text logs, command line and completions, user service, autostart, single instance, doctor |
-| `x::testkit` | sandbox of a test, fuzzing |
+| `x::app` | paths, settings (JSON / TOML), logs, command line, service, autostart, doctor, processes |
+| `x::security` | crypto, secret store, post-quantum TLS 1.3, pairing, QR code, signatures |
+| `x::net` | sockets, HTTP(S) and websocket server and client, LAN discovery and exposure |
+| `x::mcp` | MCP server over stdio or HTTP, tools and permission levels |
+| `x::term` | pseudo terminals, screen model, terminal interfaces |
+| `x::design` | colors, sizes, shortcuts and texts (EN / FR) for C++, CSS and JavaScript |
+| `x::ui` | Qt theme, widgets, tray, terminal widget |
+| `x::web` | web files embedded in a program, theme and JavaScript components |
+| `x::suite` | manifest and status of the applications, signed update check |
+| `x::desktop` | windows, keyboard and mouse injection, clipboard |
+| `x::testkit*` | sandbox, fuzzing, fakes and drivers of each section |
+| `android/shell` | Android application of a program with web pages |
 | `ci` | reusable GitHub workflows, packaging CMake modules |
 
-Planned: `security`, `net`, `mcp`, `term`, `ui`, `web`, `suite`, `desktop`, `apk` ([roadmap](docs/dev/ROADMAP.md)).
+[Roadmap](docs/dev/ROADMAP.md) · [known limits](docs/dev/LIMITS.md).
 
 ## Dependencies
-- libutils 5
-- [nlohmann/json](https://github.com/nlohmann/json) (public headers)
-- [toml++](https://github.com/marzer/tomlplusplus) and GoogleTest, to build libx only
+- libutils 5 and [nlohmann/json](https://github.com/nlohmann/json) (public headers)
+- OpenSSL 3 (`security`, `net`, `mcp`, `suite`), libX11 and libXfixes (`desktop`, Linux)
+- Qt 6.5 (`ui`, its own packages), Python 3 (`web`: `x_web_pack()`)
+- To build libx only: [toml++](https://github.com/marzer/tomlplusplus) and GoogleTest
 
 ## Packages
 | Package | Content |
@@ -24,6 +35,7 @@ Planned: `security`, `net`, `mcp`, `term`, `ui`, `web`, `suite`, `desktop`, `apk
 | `libx` | headers and optimized libraries |
 | `libx-dev` | headers and CMake configuration |
 | `libx-op` / `-db` / `-as` | optimized, debug and AddressSanitizer libraries |
+| `libx-ui-dev` / `libx-testkit-ui-dev` | Qt, for `x::ui` and `x::testkit_ui` |
 | `mingw64-libx*` | the same for Windows, without AddressSanitizer (RPM, DEB) |
 | `*-pre` | pre-release channel |
 
@@ -45,8 +57,9 @@ sudo cmake --build build --target install_release
 ## Usage
 ```cmake
 find_package(utils 5.0.0 CONFIG REQUIRED)
-find_package(libx 0.1 CONFIG REQUIRED COMPONENTS app)
-target_link_libraries(my_app PRIVATE x::app utils::utils)
+find_package(libx 0.6 CONFIG REQUIRED COMPONENTS app web OPTIONAL_COMPONENTS ui)
+target_link_libraries(my_app PRIVATE x::app x::web utils::utils)
+x_web_pack(my_app FOLDER web NAME assets) # x::web::app::assets()
 ```
 ```cpp
 #include <x/app/settings/Document.hpp>
@@ -58,6 +71,16 @@ x::app::Document settings(paths.config() / "settings.toml");
 settings.set("window.width", settings.get("window.width", 800));
 settings.save();
 ```
+
+## Android shell
+```bash
+/usr/share/libx/android/shell/build_apk.sh path/to/app.conf
+```
+Keys of `app.conf`: [android/shell](android/shell/README.md).
+
+## Update feed
+Each release publishes `updates.json` and its Ed25519 signature; `x::suite::suite_feed("<app>", state)` gives the
+source with the public key of the suite, `fetch_feed` verifies it, `download_asset` checks the file.
 
 ## Unit tests
 ```bash

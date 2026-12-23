@@ -53,7 +53,8 @@ libx/
 │   │   ├── doctor/           report of dependencies and backends
 │   │   ├── job/              progress, cancel, resume (with its first consumer)
 │   │   ├── privilege/        one shown action run as root / administrator (with its first consumer)
-│   │   └── platform/         linux/, windows/
+│   │   ├── process/          a program run without shell, its output read
+│   │   └── platform/         linux/, windows/, macos/, posix/
 │   ├── security/
 │   │   ├── crypto/           OpenSSL wrappers, secret store
 │   │   ├── tls/              certificates, post-quantum TLS 1.3, pinning
@@ -98,14 +99,14 @@ libx/
 | `net` | `security`, `app` |
 | `web` | `net`, `app`, `design` |
 | `ui` | `app`, `term` (terminal widget), `design` |
-| `suite` | `net`, `security`, `app` |
+| `suite` | `app`; `security` inside (not in its headers) |
 | `mcp` | `net`, `security`, `app` |
 | `testkit` | `app`, and the section it fakes or drives |
 
 No arrow goes the other way. No section uses `testkit`: only tests and tools link it.
 
 ## Conventions
-- Namespace `x::<section>`; `find_package(libx 0.1 COMPONENTS app testkit)` `(assumed)`.
+- Namespace `x::<section>`; `find_package(libx 0.6 COMPONENTS app testkit)`.
 - One CMake target and one `find_package` component per section, declared in the section's own folder
   ([SECTIONS.md](SECTIONS.md)).
 - Packages: `libx-op` / `-db` / `-as` hold every section, `libx-dev` the headers and CMake files; a section gets
