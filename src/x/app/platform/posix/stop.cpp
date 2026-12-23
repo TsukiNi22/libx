@@ -63,6 +63,7 @@ static void open_ends(void)
 void x::app::catch_stop(void)
 {
     struct sigaction action = {};
+    struct sigaction hangup = {};
     char byte = 0;
 
     open_ends();
@@ -71,6 +72,9 @@ void x::app::catch_stop(void)
     action.sa_flags = SA_RESETHAND | SA_RESTART; // the second one ends the program
     (void)::sigaction(SIGINT, &action, nullptr);
     (void)::sigaction(SIGTERM, &action, nullptr);
+    // Ignored (nohup, a detached start): stays ignored. A closed terminal can send it twice: never the last one
+    action.sa_flags = SA_RESTART;
+    if (::sigaction(SIGHUP, nullptr, &hangup) == 0 && hangup.sa_handler != SIG_IGN) (void)::sigaction(SIGHUP, &action, nullptr);
 }
 
 void x::app::request_stop(void)

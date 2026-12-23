@@ -67,3 +67,22 @@ TEST(Stop, Signal)
         x::app::catch_stop();
     #endif
 }
+
+TEST(Stop, TerminalClosed)
+{
+    #ifdef _WIN32
+        GTEST_SKIP() << "POSIX signals";
+    #else
+        std::signal(SIGHUP, SIG_DFL); // the tests may run under nohup
+        x::app::catch_stop();
+        ASSERT_EQ(std::raise(SIGHUP), 0);
+        EXPECT_TRUE(x::app::wait_stop(1s));
+        ASSERT_EQ(std::raise(SIGHUP), 0); // sent twice by a closed terminal: still a request
+        std::signal(SIGHUP, SIG_IGN);
+        x::app::catch_stop();
+        ASSERT_EQ(std::raise(SIGHUP), 0);
+        EXPECT_FALSE(x::app::wait_stop(20ms)); // stays ignored
+        std::signal(SIGHUP, SIG_DFL);
+        x::app::catch_stop();
+    #endif
+}

@@ -48,13 +48,15 @@ struct Unit {
     std::optional<int> nice;
 };
 
-// A systemd user timer and the program it starts
+// A systemd user timer and the program it starts. At least one of onCalendar, onStartup and onActive
 struct Timer {
     std::string description;
-    std::string onCalendar; // as OnCalendar= of systemd: "daily", "*-*-* 03:00:00"
+    std::vector<std::string> onCalendar; // each as OnCalendar= of systemd: "daily", "*-*-* 03:00:00"
+    std::string onStartup; // as OnStartupSec=, once after the start of the user's systemd: "5min", empty: none
+    std::string onActive; // as OnUnitActiveSec=, again after each run: "6h", empty: none. Alone: first run after it
+    bool persistent = true; // onCalendar: a run missed while the machine was off is made at the next start
     std::vector<std::string> command; // program (absolute path) and its arguments
-    bool persistent = true; // a run missed while the machine was off is made at the next start
-    int randomDelaySeconds = 0; // spreads the start, 0: none
+    int randomDelaySeconds = 0; // spreads each start, 0: none
 };
 
 //----------------------------------------------------------------//

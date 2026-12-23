@@ -106,7 +106,9 @@ bool x::app::Service::installTimer(const x::app::Timer& timer) const
     x::app::write_file(this->file(), service, x::app::Access::Shared);
     x::app::write_file(this->timerFile(), schedule, x::app::Access::Shared);
     (void)run(this->_systemctl, {"--user", "daemon-reload"});
-    return run(this->_systemctl, {"--user", "enable", "--now", this->_name + ".timer"}) == 0;
+    // restart, not enable --now: a timer already running takes its new times
+    return run(this->_systemctl, {"--user", "enable", this->_name + ".timer"}) == 0
+        && run(this->_systemctl, {"--user", "restart", this->_name + ".timer"}) == 0;
 }
 
 void x::app::Service::removeTimer(void) const

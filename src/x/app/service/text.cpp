@@ -106,11 +106,21 @@ std::string x::app::unit_text(const x::app::Unit& unit)
 
 std::string x::app::timer_text(const x::app::Timer& timer)
 {
-    if (timer.onCalendar.empty()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "timer without time");
+    if (timer.onCalendar.empty() && timer.onStartup.empty() && timer.onActive.empty())
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "timer without time");
 
-    std::string text = "[Unit]\nDescription=" + one_line(timer.description) + "\n\n[Timer]\nOnCalendar=" + one_line(timer.onCalendar) + "\n";
+    std::string text = "[Unit]\nDescription=" + one_line(timer.description) + "\n\n[Timer]\n";
 
-    if (timer.persistent) text += "Persistent=true\n";
+    if (!timer.onStartup.empty()) text += "OnStartupSec=" + one_line(timer.onStartup) + "\n";
+    // Nothing else starts the unit a first time: OnUnitActiveSec alone would never run
+    if (!timer.onActive.empty() && timer.onStartup.empty() && timer.onCalendar.empty()) text += "OnActiveSec=" + one_line(timer.onActive) + "\n";
+    if (!timer.onActive.empty()) text += "OnUnitActiveSec=" + one_line(timer.onActive) + "\n";
+    for (const std::string& line: timer.onCalendar) {
+        // systemd: an empty OnCalendar= drops the ones before it
+        if (line.empty()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "timer with an empty time");
+        text += "OnCalendar=" + one_line(line) + "\n";
+    }
+    if (timer.persistent && !timer.onCalendar.empty()) text += "Persistent=true\n";
     if (timer.randomDelaySeconds > 0) text += "RandomizedDelaySec=" + std::to_string(timer.randomDelaySeconds) + "\n";
     return text + "\n[Install]\nWantedBy=timers.target\n";
 }

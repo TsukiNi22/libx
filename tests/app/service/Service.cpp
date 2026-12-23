@@ -43,7 +43,7 @@ static x::app::Timer daily(void)
     x::app::Timer timer;
 
     timer.description = "Demo backup";
-    timer.onCalendar = "daily";
+    timer.onCalendar = {"daily"};
     timer.command = {"/opt/my app/demo", "backup", "100%", "$HOME"};
     return timer;
 }
@@ -61,14 +61,33 @@ TEST(text, Timer)
     timer.persistent = false;
     timer.randomDelaySeconds = 60;
     EXPECT_NE(x::app::timer_text(timer).find("OnCalendar=daily\nRandomizedDelaySec=60\n"), std::string::npos);
-    timer.onCalendar = "daily\nUnit=evil.service";
+    timer.onCalendar = {"daily\nUnit=evil.service"};
     EXPECT_THROW((void)x::app::timer_text(timer), utils::exception::IException);
-    timer.onCalendar = "";
+    timer.onCalendar = {"daily", ""};
+    EXPECT_THROW((void)x::app::timer_text(timer), utils::exception::IException);
+    timer.onCalendar = {};
     EXPECT_THROW((void)x::app::timer_text(timer), utils::exception::IException);
     timer.command.push_back("x\nExecStartPre=/bin/evil");
     EXPECT_THROW((void)x::app::timer_service_text(timer), utils::exception::IException);
     timer.command.clear();
     EXPECT_THROW((void)x::app::timer_service_text(timer), utils::exception::IException);
+}
+
+TEST(text, TimerTriggers)
+{
+    x::app::Timer timer = daily();
+
+    timer.onCalendar = {"Mon *-*-* 09:00:00", "Fri *-*-* 18:00:00"};
+    timer.onStartup = "5min";
+    timer.onActive = "6h";
+    EXPECT_NE(x::app::timer_text(timer).find("[Timer]\nOnStartupSec=5min\nOnUnitActiveSec=6h\n"
+        "OnCalendar=Mon *-*-* 09:00:00\nOnCalendar=Fri *-*-* 18:00:00\nPersistent=true\n\n[Install]"), std::string::npos);
+    timer.onCalendar = {};
+    EXPECT_NE(x::app::timer_text(timer).find("[Timer]\nOnStartupSec=5min\nOnUnitActiveSec=6h\n\n[Install]"), std::string::npos);
+    timer.onStartup = "";
+    EXPECT_NE(x::app::timer_text(timer).find("[Timer]\nOnActiveSec=6h\nOnUnitActiveSec=6h\n\n[Install]"), std::string::npos);
+    timer.onActive = "6h\nUnit=evil.service";
+    EXPECT_THROW((void)x::app::timer_text(timer), utils::exception::IException);
 }
 
 TEST(text, Unit)

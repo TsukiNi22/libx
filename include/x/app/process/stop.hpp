@@ -14,7 +14,7 @@ File Name:
 ##  @file stop.hpp
 
 File Description:
-##  Asked to stop: SIGINT, SIGTERM, Ctrl+C, closing of the console
+##  Asked to stop: SIGINT, SIGTERM, SIGHUP, Ctrl+C, closing of the console
 \**************************************************************/
 
 #ifndef X_APP_STOP_H
@@ -33,8 +33,10 @@ namespace x::app { // namespace start
 
 /*
  * The request to stop no longer ends the program: wait_stop() tells it, the program ends cleanly. A second
- * request ends it at once. An earlier request is forgotten. SIGINT and SIGTERM, on Windows Ctrl+C, Ctrl+Break
- * and the closing of the console or of the session
+ * request ends it at once. An earlier request is forgotten. SIGINT, SIGTERM and SIGHUP (the terminal closed),
+ * on Windows Ctrl+C, Ctrl+Break and the closing of the console or of the session
+ * SIGHUP ignored (nohup, a daemon) stays ignored, and a second one does not end the program: a closed
+ * terminal can send it twice
 */
 void catch_stop(void);
 void request_stop(void); // the program asks itself (a "quit" command), from any thread
