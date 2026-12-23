@@ -57,10 +57,31 @@ public final class ShellCheck {
         equal(0, Versions.compare("x", "0"), "not a number");
     }
 
+    // What a link of another application may write into a page or reach: hostile values
+    private static void hostile() {
+        equal(true, Links.codeScript("K7F-29Q XM4").contains("var code=\"K7F-29Q XM4\""), "code of a link");
+        for (String code: new String[]{"", "a\"b", "a\\b", "\");alert(1);//", "a\nb", "</script>", "é", "a".repeat(65)})
+            equal("", Links.codeScript(code), "not a code: " + code);
+        equal("", Links.codeScript(null), "no code");
+
+        String pinned = "https://h:5";
+
+        equal("https://h:5/api?x=1", Links.pinnedUrl(pinned, "https://H:5", "/api?x=1"), "path of the pinned host");
+        equal("https://h:5/@evil/", Links.pinnedUrl(pinned, pinned, "/@evil/"), "a path stays a path");
+        equal("", Links.pinnedUrl(pinned, pinned, "@evil/"), "not a path");
+        equal("", Links.pinnedUrl(pinned, pinned, ":6/x"), "a port is not a path");
+        equal("", Links.pinnedUrl(pinned, pinned, "/a\r\nX: y"), "line break");
+        equal("", Links.pinnedUrl(pinned, "https://evil:5", "/api"), "another host");
+        equal("", Links.pinnedUrl(pinned, "https://h:6", "/api"), "another port");
+        equal("", Links.pinnedUrl(pinned, "http://h:5", "/api"), "cleartext");
+        equal("", Links.pinnedUrl("", "", "/api"), "no pinned host");
+    }
+
     public static void main(String[] arguments) {
         addresses();
         links();
         versions();
+        hostile();
         System.out.println(_failures == 0 ? "shell: ok" : "shell: " + _failures + " failure(s)");
         System.exit(_failures == 0 ? 0 : 1);
     }

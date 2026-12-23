@@ -15,6 +15,7 @@ final class WebScreen extends WebViewClient {
     private final ShellActivity _app;
     private final String _origin;
     private final String _fingerprint;
+    private String _code = ""; // of a link, handed to the first page loaded, then forgotten
     final WebView view;
     final PageClient client; // camera and files of the pages
 
@@ -41,11 +42,10 @@ final class WebScreen extends WebViewClient {
         });
     }
 
+    // The code never goes in the URL (histories, logs): the page is given it once loaded
     void load(String code) {
-        String url = this._origin + this._app.config.startPath;
-
-        if (!code.isEmpty()) url += (url.indexOf('?') < 0 ? "?" : "&") + "code=" + Uri.encode(code);
-        this.view.loadUrl(url);
+        this._code = code;
+        this.view.loadUrl(this._origin + this._app.config.startPath);
     }
 
     // Self-signed host: accepted ONLY for the pinned certificate
@@ -88,6 +88,12 @@ final class WebScreen extends WebViewClient {
 
     @Override
     public void onPageFinished(WebView web, String url) {
-        if (Links.sameOrigin(url, this._origin)) this._app.loaded(web, this._origin);
+        if (!Links.sameOrigin(url, this._origin)) return;
+
+        String script = Links.codeScript(this._code);
+
+        this._code = "";
+        if (!script.isEmpty()) web.evaluateJavascript(script, null);
+        this._app.loaded(web, this._origin);
     }
 }

@@ -20,7 +20,7 @@ load_config() {
     # texts of the connect screen
     EYEBROW="" EYEBROW_FR="" TITLE="" TITLE_FR="" LEAD="" LEAD_FR=""
     # native code of the application
-    HOOK="" SOURCES="" ASSETS="" RES="" PERMISSIONS="" MANIFEST_APPLICATION=""
+    HOOK="" SOURCES="" ASSETS="" RES="" PERMISSIONS="" MANIFEST_APPLICATION="" AARS="" ACTIVITY=""
     # package
     MIN_SDK=24 KEYSTORE="" KEY_ALIAS=""
     source "$CONF_DIR/$(basename "$1")"
@@ -38,6 +38,14 @@ load_config() {
     ASSETS="$(from_conf "$ASSETS")"
     RES="$(from_conf "$RES")"
     MANIFEST_APPLICATION="$(from_conf "$MANIFEST_APPLICATION")"
+    AAR_FILES=()
+    local aar
+    for aar in $AARS; do
+        aar="$(from_conf "$aar")"
+        [[ "$aar" == *.aar && -f "$aar" ]] || die "AARS: no such .aar file: '$aar'"
+        AAR_FILES+=("$aar")
+    done
+    [[ -z "$ACTIVITY" || "$ACTIVITY" =~ ^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$ ]] || die "ACTIVITY must be a full java class name: '$ACTIVITY'"
     KEYSTORE="$(from_conf "${KEYSTORE:-release.jks}")"
     KEY_ALIAS="${KEY_ALIAS:-$SCHEME}"
     APK="${APK:-$SCHEME}"

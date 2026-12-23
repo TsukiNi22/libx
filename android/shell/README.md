@@ -42,10 +42,42 @@ VERSION_FROM=../CMakeLists.txt    # or VERSION=x.y.z
 | `SOURCES`, `ASSETS`, `RES` | none | folders of Java, assets, resources of the application |
 | `PERMISSIONS` | none | more permissions (`VIBRATE`, or a full name) |
 | `MANIFEST_APPLICATION` | none | XML added inside `<application>` (services...) |
+| `ACTIVITY` | the connect screen | launcher activity of the application (full Java class name, in `SOURCES`) |
+| `AARS` | none | `.aar` libraries, separated by spaces (ex: `libs/arcore.aar`) |
 | `MIN_SDK` | `24` | oldest Android |
 | `KEYSTORE`, `KEY_ALIAS` | `release.jks`, `SCHEME` | signing key, generated when missing, never committed |
 
 The password of the keystore is `X_KEYSTORE_PASS` (default `<KEY_ALIAS>-local`).
+
+## Libraries (`AARS`)
+
+Each `.aar` gives its classes (and `libs/*.jar`), its native libraries (`jni/<abi>/` to `lib/<abi>/`), its assets, its
+resources (with its `R` class) and, from its manifest, the `<queries>` and what is inside `<application>`. What the
+application declares wins. Its permissions are not added: name them in `PERMISSIONS` (the build says which). Nothing is
+resolved: the libraries an `.aar` depends on are listed in `AARS` too.
+
+## For the code of an application
+
+| Java | Offers |
+| ---- | ------ |
+| `Shell.openPinned(context, origin, path)` | `HttpsURLConnection` to the pinned host, trusting its certificate only, without redirects; throws when no host is pinned or `origin` is another one |
+| `Ui` | `colors(context)` (light or dark), `tr`, `french`, `dp`, `text`, `button`, `row` |
+| `Hook` | native code beside the pages (`HOOK`) |
+
+With `ACTIVITY`, the screens of the shell are not started: set `QR=0` when the application has no camera, and `UPDATE=0`
+when it does not install packages.
+
+## Pairing code of a link
+
+The code of `<scheme>://host:port?fp=..&code=..` is never put in a URL (histories, logs). Once the page of the host is
+loaded, the shell gives it `window.xPairingCode` and the event `x-pairing-code` (`detail`: the code); the page sends it
+in the body of a request or on its socket.
+
+```js
+const paired = code => fetch("/api/pair", {method: "POST", body: JSON.stringify({code})});
+if (window.xPairingCode) paired(window.xPairingCode);
+else window.addEventListener("x-pairing-code", event => paired(event.detail), {once: true});
+```
 
 ## Security
 

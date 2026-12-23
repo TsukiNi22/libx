@@ -15,6 +15,7 @@ die() { echo "build_apk: $*" >&2; exit 1; }
 
 source "$SHELL_DIR/lib/config.sh"
 source "$SHELL_DIR/lib/manifest.sh"
+source "$SHELL_DIR/lib/aar.sh"
 
 [[ $# -ge 1 && $# -le 2 ]] || die "usage: build_apk.sh <app.conf> [<output folder>]"
 load_config "$1"
@@ -29,7 +30,7 @@ PLATFORM="${X_ANDROID_PLATFORM:-$(find "$SDK/platforms" -mindepth 1 -maxdepth 1 
 ANDROID_JAR="$SDK/platforms/$PLATFORM/android.jar"
 [[ -x "$TOOLS/aapt2" ]] || die "aapt2 missing in $TOOLS"
 [[ -f "$ANDROID_JAR" ]] || die "android.jar missing ($ANDROID_JAR)"
-for tool in javac keytool zip sha256sum; do command -v "$tool" > /dev/null || die "$tool is required"; done
+for tool in javac java keytool zip unzip sha256sum; do command -v "$tool" > /dev/null || die "$tool is required"; done
 TARGET_SDK="${PLATFORM#android-}"
 TARGET_SDK="${TARGET_SDK%%.*}"
 
@@ -37,6 +38,9 @@ echo "build_apk: $NAME $VERSION ($VERSION_CODE), build-tools $TOOLS_VERSION, $PL
 WORK="$OUT/work"
 rm -rf "$WORK"
 mkdir -p "$WORK"/{gen,classes,dex,assets,res/drawable}
+
+# Libraries (first: what the application gives wins over what they bring)
+unpack_aars "$WORK"
 
 # Assets: the configuration read by the application, the scanner page and its decoder, those of the application
 write_properties "$WORK/assets/shell.properties"
@@ -49,20 +53,35 @@ fi
 [[ -z "$RES" ]] || cp -r "$RES/." "$WORK/res/"
 cp "$ICON" "$WORK/res/drawable/icon.${ICON##*.}"
 write_manifest "$WORK/AndroidManifest.xml"
+if [[ ${#AAR_MANIFESTS[@]} -gt 0 ]]; then
+    java "$SHELL_DIR/lib/MergeManifest.java" "$WORK/AndroidManifest.xml" "$ID" "$MIN_SDK" "${AAR_MANIFESTS[@]}"
+fi
 "$TOOLS/aapt2" compile --dir "$WORK/res" -o "$WORK/res.zip"
+RESOURCES=("$WORK/res.zip")
+if [[ ${#AAR_RES[@]} -gt 0 ]]; then
+    RESOURCES=("${AAR_RES[@]}" -R "$WORK/res.zip" --auto-add-overlay)
+    for package in "${AAR_PACKAGES[@]}"; do
+        RESOURCES+=(--extra-packages "$package")
+    done
+fi
 "$TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest "$WORK/AndroidManifest.xml" -o "$WORK/base.apk" \
     --java "$WORK/gen" --min-sdk-version "$MIN_SDK" --target-sdk-version "$TARGET_SDK" \
-    --version-code "$VERSION_CODE" --version-name "$VERSION" -A "$WORK/assets" "$WORK/res.zip"
+    --version-code "$VERSION_CODE" --version-name "$VERSION" -A "$WORK/assets" "${RESOURCES[@]}"
 
-# Java -> dex: the shell, the sources of the application, its main activity
-write_activity "$WORK/gen"
+# Java -> dex: the shell, the sources of the application, its main activity, the classes of the libraries
+[[ -n "$ACTIVITY" ]] || write_activity "$WORK/gen"
+CLASSPATH_JARS="$ANDROID_JAR"
+for jar in "${AAR_JARS[@]}"; do CLASSPATH_JARS+=":$jar"; done
 SOURCE_DIRS=("$SHELL_DIR/src" "$WORK/gen")
 [[ -z "$SOURCES" ]] || SOURCE_DIRS+=("$SOURCES")
 find "${SOURCE_DIRS[@]}" -name '*.java' > "$WORK/sources.txt"
-javac --release 11 -encoding UTF-8 -classpath "$ANDROID_JAR" -d "$WORK/classes" @"$WORK/sources.txt"
+javac --release 11 -encoding UTF-8 -classpath "$CLASSPATH_JARS" -d "$WORK/classes" @"$WORK/sources.txt"
+[[ -z "$ACTIVITY" || -f "$WORK/classes/${ACTIVITY//.//}.class" ]] || die "ACTIVITY: no such class in SOURCES: $ACTIVITY"
 find "$WORK/classes" -name '*.class' > "$WORK/classes.txt"
-"$TOOLS/d8" --release --min-api "$MIN_SDK" --lib "$ANDROID_JAR" --output "$WORK/dex" @"$WORK/classes.txt"
+"$TOOLS/d8" --release --min-api "$MIN_SDK" --lib "$ANDROID_JAR" --output "$WORK/dex" @"$WORK/classes.txt" "${AAR_JARS[@]}"
 (cd "$WORK/dex" && zip -qj ../base.apk classes*.dex)
+# The native libraries are stored as they are: zipalign -p aligns them on the pages
+[[ ! -d "$WORK/native" ]] || (cd "$WORK/native" && zip -qr0 ../base.apk lib)
 
 # Align + sign (a local key is generated once, never committed; the CI gives its own)
 "$TOOLS/zipalign" -p -f 4 "$WORK/base.apk" "$WORK/aligned.apk"

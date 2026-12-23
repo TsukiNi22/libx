@@ -34,7 +34,8 @@ write_permissions() {
     done
 }
 
-# The activity keeps the name <ID>.MainActivity: shortcuts and launchers of an installed application stay valid
+# The activity of the shell keeps the name <ID>.MainActivity: shortcuts and launchers of an installed application
+# stay valid. ACTIVITY= names one of the application instead
 write_manifest() {
     local label
 
@@ -57,7 +58,7 @@ $(write_permissions)
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
         <activity
-            android:name="$ID.MainActivity"
+            android:name="${ACTIVITY:-$ID.MainActivity}"
             android:exported="true"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"

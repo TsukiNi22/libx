@@ -85,6 +85,20 @@ public final class Links {
         return "";
     }
 
+    // Hands the pairing code of a link to the page which is loaded (window.xPairingCode and the event "x-pairing-code"),
+    // so it is in no URL. "" for anything but a code: a link of another application never writes into a page
+    static String codeScript(String code) {
+        if (code == null || !code.matches("[A-Za-z0-9 -]{1,64}")) return "";
+        return "(function(){var code=\"" + code + "\";window.xPairingCode=code;"
+            + "window.dispatchEvent(new CustomEvent(\"x-pairing-code\",{detail:code}));})()";
+    }
+
+    // The URL of path on the pinned host, "" when origin is another one or path is not a path
+    static String pinnedUrl(String pinned, String origin, String path) {
+        if (path == null || !path.startsWith("/") || !path.matches("[^\\x00-\\x20]+") || !sameOrigin(origin, pinned)) return "";
+        return origin(pinned, "", 443) + path;
+    }
+
     public static String clean(String fingerprint) {
         return fingerprint == null ? "" : fingerprint.replaceAll("[^0-9A-Fa-f]", "").toLowerCase(Locale.ROOT);
     }
