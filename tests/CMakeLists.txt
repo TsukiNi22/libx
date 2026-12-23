@@ -1,4 +1,4 @@
-set(TARGET unit_tests)
+# One binary unit_tests_<section> per section, listed by tests/<section>/tests.cmake
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 
 find_package(GTest QUIET)
@@ -10,39 +10,32 @@ if(NOT GTest_FOUND) # cross compiled: no GTest in the sysroot
     set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(googletest)
 endif()
-
-set(SRC
-    # app
-    app/paths/Paths.cpp
-    app/paths/files.cpp
-    app/settings/Document.cpp
-    app/settings/Schema.cpp
-    app/log/AuditLog.cpp
-    app/log/TextLog.cpp
-    app/cli/common.cpp
-    app/cli/completion.cpp
-    app/service/InstanceLock.cpp
-    app/service/Service.cpp
-    app/doctor/Doctor.cpp
-
-    # testkit
-    testkit/testkit.cpp
-)
-
-add_executable(${TARGET} ${SRC})
-target_include_directories(${TARGET} PRIVATE ${CMAKE_SOURCE_DIR}/src) # platform layer of x::app
-target_link_libraries(${TARGET} PRIVATE x::testkit x::app GTest::gtest GTest::gtest_main)
-target_compile_options(${TARGET} PRIVATE -g -ggdb3)
-if(WIN32)
-    target_link_options(${TARGET} PRIVATE -static)
-endif()
-
-# Qt applications: the header only QString adapter, tested when Qt is there
-find_package(Qt6 QUIET COMPONENTS Core)
-if(Qt6Core_FOUND)
-    target_sources(${TARGET} PRIVATE app/settings/Qt.cpp)
-    target_link_libraries(${TARGET} PRIVATE Qt6::Core)
-endif()
-
 include(GoogleTest)
-gtest_discover_tests(${TARGET} DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 120 PROPERTIES TIMEOUT 120)
+
+# x_tests(<section> SOURCES <files of the folder>... [LIBRARIES <targets>...]): nothing when the section is off
+function(x_tests SECTION)
+    cmake_parse_arguments(ARG "" "" "SOURCES;LIBRARIES" ${ARGN})
+    if(NOT SECTION IN_LIST X_SECTIONS)
+        return()
+    endif()
+
+    set(target unit_tests_${SECTION})
+    list(TRANSFORM ARG_SOURCES PREPEND "${CMAKE_CURRENT_LIST_DIR}/")
+    add_executable(${target} ${ARG_SOURCES})
+    target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR}/src) # internal headers of the sections
+    target_link_libraries(${target} PRIVATE x::${SECTION} x::testkit ${ARG_LIBRARIES} GTest::gtest GTest::gtest_main)
+    target_compile_options(${target} PRIVATE -g -ggdb3)
+    if(WIN32)
+        target_link_options(${target} PRIVATE -static)
+    endif()
+    gtest_discover_tests(${target} DISCOVERY_MODE PRE_TEST DISCOVERY_TIMEOUT 120 PROPERTIES TIMEOUT 120)
+endfunction()
+
+foreach(section ${X_SECTION_ORDER})
+    include(${CMAKE_CURRENT_SOURCE_DIR}/${section}/tests.cmake OPTIONAL)
+endforeach()
+file(GLOB x_testkit_tests ${CMAKE_CURRENT_SOURCE_DIR}/testkit/*/tests.cmake)
+list(SORT x_testkit_tests)
+foreach(part ${x_testkit_tests})
+    include(${part})
+endforeach()

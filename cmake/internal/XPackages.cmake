@@ -17,7 +17,30 @@ x_packaging_begin(
     RELEASE "${PACKAGE_RELEASE}"
 )
 
-if(LIBX_PACKAGE)
+# what a consumer needs to build against the sections; a heavy one (Qt) asks for it in its own libx-<section>-dev
+get_property(x_heavy GLOBAL PROPERTY X_HEAVY_SECTIONS)
+foreach(family RPM DEB ARCH)
+    set(x_requires_${family} "")
+    foreach(section ${X_SECTIONS})
+        if(NOT WIN32 AND NOT section IN_LIST x_heavy)
+            get_property(value GLOBAL PROPERTY X_REQUIRES_${family}_${section})
+            list(APPEND x_requires_${family} ${value})
+        endif()
+    endforeach()
+    list(REMOVE_DUPLICATES x_requires_${family})
+endforeach()
+
+if(LIBX_SECTION_PACKAGE)
+    foreach(family RPM DEB ARCH)
+        get_property(x_own_${family} GLOBAL PROPERTY X_REQUIRES_${family}_${LIBX_SECTION_PACKAGE})
+    endforeach()
+    x_package(NAME libx-${LIBX_SECTION_PACKAGE}-dev SUMMARY "libx (dependencies of the section ${LIBX_SECTION_PACKAGE})"
+        ARCH_ANY SAME libx-dev
+        RPM ${x_own_RPM}
+        DEB ${x_own_DEB}
+        ARCH ${x_own_ARCH}
+    )
+elseif(LIBX_PACKAGE)
     x_package(NAME libx SUMMARY "libx (headers & optimized libraries)" ARCH_ANY SAME libx-dev libx-op)
 elseif(LIBX_DEV_PACKAGE)
     x_libutils_requires(x_utils_rpm x_utils_deb x_utils_arch "-dev")
@@ -30,9 +53,9 @@ elseif(LIBX_DEV_PACKAGE)
         set(x_json_arch "")
     endif()
     x_package(NAME libx-dev SUMMARY "libx (headers/cmake)" COMPONENT headers ARCH_ANY
-        RPM "${x_utils_rpm}" ${x_json_rpm}
-        DEB "${x_utils_deb}" ${x_json_deb}
-        ARCH "${x_utils_arch}" ${x_json_arch}
+        RPM "${x_utils_rpm}" ${x_json_rpm} ${x_requires_RPM}
+        DEB "${x_utils_deb}" ${x_json_deb} ${x_requires_DEB}
+        ARCH "${x_utils_arch}" ${x_json_arch} ${x_requires_ARCH}
     )
 else()
     if(CMAKE_BUILD_TYPE STREQUAL "Debug")

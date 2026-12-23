@@ -1,0 +1,21 @@
+x_tests(app
+    SOURCES
+        paths/Paths.cpp
+        paths/files.cpp
+        settings/Document.cpp
+        settings/Schema.cpp
+        log/AuditLog.cpp
+        log/TextLog.cpp
+        cli/common.cpp
+        cli/completion.cpp
+        service/InstanceLock.cpp
+        service/Service.cpp
+        doctor/Doctor.cpp
+)
+
+# Qt applications: the header only QString adapter, tested when Qt is there
+find_package(Qt6 QUIET COMPONENTS Core)
+if(TARGET unit_tests_app AND Qt6Core_FOUND)
+    target_sources(unit_tests_app PRIVATE ${CMAKE_CURRENT_LIST_DIR}/settings/Qt.cpp)
+    target_link_libraries(unit_tests_app PRIVATE Qt6::Core)
+endif()

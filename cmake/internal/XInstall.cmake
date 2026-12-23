@@ -5,6 +5,16 @@ include(GNUInstallDirs)
 set(X_CONFIG_DIR ${CMAKE_INSTALL_DATADIR}/cmake/libx) # found on every distribution, lib64 or not
 set(LIBX_UTILS_VERSION 5.0.0)
 
+# the sections for the config of the installed package
+set(X_CONFIG_SECTIONS "")
+foreach(section ${X_SECTIONS})
+    foreach(property LINK FIND PKG_CONFIG HEADER_ONLY)
+        get_property(value GLOBAL PROPERTY X_${property}_${section})
+        string(TOLOWER ${property} name)
+        string(APPEND X_CONFIG_SECTIONS "set(_libx_${name}_${section} \"${value}\")\n")
+    endforeach()
+endforeach()
+
 configure_package_config_file(
     ${CMAKE_SOURCE_DIR}/cmake/config/libxConfig.cmake.in
     ${CMAKE_BINARY_DIR}/libxConfig.cmake
@@ -17,14 +27,29 @@ write_basic_package_version_file(
     ARCH_INDEPENDENT
 )
 
-# The global package holds nothing: it only requires the other ones
-if(LIBX_PACKAGE)
+# The global packages hold nothing: they only require other ones
+if(LIBX_PACKAGE OR LIBX_SECTION_PACKAGE)
     return()
 endif()
 
 foreach(section ${X_SECTIONS})
-    install(TARGETS x_${section}
-        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT lib
+    get_property(header_only GLOBAL PROPERTY X_HEADER_ONLY_${section})
+    if(NOT header_only)
+        install(TARGETS x_${section}
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT lib
+        )
+    endif()
+endforeach()
+
+# x_data: the files a section ships beside its headers
+get_property(x_data_list GLOBAL PROPERTY X_DATA)
+foreach(entry ${x_data_list})
+    string(REPLACE "|" ";" entry "${entry}")
+    list(GET entry 1 source)
+    list(GET entry 2 destination)
+    install(DIRECTORY ${CMAKE_SOURCE_DIR}/${source}/
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/libx/${destination}
+        COMPONENT headers
     )
 endforeach()
 

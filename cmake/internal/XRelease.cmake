@@ -14,10 +14,22 @@ set(X_RELEASE_COMMANDS "")
 set(X_INSTALL_COMMANDS "")
 set(X_PACKAGE_COMMANDS "")
 foreach(type ${X_TYPES})
-    set(configure COMMAND ${X_CONFIGURE} -DCMAKE_BUILD_TYPE=${type} -DLIBX_DEV_PACKAGE=OFF -DLIBX_PACKAGE=OFF)
+    set(configure COMMAND ${X_CONFIGURE} -DCMAKE_BUILD_TYPE=${type} -DLIBX_DEV_PACKAGE=OFF -DLIBX_PACKAGE=OFF -DLIBX_SECTION_PACKAGE=)
     list(APPEND X_RELEASE_COMMANDS ${configure} COMMAND ${X_BUILD})
     list(APPEND X_INSTALL_COMMANDS ${configure} COMMAND ${X_BUILD} --target install)
     list(APPEND X_PACKAGE_COMMANDS ${configure} COMMAND ${X_BUILD} --target package)
+endforeach()
+
+# the libx-<section>-dev of the heavy sections
+get_property(x_heavy GLOBAL PROPERTY X_HEAVY_SECTIONS)
+set(X_HEAVY_COMMANDS "")
+foreach(section ${x_heavy})
+    if(NOT WIN32)
+        list(APPEND X_HEAVY_COMMANDS
+            COMMAND ${X_CONFIGURE} -DCMAKE_BUILD_TYPE=Optimized -DLIBX_DEV_PACKAGE=OFF -DLIBX_PACKAGE=OFF -DLIBX_SECTION_PACKAGE=${section}
+            COMMAND ${X_BUILD} --target package
+        )
+    endif()
 endforeach()
 
 add_custom_target(release
@@ -32,7 +44,8 @@ add_custom_target(install_release
 )
 add_custom_target(package_release
     ${X_PACKAGE_COMMANDS}
-    COMMAND ${X_CONFIGURE} -DCMAKE_BUILD_TYPE=Optimized -DLIBX_DEV_PACKAGE=ON -DLIBX_PACKAGE=OFF
+    ${X_HEAVY_COMMANDS}
+    COMMAND ${X_CONFIGURE} -DCMAKE_BUILD_TYPE=Optimized -DLIBX_SECTION_PACKAGE= -DLIBX_DEV_PACKAGE=ON -DLIBX_PACKAGE=OFF
     COMMAND ${X_BUILD} --target package
     COMMAND ${X_CONFIGURE} -DCMAKE_BUILD_TYPE=Optimized -DLIBX_DEV_PACKAGE=OFF -DLIBX_PACKAGE=ON
     COMMAND ${X_BUILD} --target package

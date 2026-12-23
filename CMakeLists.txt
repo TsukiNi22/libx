@@ -11,6 +11,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake/modules" "${CMAKE_SOURC
 option(LIBX_STABLE_RELEASE "Channel as stable release" OFF)
 option(LIBX_PACKAGE "Build the global package (metapackage)" OFF)
 option(LIBX_DEV_PACKAGE "Build the headers / CMake package" OFF)
+set(LIBX_SECTION_PACKAGE "" CACHE STRING "Build the libx-<section>-dev of this heavy section")
 option(BUILD_TESTS "Build unit tests" OFF)
 
 # =========================
@@ -48,7 +49,7 @@ add_compile_options(
 # =========================
 # Sources
 # =========================
-include(XSections) # one static library x::<section> per section
+include(XSections) # one static library x::<section> per section, declared by src/x/<section>/section.cmake
 
 # =========================
 # Special Targets
@@ -73,7 +74,7 @@ include(XInstall)
 # =========================
 add_custom_target(get_unregistered_files
     COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_SOURCE_DIR}/cmake/internal/XUnregistered.cmake
-    COMMENT "Sources of src/ missing from cmake/internal/XSections.cmake"
+    COMMENT "Sources of src/ and tests/ missing from their section.cmake / tests.cmake"
     VERBATIM
 )
 

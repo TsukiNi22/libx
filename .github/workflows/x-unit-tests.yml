@@ -118,7 +118,7 @@ jobs:
           cmake --build build --parallel "$(nproc)"
           # wineserver and its prefix started once: the first tests run in parallel no longer wait for them
           wineserver -p 60
-          binary="$(find . -maxdepth 3 -name unit_tests.exe -print -quit)"
+          binary="$(find . -maxdepth 3 -name 'unit_tests*.exe' -print -quit)"
           wine "$binary" --gtest_list_tests > /dev/null 2>&1 || true
           # A test can hang on exit when wine starts or stops its server: retried once
           ctest --test-dir build --output-on-failure --timeout 120 --repeat until-pass:2 --parallel "$(nproc)"

@@ -104,9 +104,10 @@ No arrow goes the other way. No section uses `testkit`: only tests and tools lin
 
 ## Conventions
 - Namespace `x::<section>`; `find_package(libx 0.1 COMPONENTS app testkit)` `(assumed)`.
-- One CMake target and one `find_package` component per section (`cmake/internal/XSections.cmake`).
+- One CMake target and one `find_package` component per section, declared in the section's own folder
+  ([SECTIONS.md](SECTIONS.md)).
 - Packages: `libx-op` / `-db` / `-as` hold every section, `libx-dev` the headers and CMake files; a section gets
-  its own packages only when it brings heavy dependencies (`ui`, `desktop`) `(assumed)`.
+  a `libx-<section>-dev` package of its requirements only when they are heavy (Qt).
 - Errors: `utils::exception::ErrorException` with libutils codes; no external exception header (one per program,
   left to the application).
 - No C API in the first version `(assumed)`.
