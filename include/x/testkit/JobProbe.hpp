@@ -22,12 +22,12 @@ File Description:
     //----------------------------------------------------------------//
     /* INCLUDE */
     #define _Attribute
-    #include <utils/utils.hpp>   // _nodiscard
+    #include <utils/utils.hpp>    // _nodiscard
     #include "../app/job/Job.hpp" // x::app::Job, x::app::JobStatus
-    #include <optional>          // std::optional
-    #include <cstdint>           // std::uint64_t
-    #include <vector>            // std::vector
-    #include <mutex>             // std::mutex
+    #include <optional>           // std::optional
+    #include <cstdint>            // std::uint64_t
+    #include <vector>             // std::vector
+    #include <mutex>              // std::mutex
 
 namespace x::testkit { // namespace start
 
@@ -47,7 +47,7 @@ class JobProbe {
 
     public:
         // ---------- Pre-Function -------- //
-        void cancel_at(x::app::Job& job, const std::uint64_t done); // once its progress reaches `done`
+        void cancelAt(x::app::Job& job, const std::uint64_t done); // once its progress reaches `done`
 
         // ------------ Function ---------- //
         /* getter */

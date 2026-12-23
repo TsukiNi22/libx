@@ -14,8 +14,7 @@ File Name:
 ##  @file fuzz.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  Random inputs for the parsers, same seed same inputs
 \**************************************************************/
 
 #define _Attribute

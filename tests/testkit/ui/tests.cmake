@@ -1,0 +1,4 @@
+x_tests(testkit_ui
+    SOURCES
+        UiDriver.cpp
+)

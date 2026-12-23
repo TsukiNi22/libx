@@ -14,15 +14,15 @@ File Name:
 ##  @file Sandbox.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  Home and folders of a test, removed after it
 \**************************************************************/
 
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
-#include "x/app/platform/system.hpp"
+#include "x/app/environment.hpp"
 #include "x/testkit/Sandbox.hpp"
+#include "x/app/system.hpp"
 #include <system_error>
 #include <chrono>
 
@@ -32,7 +32,7 @@ x::testkit::Sandbox::Sandbox(void)
     const long long stamp = std::chrono::steady_clock::now().time_since_epoch().count();
 
     for (int attempt = 0; this->_root.empty(); ++attempt) {
-        const std::filesystem::path candidate = base / ("xtest-" + std::to_string(x::app::platform::process_id()) + "-" + std::to_string(stamp + attempt));
+        const std::filesystem::path candidate = base / ("xtest-" + std::to_string(x::app::process_id()) + "-" + std::to_string(stamp + attempt));
         std::error_code error;
         if (std::filesystem::create_directory(candidate, error)) this->_root = candidate;
         else if (error) throw utils::exception::ErrorException(utils::exception::InternalCode::Write, candidate.string() + ": " + error.message());
@@ -56,25 +56,25 @@ x::testkit::Sandbox::~Sandbox()
     std::error_code error;
 
     for (auto it = this->_saved.rbegin(); it != this->_saved.rend(); ++it)
-        x::app::platform::set_environment(it->first, it->second);
+        x::app::set_environment(it->first, it->second);
     (void)std::filesystem::remove_all(this->_root, error);
 }
 
 void x::testkit::Sandbox::remember_(const std::string& name)
 {
-    const std::optional<std::filesystem::path> value = x::app::platform::environment_path(name);
+    const std::optional<std::string> value = x::app::process_environment()(name);
 
-    this->_saved.emplace_back(name, value.has_value() ? std::optional<std::string>(value->string()) : std::nullopt);
+    this->_saved.emplace_back(name, value);
 }
 
 void x::testkit::Sandbox::set(const std::string& name, const std::string& value)
 {
     this->remember_(name);
-    x::app::platform::set_environment(name, value);
+    x::app::set_environment(name, value);
 }
 
 void x::testkit::Sandbox::unset(const std::string& name)
 {
     this->remember_(name);
-    x::app::platform::set_environment(name, std::nullopt);
+    x::app::set_environment(name, std::nullopt);
 }

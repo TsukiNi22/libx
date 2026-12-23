@@ -20,7 +20,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/testkit/JobProbe.hpp"
 
-void x::testkit::JobProbe::cancel_at(x::app::Job& job, const std::uint64_t done)
+void x::testkit::JobProbe::cancelAt(x::app::Job& job, const std::uint64_t done)
 {
     const std::lock_guard<std::mutex> guard(this->_lock);
 
@@ -37,7 +37,7 @@ void x::testkit::JobProbe::record_(const x::app::JobStatus& status)
         this->_job->cancel();
 }
 
-x::app::JobListener x::testkit::JobProbe::listener(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+x::app::JobListener x::testkit::JobProbe::listener(void)
 {
     return [this](const x::app::JobStatus& status) {this->record_(status);};
 }
