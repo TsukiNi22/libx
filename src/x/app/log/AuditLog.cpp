@@ -14,23 +14,22 @@ File Name:
 ##  @file AuditLog.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  Audit log: one line per action, read by the user
 \**************************************************************/
 
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
-#include "x/app/platform/system.hpp"
 #include "x/app/log/AuditLog.hpp"
 #include "x/app/paths/files.hpp"
+#include "x/app/system.hpp"
 #include <algorithm>
 #include <chrono>
 #include <format>
 
 static std::string day_of(const std::chrono::system_clock::time_point time)
 {
-    const std::tm local = x::app::platform::local_time(std::chrono::system_clock::to_time_t(time));
+    const std::tm local = x::app::local_time(std::chrono::system_clock::to_time_t(time));
 
     return std::format("{:04}-{:02}-{:02}", local.tm_year + 1900, local.tm_mon + 1, local.tm_mday);
 }

@@ -14,8 +14,7 @@ File Name:
 ##  @file text.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  Texts of the service and autostart files
 \**************************************************************/
 
 #define _Attribute
@@ -64,6 +63,20 @@ static std::string exec_word(const std::string& word)
     return result;
 }
 
+// Text of an XML element
+static std::string xml_text(const std::string& text)
+{
+    std::string result;
+
+    for (const char c: one_line(text)) {
+        if (c == '&') result += "&amp;";
+        else if (c == '<') result += "&lt;";
+        else if (c == '>') result += "&gt;";
+        else result += c;
+    }
+    return result;
+}
+
 void x::app::check_name(const std::string& name)
 {
     if (name.empty() || name.starts_with('.') || one_line(name).find_first_of("/\\") != std::string::npos)
@@ -100,4 +113,18 @@ std::string x::app::desktop_entry(const std::string& name, const std::vector<std
         exec += (exec.empty() ? "" : " ") + exec_word(word);
     return "[Desktop Entry]\nType=Application\nName=" + one_line(name) + "\nComment=" + one_line(description)
         + "\nExec=" + exec + "\nTerminal=false\n";
+}
+
+std::string x::app::launch_agent(const std::string& label, const std::vector<std::string>& command)
+{
+    if (command.empty()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "agent without command");
+
+    std::string text = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+        "<plist version=\"1.0\">\n<dict>\n\t<key>Label</key>\n\t<string>" + xml_text(label) + "</string>\n"
+        "\t<key>ProgramArguments</key>\n\t<array>\n";
+
+    for (const std::string& word: command)
+        text += "\t\t<string>" + xml_text(word) + "</string>\n";
+    return text + "\t</array>\n\t<key>RunAtLoad</key>\n\t<true/>\n</dict>\n</plist>\n";
 }

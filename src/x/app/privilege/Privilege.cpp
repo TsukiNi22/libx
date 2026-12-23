@@ -20,16 +20,13 @@ File Description:
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
-#include <utils/encapsulation/Process.hpp>
-#include <utils/platform/Unistd.hpp>
 #include "x/app/privilege/Privilege.hpp"
 #include "x/app/platform/privilege.hpp"
+#include "x/app/process/Command.hpp"
 #include "x/app/doctor/Doctor.hpp"
-#include <algorithm>
 #include <filesystem>
+#include <algorithm>
 #include <cstdio>
-#include <cerrno>
-#include <array>
 
 static constexpr std::size_t KEPT_OUTPUT = 64 * 1024;
 
@@ -67,36 +64,26 @@ static void tell_lines(std::string& pending, const x::app::OutputLine& line)
     pending.erase(0, start);
 }
 
-// Standard and error outputs in one pipe, read until the child closes it
+// Standard and error outputs together, read until the program closes them
 static x::app::PrivilegedResult capture(const std::vector<std::string>& command, const x::app::OutputLine& line)
 {
-    utils::encapsulation::Pipe pipe;
-    utils::encapsulation::Process process;
+    x::app::Command program(command.front(), {command.begin() + 1, command.end()});
     x::app::PrivilegedResult result;
-    std::array<char, 4096> buffer{};
+    std::string chunk;
     std::string pending;
+    bool open = true;
 
-    pipe.trigger();
-    x::app::platform::close_on_exec(pipe.getRead());
-    x::app::platform::close_on_exec(pipe.getWrite());
-    process.dup(pipe.getWrite(), STDOUT_FILENO);
-    process.dup(pipe.getWrite(), STDERR_FILENO);
-    (void)process.spawn(command.front(), {command.begin() + 1, command.end()});
-    pipe.closeWrite();
-
-    while (true) {
-        const auto size = utils::platform::read(pipe.getRead(), buffer.data(), buffer.size());
-        if (size < 0 && errno == EINTR) continue;
-        if (size <= 0) break;
-        pending.append(buffer.data(), static_cast<std::size_t>(size));
-        result.output.append(buffer.data(), static_cast<std::size_t>(size));
+    while (open) {
+        open = program.read(chunk, std::chrono::seconds(1));
+        pending += chunk;
+        result.output += chunk;
+        chunk.clear();
         if (result.output.size() > KEPT_OUTPUT) result.output.erase(0, result.output.size() - KEPT_OUTPUT);
         tell_lines(pending, line);
     }
     if (!pending.empty() && line) line(pending);
 
-    const utils::encapsulation::Status status = process.wait();
-    result.code = status.exited ? status.code : -1;
+    result.code = program.wait();
     return result;
 }
 

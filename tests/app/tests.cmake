@@ -2,6 +2,7 @@ x_tests(app
     SOURCES
         paths/Paths.cpp
         paths/files.cpp
+        text.cpp
         settings/Document.cpp
         settings/Schema.cpp
         job/Job.cpp
@@ -13,6 +14,7 @@ x_tests(app
         service/Service.cpp
         doctor/Doctor.cpp
         privilege/Privilege.cpp
+        process/Command.cpp
 )
 
 # Qt applications: the header only QString adapter, tested when Qt is there

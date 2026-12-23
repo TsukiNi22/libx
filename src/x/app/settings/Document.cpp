@@ -14,8 +14,7 @@ File Name:
 ##  @file Document.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  Settings file read and written by dotted keys
 \**************************************************************/
 
 #define _Attribute
@@ -24,6 +23,15 @@ File Description:
 #include "x/app/settings/Document.hpp"
 #include "x/app/settings/toml.hpp"
 #include "x/app/paths/files.hpp"
+
+std::string x::app::string_member(const x::app::Value& object, const char* key)
+{
+    if (!object.is_object()) return "";
+
+    const x::app::Value::const_iterator it = object.find(key);
+
+    return it != object.end() && it->is_string() ? it->get<std::string>() : std::string();
+}
 
 const x::app::Value* x::app::find_key(const x::app::Value& root, std::string_view key)
 {

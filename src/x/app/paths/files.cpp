@@ -14,14 +14,14 @@ File Name:
 ##  @file files.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  Files written at once, private folders and moves
 \**************************************************************/
 
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
 #include "x/app/platform/system.hpp"
+#include "x/app/system.hpp"
 #include "x/app/paths/files.hpp"
 #include <system_error>
 #include <fstream>
@@ -75,6 +75,11 @@ static std::filesystem::path link_target(std::filesystem::path file)
     throw utils::exception::ErrorException(utils::exception::InternalCode::Write, "broken or looping link: " + file.string());
 }
 
+void x::app::move_file(const std::filesystem::path& from, const std::filesystem::path& to) // xstyle: ignore CPP-SINGLE-STATEMENT
+{
+    x::app::platform::replace_file(from, to);
+}
+
 void x::app::write_file(const std::filesystem::path& file, std::string_view content, const x::app::Access access)
 {
     static std::atomic<unsigned int> counter = 0;
@@ -83,7 +88,7 @@ void x::app::write_file(const std::filesystem::path& file, std::string_view cont
     std::error_code error;
 
     if (target.has_parent_path()) (void)std::filesystem::create_directories(target.parent_path(), error);
-    temporary += ".tmp." + std::to_string(x::app::platform::process_id()) + "." + std::to_string(counter++);
+    temporary += ".tmp." + std::to_string(x::app::process_id()) + "." + std::to_string(counter++);
     (void)std::filesystem::remove(temporary, error); // left by a killed process with the same pid
     x::app::platform::write_new_file(temporary, content, access);
     try {

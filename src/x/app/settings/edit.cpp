@@ -14,8 +14,7 @@ File Name:
 ##  @file edit.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  Change of one value of a settings file, the rest kept
 \**************************************************************/
 
 #define _Attribute

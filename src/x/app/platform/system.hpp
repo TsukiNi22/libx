@@ -48,7 +48,6 @@ enum class Folder {
 /* PROTOTYPE */
 /* environment */
 _nodiscard std::optional<std::filesystem::path> environment_path(const std::string& name); // set and not empty
-void set_environment(const std::string& name, const std::optional<std::string>& value); // nullopt: removed
 
 /* folders */
 _nodiscard std::filesystem::path home(void);
@@ -59,10 +58,11 @@ _nodiscard std::filesystem::path system_folder(const x::app::platform::Folder fo
 void write_new_file(const std::filesystem::path& file, std::string_view content, const x::app::Access access); // flushed to disk, fails if it exists
 void replace_file(const std::filesystem::path& from, const std::filesystem::path& to);
 
-/* process */
-_nodiscard long long process_id(void);
-_nodiscard std::string host_name(void);
-_nodiscard std::tm local_time(const std::time_t time);
+/* programs run */
+void close_on_exec(const int fd); // not given to a child, beside what is duplicated for it
+_nodiscard int null_output(void); // descriptor of the null device
+_nodiscard int memory_input(std::string_view content); // a file in memory at its start, -1: the system has none
+_nodiscard bool has_exited(const long long pid); // of a child, which is not reaped
 
 /* lock */
 _nodiscard std::intptr_t lock_file(const std::filesystem::path& file, std::string_view content); // -1: held by another

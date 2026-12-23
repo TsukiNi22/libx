@@ -1,7 +1,8 @@
 # x::app: the base of every program
-set(x_app_windows "")
 if(WIN32)
-    set(x_app_windows platform/windows/command_line.cpp)
+    set(x_app_system platform/windows/command_line.cpp platform/windows/privilege.cpp)
+else()
+    set(x_app_system platform/posix/system.cpp platform/posix/privilege.cpp)
 endif()
 
 x_section(app
@@ -9,6 +10,9 @@ x_section(app
         ## paths
         paths/Paths.cpp
         paths/files.cpp
+
+        ## text
+        text.cpp
 
         ## settings
         settings/Document.cpp
@@ -26,6 +30,9 @@ x_section(app
         cli/common.cpp
         cli/completion.cpp
 
+        ## process
+        process/Command.cpp
+
         ## service
         service/InstanceLock.cpp
         service/text.cpp
@@ -40,8 +47,7 @@ x_section(app
         platform/${X_PLATFORM}/system.cpp
         platform/${X_PLATFORM}/Service.cpp
         platform/${X_PLATFORM}/Autostart.cpp
-        platform/${X_PLATFORM}/privilege.cpp
-        ${x_app_windows}
+        ${x_app_system}
     DEPENDS utils::utils x_json Threads::Threads $<$<PLATFORM_ID:Windows>:advapi32> $<$<PLATFORM_ID:Windows>:shell32>
     FIND "Threads"
     PRIVATE_INCLUDES ${X_TOML_INCLUDE}

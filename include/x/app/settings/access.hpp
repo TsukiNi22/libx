@@ -41,6 +41,8 @@ using Value = nlohmann::json;
 _nodiscard const x::app::Value* find_key(const x::app::Value& root, std::string_view key);
 _nodiscard x::app::Value& make_key(x::app::Value& root, std::string_view key); // objects created on the way
 bool erase_key(x::app::Value& root, std::string_view key);
+// member of an object: "" when absent, not a text, or `object` not an object
+_nodiscard std::string string_member(const x::app::Value& object, const char* key);
 
 // false (value unchanged): another type, or a number out of the range of T
 template<typename T>

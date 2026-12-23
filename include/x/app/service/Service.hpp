@@ -52,7 +52,7 @@ struct Unit {
 /* CLASS */
 
 /*
- * The user service of an application (systemd, Linux). Windows has none: every call but installed()
+ * The user service of an application (systemd, Linux). Windows and macOS have none: every call but installed()
  * and file() throws InvalidAction
 */
 class Service {
@@ -77,6 +77,7 @@ class Service {
 /* PROTOTYPE */
 /* text of the files: throws InvalidArgument on a line break in a word */
 _nodiscard std::string unit_text(const x::app::Unit& unit);
+_nodiscard std::string launch_agent(const std::string& label, const std::vector<std::string>& command); // plist of macOS, started with the session
 _nodiscard std::string desktop_entry(const std::string& name, const std::vector<std::string>& command, const std::string& description);
 void check_name(const std::string& name); // a file name, not a path: throws InvalidArgument
 

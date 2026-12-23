@@ -17,9 +17,10 @@ File Description:
 ##  Long work with a progress, cancelled and resumed
 \**************************************************************/
 
+#define _Exception
 #include <utils/utils.hpp>
-#include "x/app/job/Job.hpp"
 #include "x/app/paths/files.hpp"
+#include "x/app/job/Job.hpp"
 #include <system_error>
 #include <exception>
 #include <format>

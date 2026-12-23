@@ -14,8 +14,7 @@ File Name:
 ##  @file InstanceLock.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  One instance of a program at a time
 \**************************************************************/
 
 #define _Attribute
@@ -24,6 +23,7 @@ File Description:
 #include "x/app/service/InstanceLock.hpp"
 #include "x/app/platform/system.hpp"
 #include "x/app/paths/files.hpp"
+#include "x/app/system.hpp"
 #include <charconv>
 
 x::app::InstanceLock::InstanceLock(std::filesystem::path file)
@@ -43,9 +43,9 @@ bool x::app::InstanceLock::tryLock(void)
     if (this->_file.has_parent_path()) x::app::make_private_folder(this->_file.parent_path());
 
     // Lines of QLockFile: process id, application, host
-    const std::string content = std::to_string(x::app::platform::process_id()) + "\n"
+    const std::string content = std::to_string(x::app::process_id()) + "\n"
         + x::app::platform::executable().filename().string() + "\n"
-        + x::app::platform::host_name() + "\n";
+        + x::app::host_name() + "\n";
 
     this->_handle = x::app::platform::lock_file(this->_file, content);
     return this->locked();

@@ -14,7 +14,7 @@ File Name:
 ##  @file privilege.cpp
 
 File Description:
-##  Elevation of Linux
+##  Elevation of Linux and macOS (sudo, pkexec)
 \**************************************************************/
 
 #define _Attribute
@@ -24,7 +24,6 @@ File Description:
 #include "x/app/platform/system.hpp"
 #include "x/app/doctor/Doctor.hpp"
 #include <unistd.h>
-#include <fcntl.h>
 
 bool x::app::platform::elevated(void)
 {
@@ -48,9 +47,4 @@ std::optional<x::app::Elevation> x::app::platform::elevation(void)
 x::app::PrivilegedResult x::app::platform::run_uac(const std::vector<std::string>& command)
 {
     throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction, "no UAC here: " + x::app::shown_command(command));
-}
-
-void x::app::platform::close_on_exec(const int fd)
-{
-    (void)::fcntl(fd, F_SETFD, FD_CLOEXEC);
 }

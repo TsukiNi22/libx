@@ -14,8 +14,7 @@ File Name:
 ##  @file Service.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  User service: none on Windows
 \**************************************************************/
 
 #define _Attribute

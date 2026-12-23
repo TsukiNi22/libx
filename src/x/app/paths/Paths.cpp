@@ -14,8 +14,7 @@ File Name:
 ##  @file Paths.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  Folders of a program: config, data, cache, runtime
 \**************************************************************/
 
 #define _Attribute

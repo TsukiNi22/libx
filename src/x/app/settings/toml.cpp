@@ -14,8 +14,7 @@ File Name:
 ##  @file toml.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  TOML read into the values of the settings and written back
 \**************************************************************/
 
 #define _Attribute

@@ -17,11 +17,12 @@ File Description:
 ##  Unit tests of Job
 \**************************************************************/
 
-#include "x/app/job/Job.hpp"
-#include "x/app/paths/files.hpp"
-#include "x/testkit/JobProbe.hpp"
-#include "x/testkit/Sandbox.hpp"
+#define _Exception
 #include <utils/utils.hpp>
+#include "x/testkit/JobProbe.hpp"
+#include "x/app/paths/files.hpp"
+#include "x/testkit/Sandbox.hpp"
+#include "x/app/job/Job.hpp"
 #include <gtest/gtest.h>
 #include <stdexcept>
 
@@ -57,7 +58,7 @@ TEST(Job, CancelledIsResumed)
     x::testkit::JobProbe probe;
     x::app::Job first("count", count, sandbox.path("count.json"), probe.listener());
 
-    probe.cancel_at(first, 4);
+    probe.cancelAt(first, 4);
     first.start();
     EXPECT_EQ(first.wait(), x::app::JobState::Cancelled);
     EXPECT_EQ(x::app::read_file(sandbox.path("count.json")), "4");

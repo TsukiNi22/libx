@@ -33,8 +33,9 @@ namespace x::app { // namespace start
 
 /*
  * Start of an application with the session of the user
- * Linux: ~/.config/autostart/<name>.desktop. Windows: the Run key of the user (a shortcut of the Startup
- * folder, made by an older install script, counts too and is removed by disable)
+ * Linux: ~/.config/autostart/<name>.desktop. macOS: ~/Library/LaunchAgents/<name>.plist. Windows: the Run key
+ * of the user (a shortcut of the Startup folder, made by an older install script, counts too and is removed
+ * by disable)
 */
 class Autostart {
     private:

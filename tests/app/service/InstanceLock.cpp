@@ -18,9 +18,9 @@ File Description:
 \**************************************************************/
 
 #include "x/app/service/InstanceLock.hpp"
-#include "x/app/platform/system.hpp"
 #include "x/app/paths/files.hpp"
 #include "x/testkit/Sandbox.hpp"
+#include "x/app/system.hpp"
 #include <gtest/gtest.h>
 #include <algorithm>
 
@@ -37,7 +37,7 @@ TEST(InstanceLock, OnlyOne)
     EXPECT_TRUE(first.tryLock());
     EXPECT_FALSE(second.tryLock());
     EXPECT_FALSE(second.locked());
-    EXPECT_EQ(second.owner(), x::app::platform::process_id());
+    EXPECT_EQ(second.owner(), x::app::process_id());
 
     first.unlock();
     EXPECT_TRUE(second.tryLock());
@@ -64,5 +64,5 @@ TEST(InstanceLock, LinesOfQLockFile)
 
     const std::string content = *x::app::read_file(sandbox.path("demo.lock"));
     EXPECT_EQ(std::count(content.begin(), content.end(), '\n'), 3);
-    EXPECT_TRUE(content.starts_with(std::to_string(x::app::platform::process_id()) + "\nunit_tests"));
+    EXPECT_TRUE(content.starts_with(std::to_string(x::app::process_id()) + "\nunit_tests"));
 }

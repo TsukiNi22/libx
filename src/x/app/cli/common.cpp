@@ -14,8 +14,7 @@ File Name:
 ##  @file common.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  Options every program of the suite has
 \**************************************************************/
 
 #define _Attribute

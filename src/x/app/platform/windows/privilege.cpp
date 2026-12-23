@@ -22,9 +22,9 @@ File Description:
 #include "x/app/platform/windows/command_line.hpp"
 #include "x/app/platform/privilege.hpp"
 #include <filesystem>
+#include <shellapi.h>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include <shellapi.h>
 
 bool x::app::platform::elevated(void)
 {
@@ -67,5 +67,3 @@ x::app::PrivilegedResult x::app::platform::run_uac(const std::vector<std::string
     ::CloseHandle(info.hProcess);
     return result;
 }
-
-void x::app::platform::close_on_exec(const int) {} // only the duplicated handles are inherited

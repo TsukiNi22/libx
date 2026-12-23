@@ -116,3 +116,14 @@ TEST(text, NoInjectedLine)
     }
 
 #endif
+
+TEST(LaunchAgent, Plist)
+{
+    const std::string text = x::app::launch_agent("demo", {"/Applications/Demo", "--name", "a<b&c"});
+
+    EXPECT_NE(text.find("<key>Label</key>\n\t<string>demo</string>"), std::string::npos);
+    EXPECT_NE(text.find("<string>/Applications/Demo</string>\n\t\t<string>--name</string>\n\t\t<string>a&lt;b&amp;c</string>"), std::string::npos);
+    EXPECT_NE(text.find("<key>RunAtLoad</key>"), std::string::npos);
+    EXPECT_THROW((void)x::app::launch_agent("demo", {}), utils::exception::IException);
+    EXPECT_THROW((void)x::app::launch_agent("demo", {"a\nb"}), utils::exception::IException);
+}

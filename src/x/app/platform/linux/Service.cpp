@@ -14,8 +14,7 @@ File Name:
 ##  @file Service.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  User service of systemd
 \**************************************************************/
 
 #define _Attribute
@@ -23,37 +22,16 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/app/platform/system.hpp"
 #include "x/app/service/Service.hpp"
+#include "x/app/process/Command.hpp"
 #include "x/app/paths/files.hpp"
 #include <system_error>
-#include <sys/wait.h>
-#include <unistd.h>
-#include <spawn.h>
-#include <fcntl.h>
-#include <cerrno>
 
-// Run a program of the PATH, no shell, its output dropped. -1: not started
+// Run a program of the PATH, its output dropped. -1: not started
 static int run(const std::string& program, const std::vector<std::string>& arguments)
 {
-    std::vector<char*> argv{const_cast<char*>(program.c_str())};
-    posix_spawn_file_actions_t actions;
-    pid_t child = 0;
-    int status = 0;
+    const x::app::CommandOptions options = {.timeout = std::chrono::minutes(2), .errors = x::app::ErrorOutput::Dropped, .capture = false};
 
-    for (const std::string& argument: arguments)
-        argv.push_back(const_cast<char*>(argument.c_str())); // posix_spawn doesn't write them
-    argv.push_back(nullptr);
-
-    (void)::posix_spawn_file_actions_init(&actions);
-    (void)::posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
-    (void)::posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
-
-    const int started = ::posix_spawnp(&child, program.c_str(), &actions, nullptr, argv.data(), ::environ);
-
-    (void)::posix_spawn_file_actions_destroy(&actions);
-    if (started != 0) return -1;
-    while (::waitpid(child, &status, 0) < 0)
-        if (errno != EINTR) return -1;
-    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+    return x::app::run_command(program, arguments, options).code;
 }
 
 x::app::Service::Service(std::string name, std::string systemctl)

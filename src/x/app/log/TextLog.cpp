@@ -14,14 +14,13 @@ File Name:
 ##  @file TextLog.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  Text log of a program, with its levels and rotation
 \**************************************************************/
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "x/app/platform/system.hpp"
 #include "x/app/log/TextLog.hpp"
+#include "x/app/system.hpp"
 #include <system_error>
 #include <fstream>
 #include <chrono>
@@ -38,7 +37,7 @@ x::app::TextLog::TextLog(std::filesystem::path file, const std::uintmax_t limit)
 void x::app::TextLog::write(std::string_view text)
 {
     const std::chrono::system_clock::time_point now = std::chrono::system_clock::now();
-    const std::tm local = x::app::platform::local_time(std::chrono::system_clock::to_time_t(now));
+    const std::tm local = x::app::local_time(std::chrono::system_clock::to_time_t(now));
     const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count() % 1000;
     const std::string line = std::format("{:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:03} {}\n", local.tm_year + 1900,
         local.tm_mon + 1, local.tm_mday, local.tm_hour, local.tm_min, local.tm_sec, ms, text);

@@ -14,8 +14,7 @@ File Name:
 ##  @file Autostart.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  Autostart of a program at login (Windows)
 \**************************************************************/
 
 #define _Attribute

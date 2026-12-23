@@ -14,8 +14,7 @@ File Name:
 ##  @file system.cpp
 
 File Description:
-##  You know, I don t think there are good or bad descriptions,
-##  for me, life is all about functions...
+##  System calls of x::app (Windows)
 \**************************************************************/
 
 #define _Attribute
@@ -23,10 +22,13 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/app/platform/system.hpp"
 #include "x/app/doctor/Doctor.hpp"
+#include "x/app/system.hpp"
 #include <system_error>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdlib.h>
+#include <fcntl.h>
+#include <io.h>
 
 _cold static std::string failure(const std::filesystem::path& file)
 {
@@ -61,7 +63,7 @@ std::optional<std::filesystem::path> x::app::platform::environment_path(const st
     return std::filesystem::path(value);
 }
 
-void x::app::platform::set_environment(const std::string& name, const std::optional<std::string>& value) // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::app::set_environment(const std::string& name, const std::optional<std::string>& value) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     // An empty value removes the variable
     (void)::_wputenv_s(wide(name).c_str(), wide(value.value_or("")).c_str());
@@ -123,12 +125,12 @@ void x::app::platform::replace_file(const std::filesystem::path& from, const std
         throw utils::exception::ErrorException(utils::exception::InternalCode::Write, failure(to));
 }
 
-long long x::app::platform::process_id(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+long long x::app::process_id(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return static_cast<long long>(::GetCurrentProcessId());
 }
 
-std::string x::app::platform::host_name(void)
+std::string x::app::host_name(void)
 {
     char name[MAX_COMPUTERNAME_LENGTH + 1] = {};
     DWORD size = sizeof(name);
@@ -137,12 +139,34 @@ std::string x::app::platform::host_name(void)
     return name;
 }
 
-std::tm x::app::platform::local_time(const std::time_t time)
+std::tm x::app::local_time(const std::time_t time)
 {
     std::tm result = {};
 
     (void)::localtime_s(&result, &time);
     return result;
+}
+
+void x::app::platform::close_on_exec(const int) {} // only the duplicated handles are inherited
+
+int x::app::platform::null_output(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+{
+    return ::_open("NUL", _O_RDWR | _O_NOINHERIT);
+}
+
+int x::app::platform::memory_input(std::string_view) // xstyle: ignore CPP-SINGLE-STATEMENT
+{
+    return -1; // a pipe holds the input
+}
+
+bool x::app::platform::has_exited(const long long pid)
+{
+    const HANDLE process = ::OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(pid));
+
+    if (process == nullptr) return true;
+    const bool exited = ::WaitForSingleObject(process, 0) == WAIT_OBJECT_0;
+    (void)::CloseHandle(process);
+    return exited;
 }
 
 std::intptr_t x::app::platform::lock_file(const std::filesystem::path& file, std::string_view content)

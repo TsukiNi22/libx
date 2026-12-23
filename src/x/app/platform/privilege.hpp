@@ -36,7 +36,6 @@ namespace x::app::platform { // namespace start
 _nodiscard bool elevated(void);
 _nodiscard std::optional<x::app::Elevation> elevation(void);
 _nodiscard x::app::PrivilegedResult run_uac(const std::vector<std::string>& command); // InvalidAction out of Windows
-void close_on_exec(const int fd); // not given to a child, beside what is duplicated for it
 
 } // namespace end
 
