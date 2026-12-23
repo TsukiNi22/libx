@@ -25,6 +25,7 @@ jobs:
     uses: ./.github/workflows/x-unit-tests.yml
     with:
       dependencies: json-devel tomlplusplus-devel gtest-devel qt6-qtbase-devel
+      mingw-dependencies: json-devel tomlplusplus-devel # headers of the host, copied by the cross build
       toolchain: cmake/modules/mingw-w64.cmake
 
   packages:
@@ -37,6 +38,7 @@ jobs:
       dependencies: json-devel tomlplusplus-devel
       packages: libx libx-dev libx-op libx-db libx-as
       mingw-packages: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-libx-db
+      mingw-dependencies: json-devel tomlplusplus-devel
       toolchain: cmake/modules/mingw-w64.cmake
     secrets: inherit
 
