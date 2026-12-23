@@ -12,6 +12,7 @@ x_tests(app
         service/InstanceLock.cpp
         service/Service.cpp
         doctor/Doctor.cpp
+        privilege/Privilege.cpp
 )
 
 # Qt applications: the header only QString adapter, tested when Qt is there

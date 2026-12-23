@@ -4,5 +4,6 @@ x_section(testkit
         Sandbox.cpp
         fuzz.cpp
         JobProbe.cpp
+        FakeElevation.cpp
     DEPENDS x::app
 )

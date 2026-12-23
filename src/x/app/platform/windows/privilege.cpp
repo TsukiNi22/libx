@@ -1,0 +1,71 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file privilege.cpp
+
+File Description:
+##  Elevation of Windows (UAC)
+\**************************************************************/
+
+#define _Attribute
+#include <utils/utils.hpp>
+#include "x/app/platform/windows/command_line.hpp"
+#include "x/app/platform/privilege.hpp"
+#include <filesystem>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <shellapi.h>
+
+bool x::app::platform::elevated(void)
+{
+    TOKEN_ELEVATION elevation{};
+    HANDLE token = nullptr;
+    DWORD size = 0;
+
+    if (!::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token)) return false;
+    const bool known = ::GetTokenInformation(token, TokenElevation, &elevation, sizeof(elevation), &size) != 0;
+    ::CloseHandle(token);
+    return known && elevation.TokenIsElevated != 0;
+}
+
+std::optional<x::app::Elevation> x::app::platform::elevation(void)
+{
+    return x::app::platform::elevated() ? x::app::Elevation::None : x::app::Elevation::Uac;
+}
+
+// UAC gives no output of the program it starts
+x::app::PrivilegedResult x::app::platform::run_uac(const std::vector<std::string>& command)
+{
+    const std::wstring program = std::filesystem::path(std::u8string(command.front().begin(), command.front().end())).wstring();
+    const std::wstring arguments = x::app::platform::command_line({command.begin() + 1, command.end()});
+    x::app::PrivilegedResult result;
+    SHELLEXECUTEINFOW info{};
+    DWORD code = 0;
+
+    info.cbSize = sizeof(info);
+    info.fMask = SEE_MASK_NOCLOSEPROCESS;
+    info.lpVerb = L"runas";
+    info.lpFile = program.c_str();
+    info.lpParameters = arguments.c_str();
+    info.nShow = SW_HIDE;
+    if (!::ShellExecuteExW(&info)) {
+        result.refused = ::GetLastError() == ERROR_CANCELLED;
+        return result;
+    }
+    (void)::WaitForSingleObject(info.hProcess, INFINITE);
+    if (::GetExitCodeProcess(info.hProcess, &code)) result.code = static_cast<int>(code);
+    ::CloseHandle(info.hProcess);
+    return result;
+}
+
+void x::app::platform::close_on_exec(const int) {} // only the duplicated handles are inherited

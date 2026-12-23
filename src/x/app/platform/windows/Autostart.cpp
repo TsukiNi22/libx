@@ -21,6 +21,7 @@ File Description:
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
+#include "x/app/platform/windows/command_line.hpp"
 #include "x/app/service/Autostart.hpp"
 #include "x/app/platform/system.hpp"
 #include "x/app/service/Service.hpp"
@@ -29,28 +30,6 @@ File Description:
 #include <windows.h>
 
 static const wchar_t* const RUN_KEY = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-
-// Command line of Windows: CommandLineToArgvW quoting
-static std::wstring command_line(const std::vector<std::string>& command)
-{
-    std::wstring line;
-
-    for (const std::string& word: command) {
-        const std::wstring text = std::filesystem::path(std::u8string(word.begin(), word.end())).wstring();
-        std::size_t slashes = 0;
-
-        line += line.empty() ? L"\"" : L" \"";
-        for (const wchar_t c: text) {
-            if (c == L'\\') {++slashes; line += c; continue;}
-            if (c == L'"') line.append(slashes + 1, L'\\'); // the backslashes before a quote are doubled
-            slashes = 0;
-            line += c;
-        }
-        line.append(slashes, L'\\');
-        line += L'"';
-    }
-    return line;
-}
 
 // Shortcut made by the install scripts
 static std::filesystem::path shortcut(const std::string& name)
@@ -79,7 +58,7 @@ bool x::app::Autostart::enabled(void) const
 void x::app::Autostart::enable(const std::vector<std::string>& command, const std::string&) const
 {
     const std::wstring name = std::filesystem::path(this->_name).wstring();
-    const std::wstring line = command_line(command);
+    const std::wstring line = x::app::platform::command_line(command);
 
     if (command.empty()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "autostart without command");
     if (::RegSetKeyValueW(HKEY_CURRENT_USER, RUN_KEY, name.c_str(), REG_SZ, line.c_str(), static_cast<DWORD>((line.size() + 1) * sizeof(wchar_t))) != ERROR_SUCCESS)

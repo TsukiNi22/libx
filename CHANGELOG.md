@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `x::app::Job`: a long work with its progress, cancelled and resumed from its checkpoint; `x::testkit::JobProbe`
+- `x::app` privilege: one shown action run with `sudo -A`, `pkexec`, `sudo` or UAC; `x::testkit::FakeElevation`
 
 ### Changed
 - Every section lists its sources, tests and dependencies in its own folder (`section.cmake`, `tests.cmake`); a

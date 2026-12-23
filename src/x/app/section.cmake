@@ -1,4 +1,9 @@
 # x::app: the base of every program
+set(x_app_windows "")
+if(WIN32)
+    set(x_app_windows platform/windows/command_line.cpp)
+endif()
+
 x_section(app
     SOURCES
         ## paths
@@ -25,6 +30,9 @@ x_section(app
         service/InstanceLock.cpp
         service/text.cpp
 
+        ## privilege
+        privilege/Privilege.cpp
+
         ## doctor
         doctor/Doctor.cpp
 
@@ -32,7 +40,9 @@ x_section(app
         platform/${X_PLATFORM}/system.cpp
         platform/${X_PLATFORM}/Service.cpp
         platform/${X_PLATFORM}/Autostart.cpp
-    DEPENDS utils::utils x_json Threads::Threads $<$<PLATFORM_ID:Windows>:advapi32>
+        platform/${X_PLATFORM}/privilege.cpp
+        ${x_app_windows}
+    DEPENDS utils::utils x_json Threads::Threads $<$<PLATFORM_ID:Windows>:advapi32> $<$<PLATFORM_ID:Windows>:shell32>
     FIND "Threads"
     PRIVATE_INCLUDES ${X_TOML_INCLUDE}
 )
