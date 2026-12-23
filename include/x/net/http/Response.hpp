@@ -1,0 +1,64 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file Response.hpp
+
+File Description:
+##  HTTP answer and the security headers of every one
+\**************************************************************/
+
+#ifndef X_NET_RESPONSE_H
+    #define X_NET_RESPONSE_H
+    //----------------------------------------------------------------//
+    /* INCLUDE */
+    #define _Attribute
+    #include <utils/utils.hpp>              // _nodiscard
+    #include <x/app/settings/access.hpp>    // x::app::Value
+    #include <string_view>                  // std::string_view
+    #include <utility>                      // std::pair
+    #include <string>                       // std::string
+    #include <vector>                       // std::vector
+
+    //----------------------------------------------------------------//
+    /* DEFINE */
+    #define X_HTTP_CSP "default-src 'self'; img-src 'self' blob: data:; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+
+namespace x::net { // namespace start
+
+//----------------------------------------------------------------//
+/* STRUCT */
+struct Response {
+    int status = 200;
+    std::string type = "text/plain; charset=utf-8";
+    std::string body;
+    std::vector<std::pair<std::string, std::string>> headers; // added ones, a line break in one drops it
+
+    _nodiscard static x::net::Response text(const int status, std::string body);
+    _nodiscard static x::net::Response json(const x::app::Value& value, const int status = 200);
+    _nodiscard static x::net::Response error(const int status); // text of the status
+};
+
+struct SecurityHeaders {
+    std::string csp = X_HTTP_CSP;
+    std::string permissions = "camera=(self), microphone=(), geolocation=()"; // camera: QR scanner of the web clients
+};
+
+//----------------------------------------------------------------//
+/* PROTOTYPE */
+_nodiscard std::string serialize(const x::net::Response& response, const x::net::SecurityHeaders& security, const bool head, const bool close);
+_nodiscard std::string_view status_text(const int status);
+_nodiscard std::string_view content_type(std::string_view path); // by the extension, any case
+
+} // namespace end
+
+#endif /* X_NET_RESPONSE_H */
