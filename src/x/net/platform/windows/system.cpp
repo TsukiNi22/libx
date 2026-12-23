@@ -55,12 +55,12 @@ void x::net::platform::dual_stack(const int fd)
     (void)::setsockopt(static_cast<SOCKET>(fd), IPPROTO_IPV6, IPV6_V6ONLY, reinterpret_cast<const char*>(&no), sizeof(no));
 }
 
-_nodiscard bool x::net::platform::would_block(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard bool x::net::platform::would_block(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return errno == EAGAIN || errno == EWOULDBLOCK || ::WSAGetLastError() == WSAEWOULDBLOCK;
 }
 
-_nodiscard bool x::net::platform::connect_pending(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard bool x::net::platform::connect_pending(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return errno == EINPROGRESS || errno == EWOULDBLOCK || ::WSAGetLastError() == WSAEWOULDBLOCK;
 }
@@ -74,14 +74,36 @@ _nodiscard int x::net::platform::socket_error(const int fd)
     return error;
 }
 
-_nodiscard int x::net::platform::send_flags(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard int x::net::platform::send_flags(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return 0;
 }
 
-void x::net::platform::shutdown_write(const int fd) // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::net::platform::shutdown_write(const int fd) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     (void)::shutdown(static_cast<SOCKET>(fd), SD_SEND);
+}
+
+_nodiscard bool x::net::platform::restrict_socket(const std::filesystem::path&) // xstyle: ignore CPP-SINGLE-STATEMENT (no mode bits)
+{
+    return true; // the ACL of the folder, inherited, keeps the other accounts out
+}
+
+_nodiscard bool x::net::platform::peer_is_owner(const int) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
+{
+    return true; // Windows gives no identity of the peer of a local socket: the ACL above is the guard
+}
+
+_nodiscard bool x::net::platform::is_socket_file(const std::filesystem::path& file)
+{
+    const DWORD attributes = ::GetFileAttributesW(file.c_str());
+
+    return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+}
+
+_nodiscard std::uint64_t x::net::platform::file_identity(const std::filesystem::path&) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
+{
+    return 0; // a socket file has no handle to ask
 }
 
 _nodiscard static std::string utf8(const wchar_t* text)

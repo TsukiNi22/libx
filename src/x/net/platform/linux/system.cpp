@@ -22,7 +22,9 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/net/platform/system.hpp"
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <ifaddrs.h>
+#include <unistd.h>
 #include <net/if.h>
 #include <fcntl.h>
 #include <cerrno>
@@ -58,12 +60,12 @@ void x::net::platform::dual_stack(const int fd)
     (void)::setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY, &no, sizeof(no));
 }
 
-_nodiscard bool x::net::platform::would_block(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard bool x::net::platform::would_block(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR;
 }
 
-_nodiscard bool x::net::platform::connect_pending(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard bool x::net::platform::connect_pending(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return errno == EINPROGRESS || errno == EINTR;
 }
@@ -77,14 +79,41 @@ _nodiscard int x::net::platform::socket_error(const int fd)
     return error;
 }
 
-_nodiscard int x::net::platform::send_flags(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard int x::net::platform::send_flags(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return MSG_NOSIGNAL;
 }
 
-void x::net::platform::shutdown_write(const int fd) // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::net::platform::shutdown_write(const int fd) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     (void)::shutdown(fd, SHUT_WR);
+}
+
+_nodiscard bool x::net::platform::restrict_socket(const std::filesystem::path& file) // xstyle: ignore CPP-SINGLE-STATEMENT (system headers)
+{
+    return ::chmod(file.c_str(), S_IRUSR | S_IWUSR) == 0;
+}
+
+_nodiscard bool x::net::platform::peer_is_owner(const int fd)
+{
+    struct ucred credentials = {};
+    socklen_t length = sizeof(credentials);
+
+    return ::getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &credentials, &length) == 0 && credentials.uid == ::geteuid();
+}
+
+_nodiscard bool x::net::platform::is_socket_file(const std::filesystem::path& file)
+{
+    struct stat status = {};
+
+    return ::lstat(file.c_str(), &status) == 0 && S_ISSOCK(status.st_mode); // a link is not followed
+}
+
+_nodiscard std::uint64_t x::net::platform::file_identity(const std::filesystem::path& file)
+{
+    struct stat status = {};
+
+    return ::lstat(file.c_str(), &status) == 0 ? static_cast<std::uint64_t>(status.st_ino) : 0;
 }
 
 _nodiscard std::vector<x::net::Interface> x::net::platform::interfaces(void)

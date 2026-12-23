@@ -35,7 +35,7 @@ _nodiscard static bool is_virtual(std::string_view name)
     return false;
 }
 
-_nodiscard std::vector<x::net::Interface> x::net::interfaces(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard std::vector<x::net::Interface> x::net::interfaces(void) // xstyle: ignore CPP-SINGLE-STATEMENT (platform call of a private header)
 {
     return x::net::platform::interfaces();
 }

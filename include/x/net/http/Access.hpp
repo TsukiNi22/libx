@@ -52,6 +52,9 @@ class Access {
         std::function<std::chrono::steady_clock::time_point(void)> _now;
         mutable std::mutex _lock;
 
+        // ---------- Pre-Function -------- //
+        _nodiscard std::string newSession_(void); // with the lock held
+
     public:
         // ---------- Pre-Function -------- //
         /* configuration */
@@ -61,6 +64,11 @@ class Access {
         /* ticket and session */
         _cold _nodiscard std::string issueTicket(void); // a new ticket replaces the previous one
         _cold _nodiscard std::optional<std::string> redeem(std::string_view ticket); // cookie value: the ticket dies on the first try, right or wrong
+        /*
+         * Cookie value of a new session for a client the application authenticated itself (a pairing code...):
+         * whoever calls this vouches for it. The pending ticket is left as it is. "" once revoked
+        */
+        _cold _nodiscard std::string openSession(void);
         _hot _nodiscard bool hasSession(std::string_view cookieHeader) const;
         _cold void revoke(void) noexcept; // every session and the ticket, for good
 

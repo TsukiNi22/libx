@@ -95,12 +95,12 @@ _nodiscard std::shared_ptr<x::net::WebSocket> x::net::WebSocket::attach(std::sha
     return socket;
 }
 
-void x::net::WebSocket::sendText(std::string_view text) // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::net::WebSocket::sendText(std::string_view text) // xstyle: ignore CPP-SINGLE-STATEMENT (frame_of is private to this file)
 {
     if (this->_open) this->_stream->send(frame_of(x::net::Opcode::Text, text, this->_server));
 }
 
-_hot void x::net::WebSocket::sendBinary(std::string_view data) // xstyle: ignore CPP-SINGLE-STATEMENT
+_hot void x::net::WebSocket::sendBinary(std::string_view data) // xstyle: ignore CPP-SINGLE-STATEMENT (frame_of is private to this file)
 {
     if (this->_open) this->_stream->send(frame_of(x::net::Opcode::Binary, data, this->_server));
 }

@@ -23,7 +23,14 @@ File Description:
 #include "x/testkit/security/checks.hpp"
 #include "x/testkit/net/fake.hpp"
 #include "x/net/http/Server.hpp"
+#include "x/app/paths/files.hpp"
+#include "x/testkit/Sandbox.hpp"
 #include <gtest/gtest.h>
+#include <filesystem>
+#include <memory>
+#include <thread>
+#include <vector>
+#include <mutex>
 
 /* ------------------------------- Server ------------------------------- */
 
@@ -151,4 +158,132 @@ TEST_F(ServerTest, Stopped)
     this->_server.stop();
     EXPECT_EQ(this->_server.port(), 0);
     EXPECT_FALSE(x::testkit::port_open("127.0.0.1", port));
+}
+
+/* ------------------------------- answered later ------------------------------- */
+
+TEST_F(ServerTest, AnsweredFromAnotherThread)
+{
+    std::mutex lock;
+    std::vector<x::net::Reply> replies;
+
+    this->_server.routeAsync("GET", "/later", [&](const x::net::Request&, x::net::Reply reply) {
+        const std::lock_guard<std::mutex> held(lock);
+        replies.push_back(std::move(reply));
+    });
+    this->_server.listen({});
+
+    const std::uint16_t port = this->_server.port();
+    std::string answer;
+    {
+        const std::jthread client([&] {answer = get(port, "/later");});
+
+        ASSERT_TRUE(x::testkit::wait_for([&] {const std::lock_guard<std::mutex> held(lock); return !replies.empty();}));
+        EXPECT_TRUE(get(port, "/hello").ends_with("world")); // the others are served meanwhile
+        const std::lock_guard<std::mutex> held(lock);
+        replies.front()(x::net::Response::text(200, "done"));
+        replies.front()(x::net::Response::text(200, "again")); // only once
+    }
+    EXPECT_TRUE(answer.ends_with("\r\n\r\ndone"));
+    EXPECT_EQ(answer.find("again"), std::string::npos);
+}
+
+TEST_F(ServerTest, ReplyDropped)
+{
+    this->_server.routeAsync("GET", "/forgotten", [](const x::net::Request&, x::net::Reply) {});
+    this->_server.listen({});
+    EXPECT_TRUE(has_status(get(this->_server.port(), "/forgotten"), 500));
+}
+
+TEST_F(ServerTest, ReplyTooLateOrAfterTheServer)
+{
+    x::net::Loop loop;
+    std::mutex lock;
+    x::net::Reply kept;
+    {
+        x::net::Server server(loop);
+        x::net::ServerOptions options;
+
+        options.replyTimeout = std::chrono::milliseconds(200);
+        server.routeAsync("GET", "/slow", [&](const x::net::Request&, x::net::Reply reply) {
+            const std::lock_guard<std::mutex> held(lock);
+            kept = std::move(reply);
+        });
+        loop.start();
+        server.listen(options);
+        EXPECT_EQ(get(server.port(), "/slow"), ""); // dropped
+        {
+            const std::lock_guard<std::mutex> held(lock);
+            ASSERT_TRUE(kept);
+            kept(x::net::Response::text(200, "late"));
+        }
+        server.stop();
+    }
+    kept(x::net::Response::text(200, "later")); // ignored, nothing left to write to
+    loop.stop();
+}
+
+TEST_F(ServerTest, AnswersInTheOrderOfTheRequests)
+{
+    std::mutex lock;
+    std::vector<std::jthread> workers; // xstyle: ignore LU-THREADS (replies from other threads are what is tested)
+
+    this->_server.routeAsync("GET", "/slow", [&](const x::net::Request&, x::net::Reply reply) {
+        const std::lock_guard<std::mutex> held(lock);
+        workers.emplace_back([reply = std::move(reply)] {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            reply(x::net::Response::text(200, "first"));
+        });
+    });
+    this->_server.listen({});
+
+    const std::string answers = x::testkit::exchange(this->_server.port(), "GET /slow HTTP/1.1\r\n\r\nGET /hello HTTP/1.1\r\nConnection: close\r\n\r\n");
+
+    ASSERT_NE(answers.find("first"), std::string::npos);
+    EXPECT_LT(answers.find("first"), answers.find("world"));
+}
+
+/* ------------------------------- files ------------------------------- */
+
+TEST_F(ServerTest, FileInPieces)
+{
+    x::testkit::Sandbox sandbox;
+    const std::filesystem::path file = sandbox.path("data.bin");
+    std::string content(3 * 1024 * 1024 + 7, '\0');
+
+    for (std::size_t i = 0; i < content.size(); ++i)
+        content[i] = static_cast<char>(i % 251);
+    x::app::write_file(file, content);
+    this->_server.route("GET", "/file", [&](const x::net::Request&) {return x::net::Response::fromFile(file, "application/octet-stream");});
+    this->_server.route("GET", "/part", [&](const x::net::Request&) {return x::net::Response::fromFile(file, "application/octet-stream", 5, 10);});
+    this->_server.listen({});
+
+    const std::uint16_t port = this->_server.port();
+    const std::string whole = get(port, "/file");
+
+    ASSERT_TRUE(has_status(whole, 200));
+    EXPECT_TRUE(whole.ends_with("\r\n\r\n" + content));
+    EXPECT_TRUE(get(port, "/part").ends_with("\r\n\r\n" + content.substr(5, 10)));
+    EXPECT_TRUE(get(port, "/file", "HEAD").ends_with("\r\n\r\n"));
+    EXPECT_NE(get(port, "/file", "HEAD").find("Content-Length: " + std::to_string(content.size())), std::string::npos);
+}
+
+TEST_F(ServerTest, FileThatGotShorter)
+{
+    x::testkit::Sandbox sandbox;
+    const std::filesystem::path file = sandbox.path("data.bin");
+
+    x::app::write_file(file, std::string(1000, 'a'));
+    this->_server.route("GET", "/file", [&](const x::net::Request&) {
+        x::net::Response response = x::net::Response::fromFile(file, "application/octet-stream");
+        std::filesystem::resize_file(file, 10);
+        return response;
+    });
+    this->_server.listen({});
+
+    const std::string answer = get(this->_server.port(), "/file");
+
+    EXPECT_NE(answer.find("Content-Length: 1000\r\n"), std::string::npos);
+    EXPECT_LT(answer.size() - answer.find("\r\n\r\n") - 4, 1000U); // cut, never padded
+    EXPECT_TRUE(x::testkit::wait_for([this] {return this->_server.connections() == 0;}));
 }

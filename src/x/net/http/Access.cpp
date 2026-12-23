@@ -72,9 +72,22 @@ _cold _nodiscard std::optional<std::string> x::net::Access::redeem(std::string_v
 
     this->_ticket.clear();
     if (this->_now() > this->_ticketExpiry || !x::security::constant_equal(ticket, expected)) return std::nullopt;
+    return this->newSession_();
+}
+
+_nodiscard std::string x::net::Access::newSession_(void)
+{
     this->_sessions.push_back(token());
     if (this->_sessions.size() > X_ACCESS_SESSIONS) this->_sessions.erase(this->_sessions.begin());
     return this->_sessions.back();
+}
+
+_cold _nodiscard std::string x::net::Access::openSession(void)
+{
+    const std::lock_guard lock(this->_lock);
+
+    if (this->_revoked) return "";
+    return this->newSession_();
 }
 
 _hot _nodiscard bool x::net::Access::hasSession(std::string_view cookieHeader) const

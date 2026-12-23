@@ -206,7 +206,7 @@ x::net::Io x::net::Socket::receiveFrom(std::string& data, x::net::Peer& from, co
     return x::net::Io::Done;
 }
 
-void x::net::Socket::shutdown(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::net::Socket::shutdown(void) // xstyle: ignore CPP-SINGLE-STATEMENT (platform call of a private header)
 {
     if (this->valid()) x::net::platform::shutdown_write(this->_fd);
 }

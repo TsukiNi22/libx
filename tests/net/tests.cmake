@@ -2,6 +2,7 @@ x_tests(net
     SOURCES
         ## socket
         socket/IpAddress.cpp
+        socket/Local.cpp
         socket/Socket.cpp
         socket/interfaces.cpp
 
@@ -13,6 +14,7 @@ x_tests(net
         http/frame.cpp
         http/Access.cpp
         http/Server.cpp
+        http/serve.cpp
         http/Request.cpp
         http/Response.cpp
         http/connect.cpp

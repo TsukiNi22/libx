@@ -19,15 +19,12 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "x/security/crypto/bytes.hpp"
-#include "x/security/crypto/hash.hpp"
 #include "x/net/http/frame.hpp"
 #include <functional>
 #include <algorithm>
 
 //----------------------------------------------------------------//
 /* DEFINE */
-#define X_WEBSOCKET_GUID "258EAFA5-E914-47DA-95CA-C5AB0DC85B11" // RFC 6455
 #define X_CLOSE_REASON 120 // bytes
 
 _nodiscard static bool is_control(const std::uint8_t opcode)
@@ -134,9 +131,4 @@ _nodiscard std::string x::net::close_payload(const int code, std::string_view re
     payload += static_cast<char>(code & 0xFF);
     payload += reason.substr(0, X_CLOSE_REASON);
     return payload;
-}
-
-_nodiscard std::string x::net::websocket_accept(std::string_view key) // xstyle: ignore CPP-SINGLE-STATEMENT
-{
-    return x::security::to_base64(x::security::sha1(std::string(key) + X_WEBSOCKET_GUID));
 }

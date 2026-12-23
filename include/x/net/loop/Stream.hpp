@@ -54,6 +54,8 @@ class Stream: public std::enable_shared_from_this<x::net::Stream> {
         std::function<void(void)> _onOpen;
         std::function<void(std::string_view)> _onData;
         std::function<void(const std::string&)> _onClose; // "" = closed normally
+        std::function<bool(std::string&)> _source; // bytes asked as the peer reads them
+        bool _closeAfter = false; // close() asked while a source was running
         std::atomic<std::size_t> _pending = 0;
         std::size_t _limit = 128 * 1024 * 1024;
         bool _opened = false;
@@ -65,12 +67,20 @@ class Stream: public std::enable_shared_from_this<x::net::Stream> {
         void receive_(void);
         void queue_(std::string_view data);
         void flush_(void);
+        void pull_(void); // the next piece of the source
+        void shut_(void); // nothing more is added: flushed, then closed, 2 s at most
         void finish_(const std::string& error);
 
     public:
         // ---------- Pre-Function -------- //
         void start(void); // on the loop: watched, onOpen after the handshake
         void send(std::string data);
+        /*
+         * On the loop. Bytes asked piece by piece, one each time the peer has read the ones before: `source`
+         * fills a piece and returns false once it was the last. One source at a time; nothing else is sent
+         * until it ended, close() waits for it
+        */
+        void pull(std::function<bool(std::string&)> source);
         void close(void); // once the bytes waiting are written, 2 s at most
         void abort(void); // at once
 

@@ -20,6 +20,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/net/http/Response.hpp"
+#include <system_error>
 #define _Attribute
 #include <functional>
 #include <algorithm>
@@ -39,6 +40,24 @@ _nodiscard x::net::Response x::net::Response::text(const int status, std::string
 _nodiscard x::net::Response x::net::Response::json(const x::app::Value& value, const int status)
 {
     return {status, "application/json; charset=utf-8", value.dump(-1, ' ', false, x::app::Value::error_handler_t::replace), {}};
+}
+
+_nodiscard x::net::Response x::net::Response::fromFile(const std::filesystem::path& file, std::string type, const std::uint64_t offset, const std::uint64_t limit)
+{
+    std::error_code error;
+    const bool regular = std::filesystem::is_regular_file(file, error);
+    const std::uintmax_t size = regular ? std::filesystem::file_size(file, error) : 0;
+
+    if (!regular || error) return x::net::Response::error(404);
+    if (offset > size) return x::net::Response::error(400);
+
+    x::net::Response response;
+
+    response.type = std::move(type);
+    response.file = file;
+    response.offset = offset;
+    response.length = std::min<std::uint64_t>(size - offset, limit);
+    return response;
 }
 
 _nodiscard std::string_view x::net::status_text(const int status)
@@ -123,8 +142,10 @@ _nodiscard std::string x::net::serialize(const x::net::Response& response, const
     std::string result = "HTTP/1.1 " + std::to_string(response.status) + " " + std::string(x::net::status_text(response.status)) + "\r\n";
 
     if (!unsafe(response.type) && !response.type.empty()) result += "Content-Type: " + response.type + "\r\n";
+    const std::uint64_t length = response.file.empty() ? response.body.size() : response.length;
+
     // A status without content has no length of its own
-    if (response.status != 204 && response.status != 304) result += "Content-Length: " + std::to_string(response.body.size()) + "\r\n";
+    if (response.status != 204 && response.status != 304) result += "Content-Length: " + std::to_string(length) + "\r\n";
     result += close ? "Connection: close\r\n" : "Connection: keep-alive\r\n";
     for (const auto &[name, value]: defaults) {
         const bool replaced = std::any_of(response.headers.begin(), response.headers.end(), [&](const std::pair<std::string, std::string>& own) {return same_name(own.first, name);});
@@ -136,6 +157,6 @@ _nodiscard std::string x::net::serialize(const x::net::Response& response, const
         result += name + ": " + value + "\r\n";
     }
     result += "\r\n";
-    if (!head) result += response.body;
+    if (!head && response.file.empty()) result += response.body; // a file is sent by the server, after this
     return result;
 }

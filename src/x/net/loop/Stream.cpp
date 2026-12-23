@@ -45,11 +45,14 @@ void x::net::Stream::finish_(const std::string& error)
     this->_onOpen = nullptr;
     this->_onData = nullptr;
     this->_onClose = nullptr;
+    this->_source = nullptr;
     if (callback) callback(error);
 }
 
 void x::net::Stream::flush_(void)
 {
+    if (this->_closed) return;
+    if (this->_sent == this->_out.size() && this->_source) this->pull_();
     if (this->_closed) return;
 
     std::size_t written = 0;
@@ -68,8 +71,51 @@ void x::net::Stream::flush_(void)
         this->_sent = 0;
     }
     this->_pending = this->_out.size() - this->_sent;
-    this->_loop.wantWrite(this->_socket.fd(), !this->_out.empty());
+    this->_loop.wantWrite(this->_socket.fd(), !this->_out.empty() || this->_source);
     if (this->_closing && this->_out.empty()) this->finish_("");
+}
+
+void x::net::Stream::pull_(void)
+{
+    std::string piece;
+    // Moved out while running: finish_ may drop it from inside
+    std::function<bool(std::string&)> source = std::move(this->_source);
+
+    this->_source = nullptr;
+
+    const bool more = source(piece);
+
+    if (this->_closed) return;
+    if (this->_tls) {
+        (void)this->_tls->send(piece);
+        this->_out.append(this->_tls->take());
+    } else {
+        this->_out.append(piece);
+    }
+    if (more) this->_source = std::move(source);
+    else if (this->_closeAfter) this->shut_();
+}
+
+void x::net::Stream::pull(std::function<bool(std::string&)> source)
+{
+    if (this->_closed || this->_closing) return;
+    this->_source = std::move(source);
+    this->_loop.wantWrite(this->_socket.fd(), true);
+}
+
+void x::net::Stream::shut_(void)
+{
+    if (this->_tls) {
+        this->_tls->close();
+        this->_out.append(this->_tls->take());
+    }
+    this->_closing = true;
+
+    const std::weak_ptr<x::net::Stream> weak = this->weak_from_this();
+
+    (void)this->_loop.after(X_STREAM_LINGER, [weak] {
+        if (const std::shared_ptr<x::net::Stream> self = weak.lock()) self->finish_("");
+    });
 }
 
 void x::net::Stream::queue_(std::string_view data)
@@ -193,19 +239,12 @@ void x::net::Stream::close(void)
         return;
     }
     if (this->_closed || this->_closing) return;
-    if (this->_tls) {
-        this->_tls->close();
-        this->_out.append(this->_tls->take());
+    if (this->_source) {
+        this->_closeAfter = true; // the source first
+        return;
     }
-    this->_closing = true;
+    this->shut_();
     this->flush_();
-    if (this->_closed) return;
-
-    const std::weak_ptr<x::net::Stream> weak = this->weak_from_this();
-
-    (void)this->_loop.after(X_STREAM_LINGER, [weak] {
-        if (const std::shared_ptr<x::net::Stream> self = weak.lock()) self->finish_("");
-    });
 }
 
 void x::net::Stream::abort(void)

@@ -22,13 +22,19 @@ File Description:
     //----------------------------------------------------------------//
     /* INCLUDE */
     #define _Attribute
-    #include <utils/utils.hpp>  // _hot, _nodiscard
-    #include <string_view>      // std::string_view
-    #include <optional>         // std::optional
-    #include <cstdint>          // std::uint8_t
-    #include <cstddef>          // std::size_t
-    #include <string>           // std::string
-    #include <array>            // std::array
+    #include <utils/utils.hpp>              // _hot, _nodiscard
+    #include <x/security/crypto/bytes.hpp>  // x::security::to_base64
+    #include <x/security/crypto/hash.hpp>   // x::security::sha1
+    #include <string_view>                  // std::string_view
+    #include <optional>                     // std::optional
+    #include <cstdint>                      // std::uint8_t
+    #include <cstddef>                      // std::size_t
+    #include <string>                       // std::string
+    #include <array>                        // std::array
+
+    //----------------------------------------------------------------//
+    /* DEFINE */
+    #define X_WEBSOCKET_GUID "258EAFA5-E914-47DA-95CA-C5AB0DC85B11" // RFC 6455
 
 namespace x::net { // namespace start
 
@@ -91,7 +97,7 @@ class FrameReader {
 /* PROTOTYPE */
 _hot _nodiscard std::string encode_frame(const x::net::Opcode opcode, std::string_view payload, const std::optional<std::array<char, 4>>& mask = std::nullopt); // one final frame
 _nodiscard std::string close_payload(const int code, std::string_view reason); // reason cut to 120 bytes
-_nodiscard std::string websocket_accept(std::string_view key); // Sec-WebSocket-Accept
+_nodiscard inline std::string websocket_accept(std::string_view key) {return x::security::to_base64(x::security::sha1(std::string(key) + X_WEBSOCKET_GUID));}; // Sec-WebSocket-Accept
 
 } // namespace end
 

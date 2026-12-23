@@ -25,12 +25,16 @@ File Description:
     #define _Platform
     #include <utils/utils.hpp>              // utils::platform (sockets), UTILS_WINDOWS
     #include "x/net/socket/interfaces.hpp"  // x::net::Interface
+    #include <filesystem>                   // std::filesystem::path
+    #include <cstdint>                      // std::uint64_t
     #if defined(UTILS_WINDOWS)
         #include <ws2tcpip.h>               // sockaddr_in, sockaddr_in6, addrinfo, inet_pton
+        #include <afunix.h>                 // sockaddr_un
     #else
         #include <netinet/tcp.h>            // TCP_NODELAY
         #include <netinet/in.h>             // sockaddr_in, sockaddr_in6
         #include <arpa/inet.h>              // inet_pton, inet_ntop
+        #include <sys/un.h>                 // sockaddr_un
         #include <netdb.h>                  // addrinfo
     #endif
     #include <vector>                       // std::vector
@@ -53,6 +57,13 @@ _nodiscard int socket_error(const int fd); // SO_ERROR, 0 = none
 /* traffic */
 _nodiscard int send_flags(void);
 void shutdown_write(const int fd);
+
+/* local sockets */
+// The file of a socket just bound: for the user of this account only
+_nodiscard bool restrict_socket(const std::filesystem::path& file);
+_nodiscard bool peer_is_owner(const int fd); // the other side runs for the user of this account
+_nodiscard bool is_socket_file(const std::filesystem::path& file); // of a socket, never a file of someone's data
+_nodiscard std::uint64_t file_identity(const std::filesystem::path& file); // tells a file from the one replacing it
 
 /* machine */
 _nodiscard std::vector<x::net::Interface> interfaces(void); // of the interfaces up

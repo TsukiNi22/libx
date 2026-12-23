@@ -9,6 +9,7 @@ x_section(net
         ## socket
         socket/IpAddress.cpp
         socket/Socket.cpp
+        socket/Local.cpp
         socket/interfaces.cpp
 
         ## loop
@@ -22,6 +23,7 @@ x_section(net
         http/Request.cpp
         http/Response.cpp
         http/connect.cpp
+        http/serve.cpp
         http/WebSocket.cpp
 
         ## discovery

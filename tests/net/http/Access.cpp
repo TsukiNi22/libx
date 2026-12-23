@@ -104,3 +104,18 @@ TEST_F(AccessTest, Revoked)
     EXPECT_EQ(this->_access.issueTicket(), "");
     EXPECT_FALSE(this->_access.redeem("").has_value());
 }
+
+TEST_F(AccessTest, SessionOpenedByTheApplication)
+{
+    const std::string ticket = this->_access.issueTicket();
+    const std::string session = this->_access.openSession();
+
+    EXPECT_EQ(session.size(), 64u);
+    EXPECT_NE(session, this->_access.openSession());
+    EXPECT_TRUE(this->_access.hasSession("session=" + session));
+    EXPECT_TRUE(this->_access.redeem(ticket).has_value()); // the pending ticket is left as it is
+    this->_access.revoke();
+    EXPECT_FALSE(this->_access.hasSession("session=" + session));
+    EXPECT_EQ(this->_access.openSession(), "");
+    EXPECT_FALSE(this->_access.hasSession("session="));
+}

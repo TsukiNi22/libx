@@ -98,7 +98,7 @@ _nodiscard std::string x::testkit::tls_exchange(const std::uint16_t port, std::s
     return answer;
 }
 
-_nodiscard bool x::testkit::port_open(const std::string& address, const std::uint16_t port) // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard bool x::testkit::port_open(const std::string& address, const std::uint16_t port) // xstyle: ignore CPP-SINGLE-STATEMENT (open is private to this file)
 {
     return open(address, port, std::chrono::milliseconds(500)).has_value();
 }

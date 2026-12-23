@@ -25,7 +25,10 @@ File Description:
     #include <utils/utils.hpp>              // _nodiscard
     #include <x/app/settings/access.hpp>    // x::app::Value
     #include <string_view>                  // std::string_view
+    #include <filesystem>                   // std::filesystem::path
+    #include <cstdint>                      // std::uint64_t
     #include <utility>                      // std::pair
+    #include <limits>                       // std::numeric_limits
     #include <string>                       // std::string
     #include <vector>                       // std::vector
 
@@ -42,11 +45,21 @@ struct Response {
     std::string type = "text/plain; charset=utf-8";
     std::string body;
     std::vector<std::pair<std::string, std::string>> headers; // added ones, a line break in one drops it
+    std::filesystem::path file; // empty = none; else the body is read from it in pieces, `body` is not sent
+    std::uint64_t offset = 0;   // of the file
+    std::uint64_t length = 0;   // bytes of the file sent
 
     // ---------- Pre-Function -------- //
     _nodiscard static x::net::Response text(const int status, std::string body);
     _nodiscard static x::net::Response json(const x::app::Value& value, const int status = 200);
     _nodiscard static x::net::Response error(const int status); // text of the status
+    /*
+     * A file sent in pieces as the peer reads it, never loaded whole: from `offset`, `limit` bytes at most.
+     * 404 when it cannot be read, 400 when the offset is past its end. The server answers with the size it had
+     * here and drops the connection when the file got shorter meanwhile
+    */
+    _nodiscard static x::net::Response fromFile(const std::filesystem::path& file, std::string type, const std::uint64_t offset = 0,
+        const std::uint64_t limit = std::numeric_limits<std::uint64_t>::max());
 };
 
 struct SecurityHeaders {

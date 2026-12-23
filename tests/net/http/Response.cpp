@@ -20,6 +20,8 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "x/net/http/Response.hpp"
+#include "x/app/paths/files.hpp"
+#include "x/testkit/Sandbox.hpp"
 #include <gtest/gtest.h>
 
 /* ------------------------------- Response ------------------------------- */
@@ -68,4 +70,26 @@ TEST(Response, ContentTypes)
     EXPECT_EQ(x::net::content_type("/a.b/c.min.js"), "text/javascript; charset=utf-8");
     for (const std::string_view path: {"", "/", "noextension", "/a.js/file", "/file.", "/file.zzz"})
         EXPECT_EQ(x::net::content_type(path), "application/octet-stream") << path;
+}
+
+/* ------------------------------- fromFile ------------------------------- */
+
+TEST(Response, FromFile)
+{
+    x::testkit::Sandbox sandbox;
+    const std::filesystem::path file = sandbox.path("data");
+
+    x::app::write_file(file, "0123456789");
+
+    const x::net::Response part = x::net::Response::fromFile(file, "text/plain", 2, 3);
+
+    EXPECT_EQ(part.status, 200);
+    EXPECT_EQ(part.offset, 2U);
+    EXPECT_EQ(part.length, 3U);
+    EXPECT_TRUE(part.body.empty());
+    EXPECT_EQ(x::net::Response::fromFile(file, "text/plain", 4, 100).length, 6U); // to the end at most
+    EXPECT_EQ(x::net::Response::fromFile(file, "text/plain", 10).length, 0U);
+    EXPECT_EQ(x::net::Response::fromFile(file, "text/plain", 11).status, 400);
+    EXPECT_EQ(x::net::Response::fromFile(sandbox.path("absent"), "text/plain").status, 404);
+    EXPECT_EQ(x::net::Response::fromFile(sandbox.path(), "text/plain").status, 404); // a folder
 }

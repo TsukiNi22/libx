@@ -23,16 +23,23 @@ File Description:
 #include "x/net/loop/Stream.hpp"
 #include "x/net/http/Server.hpp"
 #include <algorithm>
+#include <fstream>
 #include <cctype>
 #include <atomic>
 #include <vector>
+#include <mutex>
 #include <set>
+
+//----------------------------------------------------------------//
+/* DEFINE */
+#define X_FILE_PIECE std::size_t{65536} // bytes of a file body read at once
 
 struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> {
     struct Route {
         std::string method;
         std::string path;
         x::net::Handler handler;
+        x::net::AsyncHandler later; // set instead of `handler`
     };
 
     struct Websocket {
@@ -46,7 +53,44 @@ struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> 
         std::weak_ptr<x::net::Stream> stream;
         std::string buffer;
         std::size_t timer = 0;
+        std::size_t turn = 0; // of the answer waited for
         bool closing = false;
+        bool waiting = false; // an answer is being made or sent: the next requests wait
+    };
+
+    // What a Reply reaches the loop through, cut when the server goes away
+    struct Gate {
+        std::mutex lock;
+        x::net::Loop* loop = nullptr;
+    };
+
+    // Shared by every copy of one Reply: a 500 when the last one is dropped without an answer
+    struct Pending {
+        std::shared_ptr<Gate> gate;
+        std::weak_ptr<Impl> server;
+        std::shared_ptr<Connection> connection;
+        std::size_t turn = 0;
+        bool head = false;
+        bool close = false;
+        std::atomic<bool> done = false;
+
+        void send(x::net::Response response)
+        {
+            if (this->done.exchange(true)) return;
+
+            const std::lock_guard held(this->gate->lock);
+
+            if (this->gate->loop == nullptr) return;
+            this->gate->loop->post([server = this->server, connection = this->connection, turn = this->turn,
+                head = this->head, close = this->close, response = std::move(response)] {
+                if (const std::shared_ptr<Impl> alive = server.lock()) alive->deliver(connection, turn, response, head, close);
+            });
+        };
+
+        ~Pending()
+        {
+            try {this->send(x::net::Response::error(500));} catch (...) {}
+        };
     };
 
     x::net::Loop& loop;
@@ -60,8 +104,9 @@ struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> 
     std::set<std::shared_ptr<x::net::Stream>> streams;
     std::atomic<std::uint16_t> port = 0;
     std::atomic<std::size_t> count = 0;
+    std::shared_ptr<Gate> gate = std::make_shared<Gate>();
 
-    explicit Impl(x::net::Loop& owner): loop{owner} { /* Nothing */ };
+    explicit Impl(x::net::Loop& owner): loop{owner} {this->gate->loop = &owner;};
 
     _nodiscard static bool matches(std::string_view pattern, std::string_view path)
     {
@@ -77,36 +122,126 @@ struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> 
         return lower.find(token) != std::string::npos;
     };
 
-    void arm(const std::shared_ptr<Connection>& connection)
+    // The connection is dropped after `delay` without this being called again
+    void arm(const std::shared_ptr<Connection>& connection, const std::chrono::milliseconds delay)
     {
         const std::weak_ptr<x::net::Stream> weak = connection->stream;
 
         this->loop.cancel(connection->timer);
-        connection->timer = this->loop.after(this->options.requestTimeout, [weak] {
+        connection->timer = this->loop.after(delay, [weak] {
             if (const std::shared_ptr<x::net::Stream> stream = weak.lock()) stream->abort();
         });
     };
 
-    void answer(const std::shared_ptr<x::net::Stream>& stream, Connection& connection, const x::net::Response& response, const bool head, const bool close)
+    void answer(const std::shared_ptr<x::net::Stream>& stream, const std::shared_ptr<Connection>& connection,
+        const x::net::Response& response, const bool head, const bool close)
     {
+        std::shared_ptr<std::ifstream> file;
+
+        if (!response.file.empty() && !head && response.length > 0) {
+            file = std::make_shared<std::ifstream>(response.file, std::ios::binary);
+            if (!*file || !file->seekg(static_cast<std::streamoff>(response.offset)))
+                return this->answer(stream, connection, x::net::Response::error(404), head, close);
+        }
         stream->send(x::net::serialize(response, this->options.headers, head, close));
+        if (file) this->stream_file(stream, connection, std::move(file), response.length);
         if (!close) return;
-        connection.closing = true;
-        connection.buffer.clear();
-        stream->close();
+        connection->closing = true;
+        connection->buffer.clear();
+        stream->close(); // once the file is sent
     };
 
-    _nodiscard x::net::Response respond(const x::net::Request& request) const
+    void stream_file(const std::shared_ptr<x::net::Stream>& stream, const std::shared_ptr<Connection>& connection,
+        std::shared_ptr<std::ifstream> file, const std::uint64_t length)
+    {
+        const std::weak_ptr<Impl> weak = this->weak_from_this();
+        const std::size_t turn = ++connection->turn;
+        std::uint64_t left = length;
+
+        connection->waiting = true;
+        this->arm(connection, this->options.replyTimeout);
+        stream->pull([weak, connection, file = std::move(file), left, turn](std::string& piece) mutable {
+            const std::shared_ptr<Impl> server = weak.lock();
+            const std::shared_ptr<x::net::Stream> alive = connection->stream.lock();
+
+            piece.resize(static_cast<std::size_t>(std::min<std::uint64_t>(left, X_FILE_PIECE)));
+            file->read(piece.data(), static_cast<std::streamsize>(piece.size()));
+            piece.resize(static_cast<std::size_t>(file->gcount()));
+            left -= piece.size();
+            if (!server || !alive) return false;
+            // Shorter than announced: the peer must not take what follows for the rest of it
+            if (piece.empty() && left > 0) {
+                alive->abort();
+                return false;
+            }
+            server->arm(connection, server->options.replyTimeout);
+            if (left > 0) return true;
+            server->loop.post([weak, connection, turn] {
+                if (const std::shared_ptr<Impl> still = weak.lock()) still->resume(connection, turn);
+            });
+            return false;
+        });
+    };
+
+    // The answer that held the connection is sent: the requests received meanwhile
+    void resume(const std::shared_ptr<Connection>& connection, const std::size_t turn)
+    {
+        const std::shared_ptr<x::net::Stream> stream = connection->stream.lock();
+
+        if (!stream || connection->closing || !connection->waiting || connection->turn != turn) return;
+        connection->waiting = false;
+        this->arm(connection, this->options.requestTimeout);
+        this->receive(stream, connection, {});
+    };
+
+    void deliver(const std::shared_ptr<Connection>& connection, const std::size_t turn, const x::net::Response& response,
+        const bool head, const bool close)
+    {
+        const std::shared_ptr<x::net::Stream> stream = connection->stream.lock();
+
+        if (!stream || connection->closing || !connection->waiting || connection->turn != turn) return;
+        connection->waiting = false;
+        this->arm(connection, this->options.requestTimeout);
+        this->answer(stream, connection, response, head, close);
+        this->receive(stream, connection, {});
+    };
+
+    void defer(const std::shared_ptr<Connection>& connection, const Route& route, const x::net::Request& request, const bool close)
+    {
+        const std::shared_ptr<Pending> pending = std::make_shared<Pending>();
+
+        pending->gate = this->gate;
+        pending->server = this->weak_from_this();
+        pending->connection = connection;
+        pending->turn = ++connection->turn;
+        pending->head = request.method == "HEAD";
+        pending->close = close;
+        connection->waiting = true;
+        this->arm(connection, this->options.replyTimeout);
+        try {
+            route.later(request, [pending](x::net::Response response) {pending->send(std::move(response));});
+        } catch (const std::exception&) {
+            pending->send(x::net::Response::error(500)); // utils::exception::IException included
+        }
+    };
+
+    // nullptr: no route; known: the path exists under another method
+    _nodiscard const Route* find(const x::net::Request& request, bool& known) const
+    {
+        for (const Route& route: this->routes) {
+            if (!matches(route.path, request.path)) continue;
+            if (route.method == request.method || (route.method == "GET" && request.method == "HEAD")) return &route;
+            known = true;
+        }
+        return nullptr;
+    };
+
+    _nodiscard x::net::Response respond(const x::net::Request& request, const Route* route, const bool known) const
     {
         const bool reading = request.method == "GET" || request.method == "HEAD";
-        bool known = false; // the path exists under another method
 
         try {
-            for (const Route& route: this->routes) {
-                if (!matches(route.path, request.path)) continue;
-                if (route.method == request.method || (route.method == "GET" && request.method == "HEAD")) return route.handler(request);
-                known = true;
-            }
+            if (route != nullptr) return route->handler(request);
             if (known) return x::net::Response::error(405);
             if (this->fallback) return reading ? this->fallback(request) : x::net::Response::error(405);
             return x::net::Response::error(404);
@@ -125,11 +260,11 @@ struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> 
         const std::string_view key = request.header("sec-websocket-key");
 
         if (request.method != "GET" || key.empty() || !contains_token(request.header("upgrade"), "websocket") || request.header("sec-websocket-version") != "13") {
-            this->answer(stream, *connection, x::net::Response::text(400, "Websocket upgrade expected\n"), false, true);
+            this->answer(stream, connection, x::net::Response::text(400, "Websocket upgrade expected\n"), false, true);
             return true;
         }
         if (it->allow && !it->allow(request)) {
-            this->answer(stream, *connection, x::net::Response::error(403), false, true);
+            this->answer(stream, connection, x::net::Response::error(403), false, true);
             return true;
         }
 
@@ -153,7 +288,12 @@ struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> 
     {
         if (connection->closing) return;
         connection->buffer.append(data);
-        while (!connection->closing) {
+        // What is sent ahead while an answer is waited for is bounded too
+        if (connection->waiting && connection->buffer.size() > this->options.limits.header + this->options.limits.body) {
+            stream->abort();
+            return;
+        }
+        while (!connection->closing && !connection->waiting) {
             x::net::Request request;
 
             request.peer = stream->peer().address;
@@ -170,7 +310,7 @@ struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> 
                 case x::net::Parse::Unsupported: status = 501; break;
             }
             if (status != 0) {
-                this->answer(stream, *connection, x::net::Response::error(status), false, true);
+                this->answer(stream, connection, x::net::Response::error(status), false, true);
                 return;
             }
 
@@ -187,9 +327,15 @@ struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> 
             if (this->upgrade(stream, connection, request)) return;
 
             const bool close = contains_token(request.header("connection"), "close");
+            bool known = false;
+            const Route* route = this->find(request, known);
 
-            this->arm(connection);
-            this->answer(stream, *connection, this->respond(request), request.method == "HEAD", close);
+            if (route != nullptr && route->later) {
+                this->defer(connection, *route, request, close);
+                continue;
+            }
+            this->arm(connection, this->options.requestTimeout);
+            this->answer(stream, connection, this->respond(request, route, known), request.method == "HEAD", close);
         }
     };
 
@@ -230,7 +376,7 @@ struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> 
             });
             this->streams.insert(stream);
             this->count = this->streams.size();
-            this->arm(connection);
+            this->arm(connection, this->options.requestTimeout);
             stream->start();
         }
     };
@@ -251,10 +397,15 @@ struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> 
 
 void x::net::Server::route(std::string method, std::string path, x::net::Handler handler)
 {
-    this->_impl->routes.push_back({std::move(method), std::move(path), std::move(handler)});
+    this->_impl->routes.push_back({std::move(method), std::move(path), std::move(handler), {}});
 }
 
-void x::net::Server::fallback(x::net::Handler handler) // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::net::Server::routeAsync(std::string method, std::string path, x::net::AsyncHandler handler)
+{
+    this->_impl->routes.push_back({std::move(method), std::move(path), {}, std::move(handler)});
+}
+
+void x::net::Server::fallback(x::net::Handler handler) // xstyle: ignore CPP-SINGLE-STATEMENT (impl is private to this file)
 {
     this->_impl->fallback = std::move(handler);
 }
@@ -264,7 +415,7 @@ void x::net::Server::websocket(std::string path, x::net::Upgrade upgrade, std::f
     this->_impl->websockets.push_back({std::move(path), std::move(upgrade), std::move(allow)});
 }
 
-void x::net::Server::filter(std::function<bool(const x::net::IpAddress&)> accept) // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::net::Server::filter(std::function<bool(const x::net::IpAddress&)> accept) // xstyle: ignore CPP-SINGLE-STATEMENT (impl is private to this file)
 {
     this->_impl->filter = std::move(accept);
 }
@@ -296,12 +447,12 @@ void x::net::Server::stop(void)
     this->_impl->loop.invoke([this] {this->_impl->stop();});
 }
 
-_nodiscard std::uint16_t x::net::Server::port(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard std::uint16_t x::net::Server::port(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (impl is private to this file)
 {
     return this->_impl->port;
 }
 
-_nodiscard std::size_t x::net::Server::connections(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard std::size_t x::net::Server::connections(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (impl is private to this file)
 {
     return this->_impl->count;
 }
@@ -314,5 +465,10 @@ x::net::Server::Server(x::net::Loop& loop)
 
 x::net::Server::~Server()
 {
+    {
+        const std::lock_guard held(this->_impl->gate->lock);
+
+        this->_impl->gate->loop = nullptr; // a late Reply has nowhere to go
+    }
     try {this->stop();} catch (...) {}
 }
