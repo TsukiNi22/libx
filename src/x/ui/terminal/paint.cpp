@@ -1,0 +1,144 @@
+//@desc: Drawing of the terminal widget and its size in cells
+
+#define _Attribute
+#include <utils/utils.hpp>
+#include "x/ui/terminal/TerminalWidget.hpp"
+#include "x/ui/theme/Theme.hpp"
+#include <QScrollBar>
+#include <algorithm>
+#include <QPainter>
+
+// A color of a cell in the scheme shown; `fallback`: what the default color is here
+static QColor ink(const x::term::Color color, const x::design::Color fallback)
+{
+    const x::design::Scheme scheme = x::ui::Theme::scheme();
+
+    if (color.isDefault()) return x::ui::color(scheme, fallback);
+    if (color.kind() == x::term::ColorKind::Rgb) return QColor::fromRgb(static_cast<QRgb>(color.value() | 0xFF000000));
+
+    const x::design::Rgb value = x::design::terminal_color(scheme, static_cast<int>(color.value()));
+    return QColor(value.r, value.g, value.b);
+}
+
+void x::ui::TerminalWidget::paintEvent(QPaintEvent* event)
+{
+    (void)event;
+    QPainter p(this->viewport());
+    const QColor background = x::ui::Theme::color(x::design::Color::TerminalBg);
+    const int padding = x::design::metric::gap_s;
+    const int top = this->verticalScrollBar()->value();
+    const bool forward = this->_from.y() < this->_to.y() || (this->_from.y() == this->_to.y() && this->_from.x() <= this->_to.x());
+    const QPoint first = forward ? this->_from : this->_to;
+    const QPoint last = forward ? this->_to : this->_from;
+    const auto selected = [&](const int x, const int y) {
+        if (!this->_selected || y < first.y() || y > last.y()) return false;
+        return (y != first.y() || x >= first.x()) && (y != last.y() || x <= last.x());
+    };
+
+    p.fillRect(this->viewport()->rect(), background);
+    for (int y = 0; y < this->_vt.size().rows; ++y) {
+        const std::span<const x::term::Cell> row = this->row_(top + y);
+        const int cols = std::min(static_cast<int>(row.size()), this->_vt.size().cols);
+        const int at = padding + y * this->_cellHeight;
+        int x = 0;
+
+        // Runs of cells of the same style: one fill and one text each
+        while (x < cols) {
+            const x::term::Style& style = row[static_cast<std::size_t>(x)].style;
+            const bool sel = selected(x, top + y);
+            int end = x + 1;
+            while (end < cols && row[static_cast<std::size_t>(end)].style == style && selected(end, top + y) == sel)
+                ++end;
+
+            const bool bright = style.has(x::term::Attribute::Bold) && style.fg.kind() == x::term::ColorKind::Indexed && style.fg.value() < 8;
+            QColor fg = ink(bright ? x::term::Color::indexed(static_cast<std::uint8_t>(style.fg.value() + 8)) : style.fg, x::design::Color::TerminalFg);
+            QColor bg = ink(style.bg, x::design::Color::TerminalBg);
+
+            if (style.has(x::term::Attribute::Inverse)) std::swap(fg, bg);
+            if (style.has(x::term::Attribute::Hidden)) fg = bg;
+            if (style.has(x::term::Attribute::Dim)) fg.setAlphaF(0.6F);
+            if (sel) {
+                bg = x::ui::Theme::color(x::design::Color::Accent);
+                fg = x::ui::Theme::color(x::design::Color::AccentText);
+            }
+
+            const QRect area(padding + x * this->_cellWidth, at, (end - x) * this->_cellWidth, this->_cellHeight);
+            if (bg != background) p.fillRect(area, bg);
+
+            QFont font = this->viewport()->font();
+            font.setBold(style.has(x::term::Attribute::Bold));
+            font.setItalic(style.has(x::term::Attribute::Italic));
+            font.setUnderline(style.has(x::term::Attribute::Underline));
+            font.setStrikeOut(style.has(x::term::Attribute::Strike));
+            p.setFont(font);
+            p.setPen(fg);
+
+            // A wide or combined character starts its own text: the grid stays aligned
+            std::string text;
+            int start = x;
+            const auto flush = [&](const int next) {
+                if (text.find_first_not_of(' ') != std::string::npos || font.underline() || font.strikeOut())
+                    p.drawText(padding + start * this->_cellWidth, at + this->_ascent, QString::fromStdString(text));
+                text.clear();
+                start = next;
+            };
+            for (int i = x; i < end; ++i) {
+                const x::term::Cell& cell = row[static_cast<std::size_t>(i)];
+                const bool wide = i + 1 < cols && row[static_cast<std::size_t>(i + 1)].ch == 0;
+
+                x::term::append_cell(cell, text);
+                // ch 0: the right half of a wide one, nothing to draw there
+                if (cell.ch == 0 || cell.ch >= 0x2E80 || wide) flush(i + 1);
+            }
+            flush(end);
+            x = end;
+        }
+    }
+
+    // The cursor, on the live view only
+    const x::term::Cursor& cursor = this->_vt.cursor();
+    if (!cursor.visible || top != this->verticalScrollBar()->maximum()) return;
+
+    QRect cell(padding + cursor.at.x * this->_cellWidth, padding + cursor.at.y * this->_cellHeight, this->_cellWidth, this->_cellHeight);
+    QColor color = x::ui::Theme::color(x::design::Color::Accent);
+
+    if (!this->hasFocus() || this->_readOnly) {
+        p.setPen(color);
+        p.drawRect(cell.adjusted(0, 0, -1, -1));
+        return;
+    }
+    if (cursor.shape >= 5) cell.setWidth(2); // bar
+    else if (cursor.shape >= 3) cell.setTop(cell.bottom() - 2); // underline
+    else color.setAlphaF(0.6F);
+    p.fillRect(cell, color);
+}
+
+void x::ui::TerminalWidget::resizeEvent(QResizeEvent* event)
+{
+    QAbstractScrollArea::resizeEvent(event);
+    // A mirror keeps the size of the remote terminal
+    if (this->_fixedSize) return this->refresh_();
+
+    const x::term::Size size{
+        std::max((this->viewport()->width() - 2 * x::design::metric::gap_s) / this->_cellWidth, 10),
+        std::max((this->viewport()->height() - 2 * x::design::metric::gap_s) / this->_cellHeight, 4),
+    };
+    if (size != this->_vt.size()) {
+        this->_vt.resize(size);
+        if (this->_session) this->_session->resize(size);
+        if (this->_resized) this->_resized(size);
+    }
+    this->refresh_();
+}
+
+void x::ui::TerminalWidget::focusInEvent(QFocusEvent* event)
+{
+    QAbstractScrollArea::focusInEvent(event);
+    this->viewport()->update();
+}
+
+void x::ui::TerminalWidget::focusOutEvent(QFocusEvent* event)
+{
+    QAbstractScrollArea::focusOutEvent(event);
+    this->viewport()->update();
+}
