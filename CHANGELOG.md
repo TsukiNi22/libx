@@ -20,16 +20,19 @@ What the applications of the suite needed. Nothing of the 0.6.0 API is removed o
 
 ### Added
 - `x::app`: `start_detached` and `run_attached` (a program left running, or run on the terminal of the caller),
-  `catch_stop` / `wait_stop` / `request_stop`, `open_url`, `notify`, `parse_toml`, `Worker` and `Backlog`, a systemd
-  user `Timer` for `Service`, `Service::failed`, `Elevation::SudoNoPrompt` (`sudo -n`, never a password, no fallback)
+  `catch_stop` / `wait_stop` / `request_stop` (SIGINT, SIGTERM, SIGHUP unless ignored), `open_url`, `notify`,
+  `parse_toml`, `Worker` and `Backlog`, `Service::failed`, `Elevation::SudoNoPrompt` (`sudo -n`, never a password,
+  no fallback)
+- `x::app`: a systemd user `Timer` for `Service`: calendar times, after the start of the session, then every period
 - `x::desktop`: workspace of a window, `moveToWorkspace`, `focused`, capture of the keys of the session (`ICapture`,
   X11, Windows, Linux input devices)
 - `x::term`: `RawConsole` and `read_secret`; `KeyParser` drops the answers of the terminal (`expectPosition`)
 - `x::security`: incremental `Sha256`; `HostPolicy::codeFailures` replaces a pairing code tried too often
 - `x::net`: `LocalListener` / `connect_local`, asynchronous routes (`routeAsync`), files sent in pieces
   (`Response::fromFile`), `Access::openSession`, `serve_until_signal`
-- `x::ui`: `TerminalWidget` `onTyped`, `reveal` and `setOverlay`
-- `x::suite`: `fetch_signed`, headers of `CurlOptions`, `is_line` / `is_file_name`, `ServiceState::Failed`
+- `x::ui`: `TerminalWidget` `onTyped` (before the bytes are written), `reveal` and `setOverlay`
+- `x::suite`: `fetch_signed`, `read_release`, headers of `CurlOptions`, `is_line` / `is_file_name`,
+  `ServiceState::Failed`
 - `x::testkit_desktop`: the fake windows have workspaces and a focus
 - Android shell: `Shell.openPinned` for native code, `AARS` (`.aar` libraries), `ACTIVITY`, public `Ui`
 - CI: the RPM are signed before the release and gh-pages take them (`sign` job, `sign-rpms.sh`)
