@@ -1,0 +1,55 @@
+# x::security: crypto, secrets, TLS and pairing
+set(x_security_libraries OpenSSL::SSL OpenSSL::Crypto)
+if(WIN32)
+    list(APPEND x_security_libraries crypt32)
+endif()
+
+x_section(security
+    SOURCES
+        ## crypto
+        crypto/bytes.cpp
+        crypto/random.cpp
+        crypto/hash.cpp
+        crypto/aead.cpp
+        crypto/signature.cpp
+        crypto/SecretStore.cpp
+
+        ## tls
+        tls/Certificate.cpp
+        tls/Context.cpp
+        tls/Session.cpp
+
+        ## pairing
+        pairing/code.cpp
+        pairing/PairingCode.cpp
+        pairing/DeviceRegistry.cpp
+        pairing/transcript.cpp
+        pairing/HostAuth.cpp
+        pairing/ClientAuth.cpp
+        pairing/KnownHosts.cpp
+        pairing/Qr.cpp
+        pairing/qrcodegen/qrcodegen.cpp
+
+        ## doctor
+        doctor.cpp
+
+        ## platform
+        platform/${X_PLATFORM}/system.cpp
+
+    DEPENDS
+        x::app
+        utils::utils
+    PRIVATE_DEPENDS
+        ${x_security_libraries}
+    FIND
+        "OpenSSL 3.0"
+    PLATFORMS
+        linux
+        windows
+    REQUIRES_RPM
+        openssl-devel
+    REQUIRES_DEB
+        libssl-dev
+    REQUIRES_ARCH
+        openssl
+)
