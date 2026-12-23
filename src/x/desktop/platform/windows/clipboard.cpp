@@ -17,14 +17,14 @@ File Description:
 ##  Clipboard of Windows
 \**************************************************************/
 
-#define WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN // xstyle: ignore CPP-INCLUDE-ORDER (windows.h first)
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/desktop/platform/windows/wide.hpp"
 #include "x/desktop/clipboard/IClipboard.hpp"
 #include "x/desktop/clipboard/TextWatch.hpp"
-#include <shellapi.h>
 #include <windows.h>
+#include <shellapi.h>
 #include <optional>
 #include <cstring>
 #include <thread>

@@ -13,7 +13,7 @@ x_section(testkit_web
         keys.cpp
         platform/${X_PLATFORM}/process.cpp
     DEPENDS x::testkit x::app utils::utils
-    PRIVATE_DEPENDS OpenSSL::Crypto     # base64 of libutils
+    PRIVATE_DEPENDS x::net OpenSSL::Crypto     # base64 of libutils
     FIND "OpenSSL 3.0"
     PLATFORMS linux windows
     REQUIRES_RPM openssl-devel

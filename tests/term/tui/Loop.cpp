@@ -130,6 +130,7 @@ static volatile std::sig_atomic_t received = 0;
 static void receive(const int number)
 {
     received = number;
+    (void)std::signal(number, receive); // one shot on Windows
 }
 
 TEST(Loop, SignalGivesTheTerminalBackThenReachesTheProgram)

@@ -31,6 +31,7 @@ File Description:
 #include <condition_variable>
 #include <filesystem>
 #include <windows.h>
+#include <pthread.h>
 #include <algorithm>
 #include <cstdlib>
 #include <thread>
@@ -43,8 +44,11 @@ static constexpr DWORD_PTR ATTRIBUTE_PSEUDOCONSOLE = 0x00020016; // missing from
 
 // ConPTY, asked at run time: absent before Windows 10 1809
 using Console = void*;
+// xstyle: ignore-next 1 CPP-C-CAST (function pointer type, not a cast)
 using CreateConsole = HRESULT (WINAPI*)(COORD, HANDLE, HANDLE, DWORD, Console*);
+// xstyle: ignore-next 1 CPP-C-CAST (function pointer type, not a cast)
 using ResizeConsole = HRESULT (WINAPI*)(Console, COORD);
+// xstyle: ignore-next 1 CPP-C-CAST (function pointer type, not a cast)
 using CloseConsole = void (WINAPI*)(Console);
 
 template<typename Fn>
@@ -182,7 +186,7 @@ static void write_input_(std::stop_token stop, x::term::Pty::State& state)
     }
 }
 
-bool x::term::Pty::available(void)
+bool x::term::Pty::available(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return kernel_<CreateConsole>("CreatePseudoConsole") != nullptr;
 }
@@ -207,7 +211,7 @@ x::term::Pty::~Pty()
     state.killer = {};
     if (state.writer.joinable()) {
         state.writer.request_stop();
-        (void)::CancelSynchronousIo(state.writer.native_handle()); // blocked on a full pipe
+        (void)::CancelSynchronousIo(::pthread_gethandle(state.writer.native_handle())); // blocked on a full pipe
         state.writer.join();
     }
     // Our end closed first: closing the console never waits for a reader then
@@ -367,12 +371,12 @@ std::optional<int> x::term::Pty::exitCode(void)
     return state.exit;
 }
 
-long long x::term::Pty::pid(void) const
+long long x::term::Pty::pid(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return this->_state->process == nullptr ? -1 : static_cast<long long>(this->_state->pid);
 }
 
-std::intptr_t x::term::Pty::handle(void) const
+std::intptr_t x::term::Pty::handle(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return this->_state->output == nullptr ? -1 : reinterpret_cast<std::intptr_t>(this->_state->output);
 }

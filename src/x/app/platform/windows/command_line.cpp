@@ -17,6 +17,7 @@ File Description:
 ##  Command line of Windows
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/app/platform/windows/command_line.hpp"
 #include <filesystem>

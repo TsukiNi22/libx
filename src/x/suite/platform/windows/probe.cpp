@@ -17,12 +17,13 @@ File Description:
 ##  Running program and service of an application (Windows)
 \**************************************************************/
 
+// xstyle: ignore-next 1 CPP-INCLUDE-ORDER (windows.h first)
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/suite/platform/probe.hpp"
-#include <tlhelp32.h>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <tlhelp32.h>
 
 bool x::suite::platform::process_running(const std::string& name)
 {
@@ -40,7 +41,7 @@ bool x::suite::platform::process_running(const std::string& name)
 }
 
 // Windows has no user service
-x::suite::ServiceState x::suite::platform::service_state(const std::string&, const std::string&)
+x::suite::ServiceState x::suite::platform::service_state(const std::string&, const std::string&) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return x::suite::ServiceState::None;
 }

@@ -29,6 +29,7 @@ File Description:
 #include <unistd.h>
 #include <fcntl.h>
 #include <cstdlib>
+#include <poll.h>
 #include <cerrno>
 #include <pwd.h>
 
@@ -119,7 +120,7 @@ std::tm x::app::local_time(const std::time_t time)
     return result;
 }
 
-void x::app::platform::close_on_exec(const int fd)
+void x::app::platform::close_on_exec(const int fd) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     (void)::fcntl(fd, F_SETFD, FD_CLOEXEC);
 }
@@ -136,6 +137,15 @@ bool x::app::platform::has_exited(const long long pid)
     // WNOWAIT: the status stays for wait()
     if (::waitid(P_PID, static_cast<id_t>(pid), &info, WEXITED | WNOHANG | WNOWAIT) != 0) return errno != EINTR;
     return info.si_pid != 0;
+}
+
+bool x::app::platform::readable(const int fd, const std::chrono::milliseconds wait)
+{
+    struct pollfd ready = {};
+
+    ready.fd = fd;
+    ready.events = POLLIN;
+    return ::poll(&ready, 1, static_cast<int>(wait.count())) > 0;
 }
 
 std::intptr_t x::app::platform::lock_file(const std::filesystem::path& file, std::string_view content)

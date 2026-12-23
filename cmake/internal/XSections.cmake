@@ -116,6 +116,12 @@ endfunction()
 
 configure_file(${CMAKE_SOURCE_DIR}/include/x/version.hpp.in ${CMAKE_BINARY_DIR}/include/x/version.hpp @ONLY)
 
+# Qt for MinGW guards an imported target by a variable (include_guard): first found in the scope of this folder,
+# else x_section, a function, loses it and the next section adds the target twice
+if(MINGW)
+    find_package(Qt6 6.5 QUIET COMPONENTS Widgets)
+endif()
+
 foreach(section ${X_SECTION_ORDER})
     include(${CMAKE_SOURCE_DIR}/src/x/${section}/section.cmake OPTIONAL)
 endforeach()

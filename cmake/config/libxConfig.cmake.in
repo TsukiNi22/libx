@@ -103,6 +103,11 @@ set(_libx_wanted ${libx_FIND_COMPONENTS})
 if(NOT _libx_wanted)
     set(_libx_wanted ${_libx_sections})
 endif()
+# Qt for MinGW guards an imported target by a variable (include_guard): first found in the scope of the caller,
+# else _libx_add_section, a function, loses it and the next section adds the target twice
+if(MINGW AND ("ui" IN_LIST _libx_wanted OR "testkit_ui" IN_LIST _libx_wanted))
+    find_package(Qt6 6.5 QUIET COMPONENTS Widgets)
+endif()
 foreach(section ${_libx_wanted})
     _libx_add_section(${section})
 endforeach()

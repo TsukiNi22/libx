@@ -43,6 +43,7 @@ static void note_signal(const int number)
 {
     // The CRT resets the handler on delivery: a second one ends the program
     signalled = number;
+    (void)std::signal(number, note_signal); // Windows gives the signal back to its default handler
 }
 
 x::term::platform::SignalCatch::SignalCatch(const bool active)
@@ -72,10 +73,10 @@ class WindowsTerminal final: public x::term::ITerminal {
     private:
         HANDLE _input = ::GetStdHandle(STD_INPUT_HANDLE);
         HANDLE _output = ::GetStdHandle(STD_OUTPUT_HANDLE);
-        DWORD _input_mode = 0;
-        DWORD _output_mode = 0;
-        UINT _input_page = 0;
-        UINT _output_page = 0;
+        DWORD _inputMode = 0;
+        DWORD _outputMode = 0;
+        UINT _inputPage = 0;
+        UINT _outputPage = 0;
         x::term::TerminalModes _modes;
         std::string _carry; // bytes read that did not fit
         char32_t _high = 0; // first half of a character out of the basic plane
@@ -104,19 +105,19 @@ WindowsTerminal::~WindowsTerminal()
 void WindowsTerminal::enter(const x::term::TerminalModes& modes)
 {
     if (this->_entered) return;
-    if (!::GetConsoleMode(this->_input, &this->_input_mode) || !::GetConsoleMode(this->_output, &this->_output_mode))
+    if (!::GetConsoleMode(this->_input, &this->_inputMode) || !::GetConsoleMode(this->_output, &this->_outputMode))
         throw utils::exception::ErrorException(utils::exception::InternalCode::CliTTY, "not a console");
-    DWORD input = this->_input_mode | ENABLE_VIRTUAL_TERMINAL_INPUT | ENABLE_WINDOW_INPUT | ENABLE_EXTENDED_FLAGS;
+    DWORD input = this->_inputMode | ENABLE_VIRTUAL_TERMINAL_INPUT | ENABLE_WINDOW_INPUT | ENABLE_EXTENDED_FLAGS;
 
     // Quick edit would keep the mouse for the console
     input &= ~static_cast<DWORD>(ENABLE_ECHO_INPUT | ENABLE_LINE_INPUT | ENABLE_PROCESSED_INPUT | ENABLE_QUICK_EDIT_MODE);
     if (modes.mouse) input |= ENABLE_MOUSE_INPUT;
-    if (!::SetConsoleMode(this->_input, input) || !::SetConsoleMode(this->_output, this->_output_mode | ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING)) {
-        ::SetConsoleMode(this->_input, this->_input_mode);
+    if (!::SetConsoleMode(this->_input, input) || !::SetConsoleMode(this->_output, this->_outputMode | ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING)) {
+        ::SetConsoleMode(this->_input, this->_inputMode);
         throw utils::exception::ErrorException(utils::exception::InternalCode::CliTTY, "console without virtual terminal sequences");
     }
-    this->_input_page = ::GetConsoleCP();
-    this->_output_page = ::GetConsoleOutputCP();
+    this->_inputPage = ::GetConsoleCP();
+    this->_outputPage = ::GetConsoleOutputCP();
     ::SetConsoleCP(CP_UTF8);
     ::SetConsoleOutputCP(CP_UTF8);
     this->_modes = modes;
@@ -134,10 +135,10 @@ void WindowsTerminal::leave(void) noexcept
     } catch (...) {
         /* Nothing */
     }
-    ::SetConsoleMode(this->_input, this->_input_mode);
-    ::SetConsoleMode(this->_output, this->_output_mode);
-    ::SetConsoleCP(this->_input_page);
-    ::SetConsoleOutputCP(this->_output_page);
+    ::SetConsoleMode(this->_input, this->_inputMode);
+    ::SetConsoleMode(this->_output, this->_outputMode);
+    ::SetConsoleCP(this->_inputPage);
+    ::SetConsoleOutputCP(this->_outputPage);
 }
 
 x::term::Size WindowsTerminal::size(void) const

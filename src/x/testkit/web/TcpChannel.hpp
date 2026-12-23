@@ -25,6 +25,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>            // _nodiscard
     #include "x/testkit/web/IChannel.hpp" // x::testkit::IChannel
+    #include "x/net/socket/Socket.hpp"    // x::net::Socket
     #include <cstdint>                    // std::uint16_t
 
 namespace x::testkit { // namespace start
@@ -33,7 +34,7 @@ namespace x::testkit { // namespace start
 /* CLASS */
 class TcpChannel: public x::testkit::IChannel {
     private:
-        int _fd = -1;
+        x::net::Socket _socket;
 
     public:
         // ---------- Pre-Function -------- //
@@ -42,9 +43,6 @@ class TcpChannel: public x::testkit::IChannel {
 
         // ---------- Constructor --------- //
         explicit TcpChannel(const std::uint16_t port); // of 127.0.0.1, throws SocketInit
-
-        // ----------- Destructor --------- //
-        ~TcpChannel() override;
 };
 
 } // namespace end

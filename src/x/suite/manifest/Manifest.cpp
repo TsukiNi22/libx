@@ -51,7 +51,7 @@ static bool is_inside(std::string_view value)
 {
     const std::filesystem::path path(value);
 
-    if (!x::suite::is_line(value) || !path.is_relative() || path.has_root_name()) return false;
+    if (!x::suite::is_line(value) || path.has_root_path()) return false; // "/a" is relative on Windows
     return std::ranges::none_of(path, [](const std::filesystem::path& part) {return part == "..";});
 }
 

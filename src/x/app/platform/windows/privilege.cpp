@@ -17,14 +17,15 @@ File Description:
 ##  Elevation of Windows (UAC)
 \**************************************************************/
 
+// xstyle: ignore-next 1 CPP-INCLUDE-ORDER (windows.h first)
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/app/platform/windows/command_line.hpp"
 #include "x/app/platform/privilege.hpp"
 #include <filesystem>
-#include <shellapi.h>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <shellapi.h>
 
 bool x::app::platform::elevated(void)
 {
@@ -38,7 +39,7 @@ bool x::app::platform::elevated(void)
     return known && elevation.TokenIsElevated != 0;
 }
 
-std::optional<x::app::Elevation> x::app::platform::elevation(void)
+std::optional<x::app::Elevation> x::app::platform::elevation(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return x::app::platform::elevated() ? x::app::Elevation::None : x::app::Elevation::Uac;
 }

@@ -28,6 +28,7 @@ File Description:
     #include <filesystem>            // std::filesystem::path
     #include <optional>              // std::optional
     #include <cstdint>               // std::intptr_t
+    #include <chrono>                // std::chrono::milliseconds
     #include <string>                // std::string
     #include <ctime>                 // std::tm, std::time_t
 
@@ -63,6 +64,7 @@ void close_on_exec(const int fd); // not given to a child, beside what is duplic
 _nodiscard int null_output(void); // descriptor of the null device
 _nodiscard int memory_input(std::string_view content); // a file in memory at its start, -1: the system has none
 _nodiscard bool has_exited(const long long pid); // of a child, which is not reaped
+_nodiscard bool readable(const int fd, const std::chrono::milliseconds wait); // bytes, or the end, before `wait` is over
 
 /* lock */
 _nodiscard std::intptr_t lock_file(const std::filesystem::path& file, std::string_view content); // -1: held by another

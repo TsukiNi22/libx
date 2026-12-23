@@ -1,64 +1,66 @@
-//@desc: Loopback connection through the platform calls of libutils
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file TcpChannel.cpp
+
+File Description:
+##  Loopback connection over the sockets of x::net
+\**************************************************************/
 
 #define _Attribute
 #define _Exception
-#define _Platform
 #include <utils/utils.hpp>
 #include "x/testkit/web/TcpChannel.hpp"
-#ifndef UTILS_WINDOWS
-    #include <netinet/in.h>
-    #include <poll.h>
-#endif
 #include <algorithm>
-#include <cerrno>
+#include <string>
+#include <thread>
+
+static constexpr std::chrono::milliseconds CONNECT_TIMEOUT{5000};
+static constexpr std::chrono::milliseconds STEP{1}; // a socket of x::net never blocks
 
 x::testkit::TcpChannel::TcpChannel(const std::uint16_t port)
+: _socket{x::net::Socket::connect("127.0.0.1", port, CONNECT_TIMEOUT)}
 {
-    struct addrinfo hints{};
-    struct addrinfo* found = nullptr;
-
-    hints.ai_family = AF_INET;
-    hints.ai_socktype = SOCK_STREAM;
-    if (utils::platform::getaddrinfo("127.0.0.1", std::to_string(port).c_str(), &hints, &found) == 0) {
-        this->_fd = utils::platform::socket(found->ai_family, found->ai_socktype, found->ai_protocol);
-        if (this->_fd >= 0 && utils::platform::connect(this->_fd, found->ai_addr, static_cast<socklen_t>(found->ai_addrlen)) != 0) {
-            (void)utils::platform::close(this->_fd);
-            this->_fd = -1;
-        }
-        utils::platform::freeaddrinfo(found);
-    }
-    if (this->_fd < 0)
-        throw utils::exception::ErrorException(utils::exception::InternalCode::SocketInit, "no connection to 127.0.0.1:" + std::to_string(port));
-}
-
-x::testkit::TcpChannel::~TcpChannel()
-{
-    (void)utils::platform::close(this->_fd);
+    /* Nothing */
 }
 
 void x::testkit::TcpChannel::send(std::string_view bytes)
 {
     while (!bytes.empty()) {
-        const auto sent = utils::platform::send(this->_fd, bytes.data(), bytes.size(), MSG_NOSIGNAL);
+        std::size_t written = 0;
+        const x::net::Io state = this->_socket.write(bytes, written);
 
-        if (sent < 0 && errno == EINTR) continue;
-        if (sent <= 0)
+        if (state == x::net::Io::Gone)
             throw utils::exception::ErrorException(utils::exception::InternalCode::Write, "the connection is closed");
-        bytes.remove_prefix(static_cast<std::size_t>(sent));
+        bytes.remove_prefix(written);
+        if (state == x::net::Io::Later) std::this_thread::sleep_for(STEP);
     }
 }
 
 std::size_t x::testkit::TcpChannel::receive(std::span<char> out, const std::chrono::milliseconds timeout)
 {
-    struct pollfd watched{};
+    const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + timeout;
+    std::string received;
 
-    watched.fd = this->_fd;
-    watched.events = POLLIN;
-    const int ready = utils::platform::poll(&watched, 1, static_cast<int>(std::max<std::chrono::milliseconds::rep>(timeout.count(), 0)));
-    if (ready == 0 || (ready < 0 && errno == EINTR)) return 0;
+    while (true) {
+        const x::net::Io state = this->_socket.read(received, out.size());
 
-    const auto received = ready < 0 ? -1 : utils::platform::recv(this->_fd, out.data(), out.size(), 0);
-    if (received <= 0)
-        throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "the connection is closed");
-    return static_cast<std::size_t>(received);
+        if (state == x::net::Io::Done) break;
+        if (state == x::net::Io::Gone)
+            throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "the connection is closed");
+        if (std::chrono::steady_clock::now() >= deadline) return 0;
+        std::this_thread::sleep_for(STEP);
+    }
+    (void)std::ranges::copy(received, out.begin());
+    return received.size();
 }

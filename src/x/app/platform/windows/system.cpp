@@ -169,6 +169,21 @@ bool x::app::platform::has_exited(const long long pid)
     return exited;
 }
 
+bool x::app::platform::readable(const int fd, const std::chrono::milliseconds wait)
+{
+    // A pipe has no wait with a delay: looked at until something is there
+    const HANDLE pipe = reinterpret_cast<HANDLE>(::_get_osfhandle(fd));
+    const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now() + wait;
+
+    while (true) {
+        DWORD available = 0;
+        if (!::PeekNamedPipe(pipe, nullptr, 0, nullptr, &available, nullptr)) return true; // closed: the read tells it
+        if (available > 0) return true;
+        if (std::chrono::steady_clock::now() >= end) return false;
+        ::Sleep(1);
+    }
+}
+
 std::intptr_t x::app::platform::lock_file(const std::filesystem::path& file, std::string_view content)
 {
     // No write sharing: a second open fails while the first one is held

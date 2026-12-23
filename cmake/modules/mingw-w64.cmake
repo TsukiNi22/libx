@@ -18,9 +18,17 @@ if(NOT DEFINED MINGW_PREFIX)
     set(MINGW_PREFIX x86_64-w64-mingw32)
 endif()
 
-set(CMAKE_C_COMPILER ${MINGW_PREFIX}-gcc)
-set(CMAKE_CXX_COMPILER ${MINGW_PREFIX}-g++)
-set(CMAKE_RC_COMPILER ${MINGW_PREFIX}-windres)
+# Full paths: a bare name set again on a second configure is refused by the projects fetched
+find_program(MINGW_C_COMPILER ${MINGW_PREFIX}-gcc REQUIRED)
+find_program(MINGW_CXX_COMPILER ${MINGW_PREFIX}-g++ REQUIRED)
+find_program(MINGW_RC_COMPILER ${MINGW_PREFIX}-windres REQUIRED)
+set(CMAKE_C_COMPILER ${MINGW_C_COMPILER})
+set(CMAKE_CXX_COMPILER ${MINGW_CXX_COMPILER})
+set(CMAKE_RC_COMPILER ${MINGW_RC_COMPILER})
+
+# find_package(Qt6) loads the toolchain Qt was built with, which leaves bare compiler names behind: a second
+# configure then fails in the projects fetched (googletest). Qt is told to load this one instead
+set(QT_CHAINLOAD_TOOLCHAIN_FILE ${CMAKE_CURRENT_LIST_FILE})
 
 # Sysroot of the target (Fedora: mingw64-*, Debian/Ubuntu: mingw-w64)
 foreach(root /usr/${MINGW_PREFIX}/sys-root/mingw /usr/${MINGW_PREFIX})

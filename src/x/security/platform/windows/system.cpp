@@ -17,14 +17,15 @@ File Description:
 ##  Windows side of the system calls of x::security
 \**************************************************************/
 
+// xstyle: ignore-next 1 CPP-INCLUDE-ORDER (windows.h first)
 #define _Exception
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/security/platform/system.hpp"
 #include "x/security/crypto/bytes.hpp"
-#include <wincrypt.h>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <wincrypt.h>
 
 _nodiscard static std::optional<std::string> crypt_data(std::string_view data, const bool encrypt)
 {
@@ -43,17 +44,17 @@ _nodiscard static std::optional<std::string> crypt_data(std::string_view data, c
     return result;
 }
 
-_nodiscard bool x::security::platform::keyring_available(void)
+_nodiscard bool x::security::platform::keyring_available(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return false;
 }
 
-_nodiscard std::optional<std::string> x::security::platform::keyring_get(const std::string&, const std::string&, const std::string&)
+_nodiscard std::optional<std::string> x::security::platform::keyring_get(const std::string&, const std::string&, const std::string&) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return std::nullopt;
 }
 
-_nodiscard bool x::security::platform::keyring_set(const std::string&, const std::string&, const std::string&, std::string_view)
+_nodiscard bool x::security::platform::keyring_set(const std::string&, const std::string&, const std::string&, std::string_view) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return false;
 }
@@ -63,7 +64,7 @@ void x::security::platform::keyring_remove(const std::string&, const std::string
     /* Nothing */
 }
 
-_nodiscard bool x::security::platform::protects(void)
+_nodiscard bool x::security::platform::protects(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return true;
 }

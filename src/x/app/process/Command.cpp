@@ -58,7 +58,7 @@ _nodiscard static utils::encapsulation::Pipe new_pipe(void)
 {
     int fds[2] = {-1, -1};
 
-    if (utils::platform::pipe(fds) != 0) _unlikely {throw utils::exception::ErrorException(utils::exception::InternalCode::Process, "No pipe");}
+    if (utils::platform::pipe(fds) != 0) _unlikely {throw utils::exception::ErrorException(utils::exception::InternalCode::Process, "No pipe");} // xstyle: ignore LU-SYSCALL
     x::app::platform::close_on_exec(fds[0]);
     x::app::platform::close_on_exec(fds[1]);
     return utils::encapsulation::Pipe(fds[0], fds[1]);
@@ -87,21 +87,18 @@ bool x::app::Command::read(std::string& into, const std::chrono::milliseconds wa
     if (!this->_impl || this->_impl->output.getRead() < 0) return false;
 
     std::array<char, 4096> buffer;
-    int timeout = static_cast<int>(wait.count());
+    std::chrono::milliseconds timeout = wait;
     // What is there now, waiting for the first bytes only. Bounded: a chatty program doesn't hold the caller
     for (int reads = 0; reads < 256; ++reads) {
-        struct pollfd ready{};
-        ready.fd = this->_impl->output.getRead();
-        ready.events = POLLIN;
-        if (utils::platform::poll(&ready, 1, timeout) <= 0) return true;
+        if (!x::app::platform::readable(this->_impl->output.getRead(), timeout)) return true;
 
-        const auto size = utils::platform::read(this->_impl->output.getRead(), buffer.data(), buffer.size());
+        const ssize_t size = utils::platform::read(this->_impl->output.getRead(), buffer.data(), buffer.size());
         if (size <= 0) {
             this->_impl->output.close();
             return false;
         }
         into.append(buffer.data(), static_cast<std::size_t>(size));
-        timeout = 0;
+        timeout = std::chrono::milliseconds(0);
     }
     return true;
 }

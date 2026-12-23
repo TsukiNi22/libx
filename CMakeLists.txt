@@ -48,6 +48,10 @@ add_compile_options(
     -Wshadow
     -Wuninitialized
 )
+# windows.h lean: its winioctl.h has a field named _unused, an attribute of libutils
+if(WIN32)
+    add_compile_definitions(WIN32_LEAN_AND_MEAN=) # as defined by the sources: no redefinition
+endif()
 
 # =========================
 # Sources
