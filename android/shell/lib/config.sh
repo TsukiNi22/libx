@@ -1,10 +1,14 @@
+#!/bin/bash
 # Sourced by build_apk.sh: app.conf (bash assignments, the file of the application) -> checked variables
+
+set -euo pipefail
 
 # Path of app.conf, relative to its folder
 from_conf() {
     [[ -z "$1" || "$1" == /* ]] && echo "$1" || echo "$CONF_DIR/$1"
 }
 
+# shellcheck disable=SC1090,SC2034 # sources app.conf, its variables are read by the scripts that source this file
 load_config() {
     [[ -f "$1" ]] || die "no such file: $1"
     CONF_DIR="$(cd "$(dirname "$1")" && pwd)"

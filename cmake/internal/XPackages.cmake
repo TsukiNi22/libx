@@ -35,6 +35,7 @@ if(LIBX_SECTION_PACKAGE)
         get_property(x_own_${family} GLOBAL PROPERTY X_REQUIRES_${family}_${LIBX_SECTION_PACKAGE})
     endforeach()
     string(REPLACE "_" "-" x_section_name "${LIBX_SECTION_PACKAGE}") # no _ in a Debian name
+    set(CPACK_PACKAGE_NAME "libx-${x_section_name}-dev") # its own file name
     x_package(NAME libx-${x_section_name}-dev SUMMARY "libx (dependencies of the section ${LIBX_SECTION_PACKAGE})"
         ARCH_ANY SAME libx-dev
         RPM ${x_own_RPM}
