@@ -157,3 +157,50 @@ TEST(KeyParser, PasteTooLongIsCut)
     EXPECT_EQ(std::get<x::term::Paste>(events[0]).text, std::string(LIMIT, 'a'));
     EXPECT_TRUE(x::term::is_key(events[1], "z"));
 }
+
+/* ------------------------------- answers of the terminal ------------------------------- */
+
+TEST(KeyParser, AnswersAreNotKeys)
+{
+    EXPECT_EQ(names_("\x1b]11;rgb:0000/0000/0000\x07" "a"), "a"); // colour
+    EXPECT_EQ(names_("\x1b]10;rgb:ffff/ffff/ffff\x1b\\b"), "b");
+    EXPECT_EQ(names_("\x1bP>|xterm(388)\x1b\\c"), "c"); // version
+    EXPECT_EQ(names_("\x1b_Gi=1;OK\x1b\\d"), "d"); // graphics
+    EXPECT_EQ(names_("\x1b[12;40R" "e"), "e"); // cursor position
+
+    x::term::KeyParser parser;
+    EXPECT_EQ(names_(parser, "\x1b]11;rgb:"), "");
+    EXPECT_EQ(names_(parser, "0000\x07x"), "x");
+}
+
+TEST(KeyParser, PositionAsked)
+{
+    x::term::KeyParser parser;
+
+    EXPECT_EQ(names_(parser, "\x1b[1;5R"), "ctrl+f3");
+    parser.expectPosition();
+    EXPECT_EQ(names_(parser, "\x1b[1;5R"), "");
+    EXPECT_EQ(names_(parser, "\x1b[1;5R"), "ctrl+f3"); // one answer for one question
+}
+
+TEST(KeyParser, TypedIsNotAnAnswer)
+{
+    EXPECT_EQ(names_("\x1b]a"), "alt+] a");
+    EXPECT_EQ(names_("\x1b]1\r"), "alt+] 1 enter"); // no answer holds an Enter
+
+    x::term::KeyParser parser;
+    EXPECT_EQ(names_(parser, "\x1b]1"), "");
+    EXPECT_EQ(parser.flush().size(), 2U); // Alt + ], 1
+    EXPECT_FALSE(parser.pending());
+}
+
+TEST(KeyParser, EndlessAnswerIsBounded)
+{
+    x::term::KeyParser parser;
+
+    EXPECT_EQ(names_(parser, "\x1b]52;c;" + std::string(1 << 20, 'A')), "");
+    EXPECT_TRUE(parser.flush().empty()); // too long to have been typed
+
+    EXPECT_EQ(names_(parser, "\x1b]52;c;" + std::string(1 << 20, 'A')), "");
+    EXPECT_EQ(names_(parser, "\x07z"), "z");
+}

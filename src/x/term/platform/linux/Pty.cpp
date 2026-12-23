@@ -149,7 +149,7 @@ _noreturn static void child_(const char* path, char* const* argv, char* const* e
     ::_exit(127);
 }
 
-bool x::term::Pty::available(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+bool x::term::Pty::available(void) // xstyle: ignore CPP-SINGLE-STATEMENT (needs the system headers)
 {
     return ::access("/dev/ptmx", R_OK | W_OK) == 0;
 }
@@ -337,12 +337,12 @@ std::optional<int> x::term::Pty::exitCode(void)
     return state.exit;
 }
 
-long long x::term::Pty::pid(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+long long x::term::Pty::pid(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (state is private to this file)
 {
     return this->_state->pid;
 }
 
-std::intptr_t x::term::Pty::handle(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+std::intptr_t x::term::Pty::handle(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (state is private to this file)
 {
     return this->_state->master;
 }

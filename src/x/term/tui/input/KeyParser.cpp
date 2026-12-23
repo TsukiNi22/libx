@@ -24,6 +24,7 @@ File Description:
 #include "x/term/tui/input/KeyParser.hpp"
 #include "x/term/text/unicode.hpp"
 #include <algorithm>
+#include <optional>
 #include <array>
 
 static constexpr std::string_view PASTE_START = "\x1b[200~";
@@ -52,6 +53,38 @@ static x::term::Event key_event_(const x::term::KeyCode code, const bool alt = f
 static x::term::Event char_event_(const char32_t ch, const bool ctrl, const bool alt)
 {
     return x::term::Key{x::term::KeyCode::Char, ch, 0, ctrl, alt, false};
+}
+
+// "ESC ]", "ESC P" and "ESC _" are Alt keys too: the next byte tells an answer of the terminal
+static bool reply_(const char kind, const char next)
+{
+    const bool digit = next >= '0' && next <= '9';
+
+    if (kind == ']') return digit || next == 'l' || next == 'L'; // colour, clipboard, title
+    if (kind == 'P') return digit || next == '>' || next == '!'; // settings, version, identifier
+    return kind == '_' && next == 'G'; // graphics
+}
+
+// Bytes of a string answer ended by BEL or "ESC \", 0: more needed, nullopt: it was being typed
+static std::optional<std::size_t> string_(std::string_view bytes)
+{
+    for (std::size_t i = 2; i < bytes.size(); ++i) {
+        const unsigned char c = static_cast<unsigned char>(bytes[i]);
+        if (c == '\a') return i + 1;
+        if (c == ESC) {
+            if (i + 1 == bytes.size()) return 0;
+            if (bytes[i + 1] == '\\') return i + 2;
+            return std::nullopt;
+        }
+        if (c < 0x20 || c == 0x7F) return std::nullopt; // Enter, Ctrl+C
+    }
+    return 0;
+}
+
+// "row ; column"
+static bool position_(std::string_view body)
+{
+    return body.find(';') != std::string_view::npos && body.find_first_not_of("0123456789;") == std::string_view::npos;
 }
 
 // xterm: 1 + shift + 2 alt + 4 ctrl
@@ -164,7 +197,10 @@ static void csi_(std::string_view body, const char final, const bool alt, std::v
     } else if (final == '~') {
         if (params[0] == 27 && params.size() >= 3) code_key_(key, params[2]);
         else tilde_key_(key, params[0]);
-    } else if (final != 'R' || params[0] == 1) { // "CSI row ; col R" is a report, not F3
+    } else {
+        // "CSI row ; column R" is the position of the cursor, F3 is "CSI 1 ; 2..8 R" with a modifier
+        const bool modified = params.size() == 2 && params[1] >= 2 && params[1] <= 8;
+        if (final == 'R' && !(params[0] == 1 && (params.size() == 1 || modified))) return;
         if (!letter_key_(key, final)) return;
     }
     if (params.size() > 1) modifiers_(key, params[1]);
@@ -202,6 +238,9 @@ std::vector<x::term::Event> x::term::KeyParser::feed(std::string_view bytes)
     std::string left = this->_pending.substr(pos);
     wipe_(this->_pending);
     this->_pending = std::move(left);
+    // As long as a clipboard: its start and its last byte tell where it ends
+    if (this->_pending.size() > KeyParser::REPLY_LIMIT && this->_pending[0] == ESC && reply_(this->_pending[1], this->_pending[2]))
+        this->_pending.erase(3, this->_pending.size() - 4);
     return events;
 }
 
@@ -212,11 +251,20 @@ std::vector<x::term::Event> x::term::KeyParser::flush(void)
     if (this->_pasting) return events;
     if (this->_pending == "\x1b") events.push_back(key_event_(x::term::KeyCode::Escape));
     else if (this->_pending.size() == 2 && this->_pending[0] == ESC) events.push_back(char_event_(static_cast<char32_t>(this->_pending[1]), false, true));
+    else if (this->_pending.size() > 2 && this->_pending.size() <= KeyParser::TYPED_LIMIT && this->_pending[0] == ESC && reply_(this->_pending[1], this->_pending[2])) {
+        // An answer which never ends: it was typed, Alt then the rest
+        events.push_back(char_event_(static_cast<char32_t>(this->_pending[1]), false, true));
+        for (std::size_t pos = 2; pos < this->_pending.size();) {
+            const std::size_t used = this->key_(std::string_view(this->_pending).substr(pos), events, false);
+            if (used == 0) break;
+            pos += used;
+        }
+    }
     wipe_(this->_pending);
     return events;
 }
 
-std::size_t x::term::KeyParser::key_(std::string_view bytes, std::vector<x::term::Event>& events, const bool alt) const
+std::size_t x::term::KeyParser::key_(std::string_view bytes, std::vector<x::term::Event>& events, const bool alt)
 {
     const unsigned char c = static_cast<unsigned char>(bytes[0]);
 
@@ -234,6 +282,10 @@ std::size_t x::term::KeyParser::key_(std::string_view bytes, std::vector<x::term
             if (end == bytes.size()) return bytes.size() > KeyParser::SEQUENCE_LIMIT ? bytes.size() : 0;
             if (static_cast<unsigned char>(bytes[end]) < 0x20) return end; // broken: dropped
             if (bytes[end] == 'M' && end == 2) return bytes.size() < 6 ? 0 : 6; // old mouse report: not asked
+            if (bytes[end] == 'R' && this->_positions > 0 && position_(bytes.substr(2, end - 2))) {
+                --this->_positions;
+                return end + 1;
+            }
             csi_(bytes.substr(2, end - 2), bytes[end], alt, events);
             return end + 1;
         }
@@ -245,6 +297,13 @@ std::size_t x::term::KeyParser::key_(std::string_view bytes, std::vector<x::term
             if (letter_key_(key, bytes[2])) events.emplace_back(key);
             else if (bytes[2] == 'M') events.push_back(key_event_(x::term::KeyCode::Enter, alt)); // keypad
             return 3;
+        }
+        if (bytes[1] == ']' || bytes[1] == 'P' || bytes[1] == '_') {
+            if (bytes.size() == 2) return 0; // flush() makes it an Alt key
+            if (reply_(bytes[1], bytes[2])) {
+                const std::optional<std::size_t> used = string_(bytes);
+                if (used) return *used;
+            }
         }
         const std::size_t used = this->key_(bytes.substr(1), events, true);
 

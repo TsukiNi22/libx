@@ -96,12 +96,12 @@ x::term::Style x::term::Theme::selected(void) const
     return {this->accent, this->accent_soft, static_cast<std::uint8_t>(x::term::Attribute::Bold)};
 }
 
-x::term::Theme x::term::dark_theme(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+x::term::Theme x::term::dark_theme(void) // xstyle: ignore CPP-SINGLE-STATEMENT (theme_ is private to this file)
 {
     return theme_(x::design::Scheme::Dark);
 }
 
-x::term::Theme x::term::light_theme(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+x::term::Theme x::term::light_theme(void) // xstyle: ignore CPP-SINGLE-STATEMENT (theme_ is private to this file)
 {
     return theme_(x::design::Scheme::Light);
 }

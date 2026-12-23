@@ -26,6 +26,7 @@ x_tests(term
         tui/widget/List.cpp
         tui/widget/TextField.cpp
         tui/widget/Dialog.cpp
+        console.cpp
         doctor.cpp
     LIBRARIES x::testkit_term
 )

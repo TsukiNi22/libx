@@ -37,19 +37,23 @@ namespace x::term { // namespace start
 /*
  * Bytes of a terminal in, events out: characters, Ctrl and Alt keys, arrows and function keys, SGR mouse, bracketed
  * paste. A lone ESC waits (it may start a sequence) until flush(): called when no byte came for a short while.
+ * The answers of a terminal (OSC, DCS, APC, cursor position) are not keys: they give nothing
  * The bytes kept are wiped after use: a typed secret passes here
 */
 class KeyParser {
     private:
         static constexpr std::size_t SEQUENCE_LIMIT = 64; // a longer unfinished sequence is dropped
         static constexpr std::size_t PASTE_LIMIT = 4 * 1024 * 1024; // the rest of a longer paste is dropped
+        static constexpr std::size_t REPLY_LIMIT = 4096; // of an answer kept while its end is waited
+        static constexpr std::size_t TYPED_LIMIT = 32; // an unfinished answer not longer than this was typed
 
         std::string _pending; // start of an unfinished key
         std::string _paste;
         bool _pasting = false;
+        std::size_t _positions = 0; // cursor positions asked, not answered
 
         // ---------- Pre-Function -------- //
-        _hot _nodiscard std::size_t key_(std::string_view bytes, std::vector<x::term::Event>& events, const bool alt) const; // bytes used, 0: more needed
+        _hot _nodiscard std::size_t key_(std::string_view bytes, std::vector<x::term::Event>& events, const bool alt); // bytes used, 0: more needed
         std::size_t paste_(std::string_view bytes, std::vector<x::term::Event>& events); // bytes used
 
     public:
@@ -58,6 +62,10 @@ class KeyParser {
         _nodiscard std::vector<x::term::Event> flush(void); // the waiting ESC is the Escape key
 
         // ------------ Function ---------- //
+        /* setter */
+        // "CSI 6 n" was written: the next "CSI row ; column R" is its answer, even when it reads like F3 with a modifier
+        inline void expectPosition(void) {++this->_positions;};
+
         /* getter */
         _nodiscard inline bool pending(void) const {return !this->_pending.empty();};
 

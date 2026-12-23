@@ -64,7 +64,7 @@ x::term::platform::SignalCatch::~SignalCatch()
         if (former[i] != SIG_ERR) (void)std::signal(SIGNALS[i], former[i]);
 }
 
-int x::term::platform::SignalCatch::caught(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+int x::term::platform::SignalCatch::caught(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (signalled is private to this file)
 {
     return this->_active ? static_cast<int>(signalled) : 0;
 }

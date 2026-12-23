@@ -186,7 +186,7 @@ static void write_input_(std::stop_token stop, x::term::Pty::State& state)
     }
 }
 
-bool x::term::Pty::available(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+bool x::term::Pty::available(void) // xstyle: ignore CPP-SINGLE-STATEMENT (kernel_ is private to this file)
 {
     return kernel_<CreateConsole>("CreatePseudoConsole") != nullptr;
 }
@@ -371,12 +371,12 @@ std::optional<int> x::term::Pty::exitCode(void)
     return state.exit;
 }
 
-long long x::term::Pty::pid(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+long long x::term::Pty::pid(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (state is private to this file)
 {
     return this->_state->process == nullptr ? -1 : static_cast<long long>(this->_state->pid);
 }
 
-std::intptr_t x::term::Pty::handle(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+std::intptr_t x::term::Pty::handle(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (state is private to this file)
 {
     return this->_state->output == nullptr ? -1 : reinterpret_cast<std::intptr_t>(this->_state->output);
 }

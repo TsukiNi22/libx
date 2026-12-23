@@ -42,6 +42,7 @@ x_section(term
         tui/widget/TextField.cpp
         tui/widget/Dialog.cpp
         platform/${X_PLATFORM}/Terminal.cpp
+        platform/${X_PLATFORM}/Console.cpp
 
         ## Doctor
         doctor.cpp

@@ -69,7 +69,7 @@ x::term::platform::SignalCatch::~SignalCatch()
         (void)::sigaction(SIGNALS[i], &former[i], nullptr);
 }
 
-int x::term::platform::SignalCatch::caught(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+int x::term::platform::SignalCatch::caught(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (signalled is private to this file)
 {
     return this->_active ? static_cast<int>(signalled) : 0;
 }
@@ -166,7 +166,7 @@ void LinuxTerminal::write(std::string_view bytes)
     }
 }
 
-bool x::term::is_terminal(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+bool x::term::is_terminal(void) // xstyle: ignore CPP-SINGLE-STATEMENT (needs the system headers)
 {
     return ::isatty(STDIN_FILENO) == 1 && ::isatty(STDOUT_FILENO) == 1;
 }
