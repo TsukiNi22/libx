@@ -1,0 +1,23 @@
+{
+    "pairing.title":         {"en": "Pair a device",  "fr": "Appairer un appareil"},
+    "pairing.code":          {"en": "Pairing code",   "fr": "Code d'appairage"},
+    "pairing.scan":          {"en": "Scan the QR code with the device, or type the code", "fr": "Scannez le QR code avec l'appareil, ou saisissez le code"},
+    "pairing.qr":            {"en": "QR code of the pairing address", "fr": "QR code de l'adresse d'appairage"},
+    "pairing.expires":       {"en": "Expires in {seconds} s", "fr": "Expire dans {seconds} s"},
+    "pairing.expired":       {"en": "The code has expired", "fr": "Le code a expiré"},
+    "pairing.renew":         {"en": "New code",       "fr": "Nouveau code"},
+    "pairing.enter":         {"en": "Enter the code shown on the computer", "fr": "Saisissez le code affiché sur l'ordinateur"},
+    "pairing.connect":       {"en": "Connect",        "fr": "Se connecter"},
+    "pairing.refused":       {"en": "Code refused",   "fr": "Code refusé"},
+    "pairing.accept":        {"en": "Accept",         "fr": "Accepter"},
+    "pairing.refuse":        {"en": "Refuse",         "fr": "Refuser"},
+    "pairing.request":       {"en": "{name} asks to be paired", "fr": "{name} demande à être appairé"},
+    "devices.title":         {"en": "Paired devices", "fr": "Appareils appairés"},
+    "devices.empty":         {"en": "No device paired yet", "fr": "Aucun appareil appairé"},
+    "devices.name":          {"en": "Device",         "fr": "Appareil"},
+    "devices.last-seen":     {"en": "Last seen",      "fr": "Vu pour la dernière fois"},
+    "devices.revoke":        {"en": "Revoke",         "fr": "Révoquer"},
+    "devices.revoke.ask":    {"en": "Revoke {name}? It will have to be paired again", "fr": "Révoquer {name} ? Il faudra l'appairer à nouveau"},
+    "devices.count.one":     {"en": "{n} device",     "fr": "{n} appareil"},
+    "devices.count.other":   {"en": "{n} devices",    "fr": "{n} appareils"}
+}

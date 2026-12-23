@@ -1,0 +1,39 @@
+{
+    "colors": {
+        "bg":           {"light": "#f2f0eb", "dark": "#101315"},
+        "sidebar":      {"light": "#e8e5de", "dark": "#0b0d0f"},
+        "surface":      {"light": "#fbfaf7", "dark": "#161a1d"},
+        "surface-head": {"light": "#f6f5f1", "dark": "#191d20"},
+        "code-bg":      {"light": "#ebe8e1", "dark": "#1d2226"},
+        "border":       {"light": "#d3cec4", "dark": "#2a3035"},
+        "border-hover": {"light": "#b3aea4", "dark": "#3f474e"},
+        "line":         {"light": "#8a8e91", "dark": "#5e676e"},
+        "text":         {"light": "#1b1e20", "dark": "#e4e7e9"},
+        "muted":        {"light": "#565b5f", "dark": "#8d969d"},
+        "accent":       {"light": "#08704c", "dark": "#3ddc97"},
+        "accent-hover": {"light": "#065a3d", "dark": "#5fe3ac"},
+        "accent-soft":  {"light": "#e0eee7", "dark": "#14302a"},
+        "accent-text":  {"light": "#ffffff", "dark": "#07130d"},
+        "ok":           {"light": "#0b6a43", "dark": "#3ddc97"},
+        "ok-soft":      {"light": "#e0eee7", "dark": "#14302a"},
+        "warn":         {"light": "#85500a", "dark": "#f0a742"},
+        "warn-soft":    {"light": "#f6ecdc", "dark": "#33260f"},
+        "danger":       {"light": "#b02b27", "dark": "#f2625f"},
+        "danger-soft":  {"light": "#f8e4e2", "dark": "#3a1c1b"},
+        "danger-text":  {"light": "#ffffff", "dark": "#1b0505"},
+        "row-hover":    {"light": "#f1efea", "dark": "#1a1f22"},
+        "stage":        {"light": "#0b0d0f", "dark": "#07090a"},
+        "terminal-bg":  {"light": "#fbfaf7", "dark": "#0b0d0f"},
+        "terminal-fg":  {"light": "#1b1e20", "dark": "#d5dadd"}
+    },
+    "ansi": {
+        "light": [
+            "#1f2430", "#c92a3f", "#12865a", "#a86a08", "#2f55e0", "#9a3fbf", "#0f86a8", "#9aa1b2",
+            "#5b6273", "#e0405a", "#18a06c", "#c27c0e", "#4f6ff0", "#b259d6", "#1b9ec2", "#3a4050"
+        ],
+        "dark": [
+            "#1d2029", "#ff5d6c", "#3ecf8e", "#f5b14c", "#6d8bff", "#c678dd", "#4fc1e9", "#c8ccd8",
+            "#5c6370", "#ff7a87", "#62e0a6", "#ffc97a", "#8fa7ff", "#d79bea", "#7fd6f2", "#ffffff"
+        ]
+    }
+}

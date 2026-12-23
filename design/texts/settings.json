@@ -1,0 +1,7 @@
+{
+    "settings.title":       {"en": "Settings",   "fr": "Réglages"},
+    "settings.appearance":  {"en": "Appearance", "fr": "Apparence"},
+    "settings.saved":       {"en": "Settings saved", "fr": "Réglages enregistrés"},
+    "settings.invalid":     {"en": "Invalid value: {field}", "fr": "Valeur invalide : {field}"},
+    "settings.restart":     {"en": "Applied at the next start", "fr": "Appliqué au prochain démarrage"}
+}

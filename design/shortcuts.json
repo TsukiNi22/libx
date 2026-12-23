@@ -1,0 +1,21 @@
+[
+    {"id": "quit",         "keys": ["Ctrl+Q"],        "web": [],               "tty": ["q", "Ctrl+Q"],      "text": "shortcut.quit"},
+    {"id": "close",        "keys": ["Ctrl+W"],        "web": [],               "tty": ["Escape"],           "text": "shortcut.close"},
+    {"id": "cancel",       "keys": ["Escape"],        "web": ["Escape"],       "tty": ["Escape"],           "text": "shortcut.cancel"},
+    {"id": "help",         "keys": ["F1"],            "web": ["F1", "?"],      "tty": ["?", "F1"],          "text": "shortcut.help"},
+    {"id": "settings",     "keys": ["Ctrl+,"],        "web": ["Ctrl+,"],       "tty": ["s"],                "text": "shortcut.settings"},
+    {"id": "palette",      "keys": ["Ctrl+K"],        "web": ["Ctrl+K"],       "tty": ["Ctrl+K"],           "text": "shortcut.palette"},
+    {"id": "search",       "keys": ["Ctrl+F"],        "web": ["/"],            "tty": ["/"],                "text": "shortcut.search"},
+    {"id": "refresh",      "keys": ["F5"],            "web": [],               "tty": ["r"],                "text": "shortcut.refresh"},
+    {"id": "new",          "keys": ["Ctrl+N"],        "web": ["Alt+N"],        "tty": ["n"],                "text": "shortcut.new"},
+    {"id": "save",         "keys": ["Ctrl+S"],        "web": ["Ctrl+S"],       "tty": ["Ctrl+S"],           "text": "shortcut.save"},
+    {"id": "theme",        "keys": ["Alt+T"],         "web": ["Alt+T"],        "tty": ["t"],                "text": "shortcut.theme"},
+    {"id": "tab-next",     "keys": ["Ctrl+PgDown"],   "web": ["Alt+PgDown"],   "tty": ["Ctrl+PgDown"],      "text": "shortcut.tab-next"},
+    {"id": "tab-previous", "keys": ["Ctrl+PgUp"],     "web": ["Alt+PgUp"],     "tty": ["Ctrl+PgUp"],        "text": "shortcut.tab-previous"},
+    {"id": "copy",         "keys": ["Ctrl+Shift+C"],  "web": ["Ctrl+Shift+C"], "tty": [],                   "text": "shortcut.copy"},
+    {"id": "paste",        "keys": ["Ctrl+Shift+V"],  "web": [],               "tty": [],                   "text": "shortcut.paste"},
+    {"id": "fullscreen",   "keys": ["F11"],           "web": [],               "tty": [],                   "text": "shortcut.fullscreen"},
+    {"id": "zoom-in",      "keys": ["Ctrl++"],        "web": [],               "tty": [],                   "text": "shortcut.zoom-in"},
+    {"id": "zoom-out",     "keys": ["Ctrl+-"],        "web": [],               "tty": [],                   "text": "shortcut.zoom-out"},
+    {"id": "zoom-reset",   "keys": ["Ctrl+0"],        "web": [],               "tty": [],                   "text": "shortcut.zoom-reset"}
+]
