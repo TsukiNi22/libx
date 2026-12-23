@@ -26,9 +26,12 @@ class KeyboardNavigation final: public QObject {
             QWidget* row = focused->parentWidget();
             QList<QWidget*> list;
 
-            if (!row || (!qobject_cast<QToolBar*>(row) && row->objectName() != "segmented")) return false;
+            const bool segmented = row && row->objectName() == "segmented";
+
+            if (!row || (!segmented && !qobject_cast<QToolBar*>(row))) return false;
+            // In a segmented row Qt leaves the Tab focus to the checked button only: every button is reached
             for (QWidget* w: row->findChildren<QWidget*>(Qt::FindDirectChildrenOnly))
-                if (w->isVisible() && w->isEnabled() && (w->focusPolicy() & Qt::TabFocus)) list << w;
+                if (w->isVisible() && w->isEnabled() && (segmented || (w->focusPolicy() & Qt::TabFocus))) list << w;
             std::ranges::sort(list, {}, [](const QWidget* w) {return w->x();});
 
             qsizetype at = list.indexOf(focused);
