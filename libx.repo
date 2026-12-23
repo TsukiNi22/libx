@@ -1,0 +1,6 @@
+[libx]
+name=libx repository
+baseurl=https://tsukini22.github.io/libx/fedora/$releasever/$basearch
+enabled=1
+gpgcheck=1
+gpgkey=https://tsukini22.github.io/libx/RPM-GPG-KEY-tsukini
