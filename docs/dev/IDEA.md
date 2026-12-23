@@ -28,18 +28,21 @@ xdesk and xmouse carry twin files. Share of lines found identical after renaming
 Each section is its own CMake target and package component, so an app pulls only what it links (no Qt for a TTY
 build).
 
-| Section | Content | First source |
-| ------- | ------- | ------------ |
-| `security` | TLS 1.3 post-quantum, certificates, pairing code, device registry, QR, secret store | xdesk, xmouse |
-| `net` | HTTP / WebSocket server, LAN discovery, exposure (UPnP, Tailscale, tunnels), relay | xdesk, xmouse |
-| `term` | PTY (Unix, ConPTY), VT screen, TUI widgets, themes, keys and mouse | xdesk, xnote |
-| `ui` | Qt theme (auto / light / dark), widgets, tray, tooltips | xdesk, xmouse |
-| `web` | Embedded assets, CSS theme, components, EN / FR strings | xnote, xdesk |
-| `apk` | Android shell: webview, camera and QR hooks, self-update | existing APKs |
-| `desktop` | Windows list and placement, input injection, keymaps, clipboard | xmouse, xdesk |
-| `app` | Paths, TOML settings, audit log, service and autostart, single instance, CLI conventions | all |
-| `suite` | App manifest `xsuite.toml`, status report, update check, signature check | new |
-| `ci` | Reusable workflows, CPack and MinGW CMake modules, install scripts | existing repos |
+Existing apps are xdesk, xmouse, xnote, xcluster and xstyle. The last column is a first reading of their code;
+the rework session confirms it.
+
+| Section | Content | First source | Drop their copy |
+| ------- | ------- | ------------ | --------------- |
+| `security` | TLS 1.3 post-quantum, certificates, pairing code, device registry, QR, secret store | xdesk, xmouse | xdesk, xmouse, xnote |
+| `net` | HTTP / WebSocket server, LAN discovery, exposure (UPnP, Tailscale, tunnels), relay | xdesk, xmouse | xdesk, xmouse, xnote, xcluster |
+| `term` | PTY (Unix, ConPTY), VT screen, TUI widgets, themes, keys and mouse | xdesk, xnote | xdesk, xnote, xcluster, xmouse |
+| `ui` | Qt theme (auto / light / dark), widgets, tray, tooltips | xdesk, xmouse | xdesk, xmouse, xcluster |
+| `web` | Embedded assets, CSS theme, components, EN / FR strings | xnote, xdesk | xnote, xdesk, xmouse, xcluster |
+| `apk` | Android shell: webview, camera and QR hooks, self-update | existing APKs | xdesk, xmouse, xcluster |
+| `desktop` | Windows list and placement, input injection, keymaps, clipboard | xmouse, xdesk | xmouse, xdesk |
+| `app` | Paths, TOML settings, audit log, service and autostart, single instance, CLI conventions | all | all five |
+| `suite` | App manifest `xsuite.toml`, status report, update check, signature check | new | all five (add manifest) |
+| `ci` | Reusable workflows, CPack and MinGW CMake modules, install scripts | existing repos | all five |
 
 ## Forecast per application
 What each app is expected to need, so the library is designed for it from the start.
@@ -93,7 +96,8 @@ See [ARCHITECTURE](ARCHITECTURE.md).
 - libutils first: nothing libutils already offers (arguments, logging, IPC, threads, containers...).
 - Extraction keeps behaviour and wire protocols: tests written on the app before the move.
 - A section ships when one application uses it; forecasts shape the API, not the amount of code.
-- Existing apps move one section at a time, after their current rework, in their own session `(assumed)`.
+- libx is applied to every existing app, by their rework session.
+- A section ready in time enters the current rework; else the app moves right after it.
 
 ## Security
 The library is in every app: a flaw spreads everywhere. Small audited surface, sanitizer builds, fuzzing of every
@@ -104,7 +108,7 @@ parser (protocol, pairing code, manifest), no custom cryptography (OpenSSL only)
 | Risk | Answer |
 | ---- | ------ |
 | "Everything library", endless before any app ships | milestones tied to a first consumer |
-| Conflicts with the ongoing rework of the existing repositories | read their code, move them only after it |
+| Conflicts with the ongoing rework of the existing repositories | only the rework session edits them |
 | One version change breaks all apps | semantic versions, same major only, CI building the consumers |
 | Two apps with close but different behaviour | options, or keep the code in the app |
 
@@ -115,8 +119,9 @@ parser (protocol, pairing code, manifest), no custom cryptography (OpenSSL only)
 | 1 | Common library `libx`, same working system as libutils, no duplicate of it |
 | 2 | Production starts now, in a dedicated session |
 | 2 | All ten sections kept |
+| after 2 | libx is applied to all existing apps, after each release, by their rework session |
 
 ## Open points
-- Order with the ongoing rework of the existing repositories: which sections wait for it.
+- Which sections are ready before the current rework of the existing apps ends.
 - Extra ideas above: which to add.
 - Name: `libx` also exists on PyPI (unrelated JavaScript / Python space, no Linux package found).
