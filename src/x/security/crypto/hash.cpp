@@ -49,26 +49,48 @@ _hot _nodiscard x::security::Bytes x::security::sha256(std::string_view data)
     return digest;
 }
 
-_cold _nodiscard x::security::Bytes x::security::sha256_file(const std::filesystem::path& file)
+_hot void x::security::Sha256::update(std::string_view data)
 {
-    const std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> context(::EVP_MD_CTX_new(), &EVP_MD_CTX_free);
-    std::ifstream stream(file, std::ios::binary);
-    std::vector<char> piece(64 * 1024);
-    x::security::Bytes digest(SHA256_DIGEST_LENGTH, '\0');
-
-    if (!context || ::EVP_DigestInit_ex(context.get(), ::EVP_sha256(), nullptr) != 1) _unlikely {
+    // Null once moved from
+    if (!this->_context || ::EVP_DigestUpdate(this->_context.get(), data.data(), data.size()) != 1) _unlikely {
         throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "SHA256 failed");
     }
+}
+
+_nodiscard x::security::Bytes x::security::Sha256::digest(void) const
+{
+    const std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> copy(::EVP_MD_CTX_new(), &EVP_MD_CTX_free);
+    x::security::Bytes digest(SHA256_DIGEST_LENGTH, '\0');
+
+    // A final ends the context: the one kept goes on
+    if (!this->_context || !copy || ::EVP_MD_CTX_copy_ex(copy.get(), this->_context.get()) != 1
+        || ::EVP_DigestFinal_ex(copy.get(), reinterpret_cast<unsigned char*>(digest.data()), nullptr) != 1) _unlikely {
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "SHA256 failed");
+    }
+    return digest;
+}
+
+x::security::Sha256::Sha256(void)
+: _context{::EVP_MD_CTX_new(), &EVP_MD_CTX_free}
+{
+    if (!this->_context || ::EVP_DigestInit_ex(this->_context.get(), ::EVP_sha256(), nullptr) != 1) _unlikely {
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "SHA256 failed");
+    }
+}
+
+_cold _nodiscard x::security::Bytes x::security::sha256_file(const std::filesystem::path& file)
+{
+    x::security::Sha256 hash;
+    std::ifstream stream(file, std::ios::binary);
+    std::vector<char> piece(64 * 1024);
+
     while (stream) {
         stream.read(piece.data(), static_cast<std::streamsize>(piece.size()));
-        if (::EVP_DigestUpdate(context.get(), piece.data(), static_cast<std::size_t>(stream.gcount())) != 1) _unlikely {
-            throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "SHA256 failed");
-        }
+        hash.update({piece.data(), static_cast<std::size_t>(stream.gcount())});
     }
     // The end of the file sets eof, anything else stopped the reading before it
-    if (!stream.eof() || ::EVP_DigestFinal_ex(context.get(), reinterpret_cast<unsigned char*>(digest.data()), nullptr) != 1)
-        throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "cannot read " + file.string());
-    return digest;
+    if (!stream.eof()) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "cannot read " + file.string());
+    return hash.digest();
 }
 
 _hot _nodiscard x::security::Bytes x::security::hmac_sha256(std::string_view key, std::string_view message)
@@ -124,7 +146,7 @@ _cold _nodiscard x::security::Bytes x::security::argon2id(std::string_view passw
     return key;
 }
 
-_cold _nodiscard bool x::security::argon2id_available(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+_cold _nodiscard bool x::security::argon2id_available(void) // xstyle: ignore CPP-SINGLE-STATEMENT (argon2_kdf is private to this file)
 {
     return argon2_kdf() != nullptr;
 }

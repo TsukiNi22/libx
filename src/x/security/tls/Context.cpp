@@ -137,12 +137,12 @@ void x::security::Context::setNamed(std::string_view name, const x::security::Id
     else this->_state->named.contexts.erase(key);
 }
 
-_nodiscard x::security::TlsRole x::security::Context::role(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard x::security::TlsRole x::security::Context::role(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (state is private to this file)
 {
     return this->_state->role;
 }
 
-_nodiscard void* x::security::Context::handle(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard void* x::security::Context::handle(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (state is private to this file)
 {
     return this->_state->context.get();
 }
@@ -179,7 +179,7 @@ x::security::Context::Context(Context&& other) noexcept = default;
 
 x::security::Context::~Context() = default;
 
-_cold _nodiscard bool x::security::pq_available(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+_cold _nodiscard bool x::security::pq_available(void) // xstyle: ignore CPP-SINGLE-STATEMENT (keeps OpenSSL out of the header)
 {
     return ::OpenSSL_version_num() >= 0x30500000UL; // ML-KEM
 }

@@ -44,17 +44,17 @@ _nodiscard static std::optional<std::string> crypt_data(std::string_view data, c
     return result;
 }
 
-_nodiscard bool x::security::platform::keyring_available(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard bool x::security::platform::keyring_available(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return false;
 }
 
-_nodiscard std::optional<std::string> x::security::platform::keyring_get(const std::string&, const std::string&, const std::string&) // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard std::optional<std::string> x::security::platform::keyring_get(const std::string&, const std::string&, const std::string&) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return std::nullopt;
 }
 
-_nodiscard bool x::security::platform::keyring_set(const std::string&, const std::string&, const std::string&, std::string_view) // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard bool x::security::platform::keyring_set(const std::string&, const std::string&, const std::string&, std::string_view) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return false;
 }
@@ -64,7 +64,7 @@ void x::security::platform::keyring_remove(const std::string&, const std::string
     /* Nothing */
 }
 
-_nodiscard bool x::security::platform::protects(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard bool x::security::platform::protects(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return true;
 }

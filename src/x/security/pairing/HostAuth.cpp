@@ -95,6 +95,22 @@ _nodiscard x::security::AuthDecision x::security::HostAuth::refuse_(std::string_
     return decision;
 }
 
+void x::security::HostAuth::countCodeFailure_(const x::security::Bytes& salt)
+{
+    {
+        const std::lock_guard lock(this->_lock);
+
+        // A new salt is a new code: nothing was tried on it
+        if (salt != this->_triedSalt) {
+            this->_triedSalt = salt;
+            this->_codeTries = 0;
+        }
+        if (this->_policy.codeFailures <= 0 || ++this->_codeTries < this->_policy.codeFailures) return;
+        this->_codeTries = 0;
+    }
+    if (this->_code.salt() == salt) this->_code.rotate(); // unless the count of the address did it
+}
+
 _nodiscard x::security::AuthDecision x::security::HostAuth::verify(const x::security::AuthAttempt& attempt, const x::app::Value& message)
 {
     const std::string method = x::app::string_member(message, "method");
@@ -113,14 +129,22 @@ _nodiscard x::security::AuthDecision x::security::HostAuth::verify(const x::secu
 
     // Both sides sent a fresh nonce: an old proof never fits
     if (attempt.serverNonce.size() != X_NONCE_SIZE || attempt.clientNonce.size() != X_NONCE_SIZE) return this->refuse_(attempt.address, "Bad nonce");
-    if (method == "code") {
-        if (!this->_code.checkPlain(x::app::string_member(message, "code"))) return this->refuse_(attempt.address, "Wrong or expired code");
-        decision.method = x::security::AuthMethod::Code;
-        this->_code.rotate();
-    } else if (method == "proof") {
-        if (!this->_code.checkProof(client, x::security::from_hex(proof).value_or(""))) return this->refuse_(attempt.address, "Wrong or expired code");
-        decision.method = x::security::AuthMethod::Proof;
-        decision.proof = x::security::to_hex(this->_code.serverProof(server));
+    if (method == "code" || method == "proof") {
+        const std::lock_guard checking(this->_codeLock); // a code admits one client, even with tries at the same time
+        const bool plain = method == "code";
+
+        (void)this->_code.refresh(); // before salt(): the code counted is the code checked
+
+        const x::security::Bytes salt = this->_code.salt();
+        const bool known = plain ? this->_code.checkPlain(x::app::string_member(message, "code")) : this->_code.checkProof(client, x::security::from_hex(proof).value_or(""));
+
+        if (!known) {
+            decision = this->refuse_(attempt.address, "Wrong or expired code");
+            this->countCodeFailure_(salt);
+            return decision;
+        }
+        decision.method = plain ? x::security::AuthMethod::Code : x::security::AuthMethod::Proof;
+        if (!plain) decision.proof = x::security::to_hex(this->_code.serverProof(server));
         this->_code.rotate();
     } else if (method == "device") {
         const bool usable = device && device->trusted && !device->secret.empty();
@@ -194,11 +218,6 @@ void x::security::HostAuth::configure(const x::security::HostPolicy& policy)
     const std::lock_guard lock(this->_lock);
 
     this->_policy = policy;
-}
-
-_nodiscard x::security::Bytes x::security::HostAuth::nonce(void) // xstyle: ignore CPP-SINGLE-STATEMENT
-{
-    return x::security::random_bytes(X_NONCE_SIZE);
 }
 
 x::security::HostAuth::HostAuth(std::string app, x::security::PairingCode& code, x::security::DeviceRegistry& registry, x::security::Bytes fingerprint, const x::security::HostPolicy& policy)

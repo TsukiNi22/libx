@@ -23,9 +23,11 @@ File Description:
     /* INCLUDE */
     #define _Attribute
     #include <utils/utils.hpp>              // _cold, _nodiscard
+    #include "../crypto/random.hpp"         // x::security::random_bytes
     #include "../crypto/bytes.hpp"          // x::security::Bytes
     #include "DeviceRegistry.hpp"           // x::security::DeviceRegistry, Device
     #include "PairingCode.hpp"              // x::security::PairingCode
+    #include "transcript.hpp"               // X_NONCE_SIZE
     #include <x/app/settings/access.hpp>    // x::app::Value
     #include <unordered_map>                // std::unordered_map
     #include <string_view>                  // std::string_view
@@ -75,6 +77,7 @@ struct HostPolicy {
     bool ban = true; // and the address is banned
     std::chrono::seconds banDuration{3600};
     x::security::Approval approval = x::security::Approval::Untrusted;
+    int codeFailures = 0; // wrong tries of one code, from every address, then it is replaced (0 = no limit)
 };
 
 //----------------------------------------------------------------//
@@ -94,10 +97,14 @@ class HostAuth {
         x::security::Bytes _fingerprint; // of the certificate served
         x::security::HostPolicy _policy;
         std::unordered_map<std::string, int> _failures; // <address, count>
+        x::security::Bytes _triedSalt; // of the code _codeTries counts
+        int _codeTries = 0;
         std::mutex _lock;
+        std::mutex _codeLock; // one code checked at a time, taken before _lock
 
         // ---------- Pre-Function -------- //
         _nodiscard x::security::AuthDecision refuse_(std::string_view address, std::string reason);
+        void countCodeFailure_(const x::security::Bytes& salt); // of the code tried
 
     public:
         // ---------- Pre-Function -------- //
@@ -109,8 +116,9 @@ class HostAuth {
         _nodiscard bool needsApproval(const x::security::AuthDecision& decision) const;
         void configure(const x::security::HostPolicy& policy);
 
+        // ------------ Function ---------- //
         /* nonce */
-        _nodiscard static x::security::Bytes nonce(void);
+        _nodiscard static inline x::security::Bytes nonce(void) {return x::security::random_bytes(X_NONCE_SIZE);};
 
         // ---------- Constructor --------- //
         HostAuth(std::string app, x::security::PairingCode& code, x::security::DeviceRegistry& registry, x::security::Bytes fingerprint, const x::security::HostPolicy& policy = {});

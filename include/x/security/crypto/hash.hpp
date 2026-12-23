@@ -28,6 +28,9 @@ File Description:
     #include <filesystem>       // std::filesystem::path
     #include <cstdint>          // std::uint32_t
     #include <cstddef>          // std::size_t
+    #include <memory>           // std::unique_ptr
+
+struct evp_md_ctx_st; // the digest of OpenSSL, its headers stay out of this one
 
 namespace x::security { // namespace start
 
@@ -38,6 +41,23 @@ struct Argon2Cost {
     std::uint32_t memory = 65536; // KiB
     std::uint32_t iterations = 3;
     std::uint32_t lanes = 1;
+};
+
+//----------------------------------------------------------------//
+/* CLASS */
+
+// SHA-256 of data coming piece by piece (download, upload): digest() does not end it, update() may go on
+class Sha256 {
+    private:
+        std::unique_ptr<evp_md_ctx_st, void (*)(evp_md_ctx_st*)> _context;
+
+    public:
+        // ---------- Pre-Function -------- //
+        _hot void update(std::string_view data); // throws Encryption
+        _nodiscard x::security::Bytes digest(void) const; // of everything given so far, throws Encryption
+
+        // ---------- Constructor --------- //
+        Sha256(void); // throws Encryption
 };
 
 //----------------------------------------------------------------//

@@ -67,3 +67,39 @@ TEST(hash, Argon2idSaltTooShort)
         EXPECT_EQ(e.getCode(), utils::exception::InternalCode::Encryption);
     }
 }
+
+TEST(hash, IncrementalSha256SameAsAtOnce)
+{
+    const std::string data(200, 'x'); // several blocks of 64 bytes
+
+    for (const std::size_t piece: {std::size_t(1), std::size_t(63), std::size_t(64), std::size_t(65), data.size()}) {
+        x::security::Sha256 hash;
+
+        for (std::size_t at = 0; at < data.size(); at += piece)
+            hash.update(std::string_view(data).substr(at, piece));
+        EXPECT_EQ(hash.digest(), x::security::sha256(data)) << piece;
+    }
+}
+
+TEST(hash, IncrementalSha256GoesOnAfterADigest)
+{
+    x::security::Sha256 hash;
+
+    EXPECT_EQ(hash.digest(), x::security::sha256(""));
+    hash.update("ab");
+    EXPECT_EQ(hash.digest(), x::security::sha256("ab"));
+    EXPECT_EQ(hash.digest(), x::security::sha256("ab"));
+    hash.update("");
+    hash.update("c");
+    EXPECT_EQ(hash.digest(), x::security::sha256("abc"));
+}
+
+TEST(hash, IncrementalSha256MovedFromThrows)
+{
+    x::security::Sha256 hash;
+    const x::security::Sha256 moved = std::move(hash);
+
+    EXPECT_EQ(moved.digest(), x::security::sha256(""));
+    EXPECT_THROW(hash.update("a"), utils::exception::ErrorException);
+    EXPECT_THROW((void)hash.digest(), utils::exception::ErrorException);
+}

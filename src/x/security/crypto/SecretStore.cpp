@@ -99,7 +99,7 @@ x::security::SecretStore::SecretStore(std::string app, const std::filesystem::pa
     /* Nothing */
 }
 
-_nodiscard bool x::security::keyring_available(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+_nodiscard bool x::security::keyring_available(void) // xstyle: ignore CPP-SINGLE-STATEMENT (platform call of a private header)
 {
     return x::security::platform::keyring_available();
 }

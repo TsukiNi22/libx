@@ -169,3 +169,63 @@ TEST_F(HostAuthTest, Approval)
     this->_host->configure(policy);
     EXPECT_FALSE(this->_host->needsApproval(unknown));
 }
+
+// An attacker changing of address at each try never reaches the count of one address
+TEST_F(HostAuthTest, TriesFromManyAddressesReplaceTheCode)
+{
+    const x::security::ClientAuth client = this->client();
+    x::security::AuthAttempt attempt = this->attempt(client);
+    const std::string shown = this->_code->display();
+    x::security::HostPolicy policy;
+
+    policy.codeFailures = 5;
+    this->_host->configure(policy);
+    for (int i = 0; i < 5; ++i) {
+        EXPECT_EQ(this->_code->display(), shown);
+        attempt.address = "10.0.0." + std::to_string(i);
+        EXPECT_FALSE(this->_host->verify(attempt, {{"method", i % 2 == 0 ? "code" : "proof"}, {"code", "000"}, {"proof", "00"}}).accepted);
+        EXPECT_FALSE(this->_host->refusal(attempt.address, ""));
+    }
+    EXPECT_NE(this->_code->display(), shown);
+    EXPECT_FALSE(this->_host->verify(attempt, {{"method", "code"}, {"code", shown}}).accepted);
+}
+
+TEST_F(HostAuthTest, TriesOfACodeStartAgainWithTheNextOne)
+{
+    const x::security::ClientAuth client = this->client();
+    x::security::AuthAttempt attempt = this->attempt(client);
+    x::security::HostPolicy policy;
+
+    policy.codeFailures = 3;
+    this->_host->configure(policy);
+    for (int i = 0; i < 2; ++i) {
+        attempt.address = "10.0.0." + std::to_string(i);
+        EXPECT_FALSE(this->_host->verify(attempt, {{"method", "code"}, {"code", "000"}}).accepted);
+    }
+    this->_code->rotate();
+
+    const std::string shown = this->_code->display();
+
+    for (int i = 2; i < 4; ++i) {
+        attempt.address = "10.0.0." + std::to_string(i);
+        EXPECT_FALSE(this->_host->verify(attempt, {{"method", "code"}, {"code", "000"}}).accepted);
+    }
+    // Neither a device proof nor a bad nonce tries the code
+    EXPECT_FALSE(this->_host->verify(attempt, {{"method", "device"}, {"proof", "00"}}).accepted);
+    attempt.clientNonce = "short";
+    EXPECT_FALSE(this->_host->verify(attempt, {{"method", "code"}, {"code", "000"}}).accepted);
+    EXPECT_EQ(this->_code->display(), shown);
+}
+
+TEST_F(HostAuthTest, NoCodeLimitByDefault)
+{
+    const x::security::ClientAuth client = this->client();
+    x::security::AuthAttempt attempt = this->attempt(client);
+    const std::string shown = this->_code->display();
+
+    for (int i = 0; i < 20; ++i) {
+        attempt.address = "10.0.0." + std::to_string(i);
+        EXPECT_FALSE(this->_host->verify(attempt, {{"method", "code"}, {"code", "000"}}).accepted);
+    }
+    EXPECT_EQ(this->_code->display(), shown);
+}
