@@ -25,7 +25,10 @@ File Description:
 #include <gtest/gtest.h>
 #include <QApplication>
 #include <QClipboard>
+#include <QScrollBar>
 #include <QKeyEvent>
+#include <string>
+#include <vector>
 #include <QTest>
 
 static std::string screen_line(const x::ui::TerminalWidget& terminal, const int y)
@@ -152,4 +155,90 @@ TEST(TerminalWidget, KeysOfQt)
     ASSERT_TRUE(enter);
     EXPECT_EQ(enter->code, x::term::KeyCode::Enter);
     EXPECT_FALSE(x::ui::to_term_key(QKeyEvent(QEvent::KeyPress, Qt::Key_Shift, Qt::ShiftModifier)));
+}
+
+TEST(TerminalWidget, TellsWhatWasTyped)
+{
+    (void)x::testkit::test_application();
+    x::ui::TerminalWidget terminal;
+    std::string sent;
+    std::vector<x::ui::Typed> typed;
+
+    terminal.onInput([&sent](const std::string& bytes) {sent += bytes;});
+    terminal.onTyped([&typed](const x::ui::Typed& value) {typed.push_back(value);});
+
+    x::testkit::UiDriver driver(terminal);
+    terminal.setFocus();
+    QTest::keyClicks(&terminal, "a");
+    ASSERT_EQ(typed.size(), 1u);
+    EXPECT_EQ(typed[0].bytes, "a");
+    EXPECT_TRUE(typed[0].text.empty());
+    EXPECT_FALSE(typed[0].pasted);
+    ASSERT_TRUE(typed[0].key);
+    EXPECT_EQ(typed[0].key->ch, U'a');
+
+    QGuiApplication::clipboard()->setText("one");
+    terminal.paste();
+    ASSERT_EQ(typed.size(), 2u);
+    EXPECT_EQ(typed[1].text, "one");
+    EXPECT_EQ(typed[1].bytes, "one");
+    EXPECT_TRUE(typed[1].pasted);
+    EXPECT_FALSE(typed[1].key);
+    EXPECT_EQ(sent, "aone");
+
+    terminal.feed("\x1b[6n"); // an answer of the terminal is not typed by the user
+    EXPECT_EQ(typed.size(), 2u);
+
+    terminal.setReadOnly(true);
+    QTest::keyClicks(&terminal, "b");
+    terminal.paste();
+    EXPECT_EQ(typed.size(), 2u);
+}
+
+TEST(TerminalWidget, RevealsARowOfTheHistory)
+{
+    (void)x::testkit::test_application();
+    x::ui::TerminalWidget terminal;
+
+    terminal.resize(640, 400);
+
+    x::testkit::UiDriver driver(terminal);
+    for (int i = 0; i < 200; i++)
+        terminal.feed("line " + std::to_string(i) + "\r\n");
+
+    QScrollBar* bar = terminal.verticalScrollBar();
+
+    terminal.reveal(0);
+    EXPECT_EQ(bar->value(), 0);
+    terminal.reveal(100000); // past the end: the last row
+    EXPECT_EQ(bar->value(), bar->maximum());
+    terminal.reveal(100);
+    EXPECT_EQ(bar->value(), 100 - terminal.vt().size().rows / 2);
+    QTest::keyClicks(&terminal, "a"); // typing returns to the live view
+    EXPECT_EQ(bar->value(), bar->maximum());
+}
+
+TEST(TerminalWidget, DrawsAnOverlayOverTheScreen)
+{
+    (void)x::testkit::test_application();
+    x::ui::TerminalWidget terminal;
+
+    terminal.resize(640, 400);
+
+    x::testkit::UiDriver driver(terminal);
+    terminal.feed("ab");
+    QCoreApplication::processEvents();
+
+    const QImage before = terminal.viewport()->grab().toImage();
+
+    terminal.setOverlay({{{2, 0}, U'W'}}, x::term::Point{3, 0});
+    EXPECT_NE(terminal.viewport()->grab().toImage(), before);
+    EXPECT_EQ(screen_line(terminal, 0), "ab"); // the screen is not touched
+
+    // Out of the screen: nothing is drawn, nothing is read past a row
+    terminal.setOverlay({{{-1, 0}, U'x'}, {{0, -1}, U'x'}, {{100000, 0}, U'x'}, {{0, 100000}, U'x'}, {{terminal.vt().size().cols - 1, 0}, U'界'}});
+    EXPECT_EQ(terminal.viewport()->grab().toImage(), before);
+
+    terminal.setOverlay({});
+    EXPECT_EQ(terminal.viewport()->grab().toImage(), before);
 }

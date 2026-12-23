@@ -74,7 +74,7 @@ QString x::ui::expand_style(QString style, const x::design::Scheme scheme)
     return expanded;
 }
 
-QString x::ui::style_sheet(const x::design::Scheme scheme) // xstyle: ignore CPP-SINGLE-STATEMENT
+QString x::ui::style_sheet(const x::design::Scheme scheme) // xstyle: ignore CPP-SINGLE-STATEMENT (uses the private sheets.hpp)
 {
     return x::ui::expand_style(x::ui::sheets::base() + x::ui::sheets::inputs() + x::ui::sheets::views(), scheme);
 }

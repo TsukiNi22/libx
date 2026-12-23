@@ -62,7 +62,7 @@ std::string x::testkit::UiDriver::value(std::string_view target) const
     return x::testkit::probe::text_of(widget);
 }
 
-x::app::Value x::testkit::UiDriver::tree(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+x::app::Value x::testkit::UiDriver::tree(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (node is private to this file)
 {
     return node(this->window_());
 }

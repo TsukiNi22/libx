@@ -20,6 +20,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/ui/terminal/TerminalWidget.hpp"
+#include "x/term/text/unicode.hpp"
 #include "x/ui/theme/Theme.hpp"
 #include <QScrollBar>
 #include <functional>
@@ -36,6 +37,19 @@ static QColor ink(const x::term::Color color, const x::design::Color fallback)
 
     const x::design::Rgb value = x::design::terminal_color(scheme, static_cast<int>(color.value()));
     return QColor(value.r, value.g, value.b);
+}
+
+// Text and background colors of a cell of this style, attributes applied
+static std::pair<QColor, QColor> colors_of(const x::term::Style& style)
+{
+    const bool bright = style.has(x::term::Attribute::Bold) && style.fg.kind() == x::term::ColorKind::Indexed && style.fg.value() < 8;
+    QColor fg = ink(bright ? x::term::Color::indexed(static_cast<std::uint8_t>(style.fg.value() + 8)) : style.fg, x::design::Color::TerminalFg);
+    QColor bg = ink(style.bg, x::design::Color::TerminalBg);
+
+    if (style.has(x::term::Attribute::Inverse)) std::swap(fg, bg);
+    if (style.has(x::term::Attribute::Hidden)) fg = bg;
+    if (style.has(x::term::Attribute::Dim)) fg.setAlphaF(0.6F);
+    return {fg, bg};
 }
 
 void x::ui::TerminalWidget::paintEvent(QPaintEvent* event)
@@ -68,13 +82,8 @@ void x::ui::TerminalWidget::paintEvent(QPaintEvent* event)
             while (end < cols && row[static_cast<std::size_t>(end)].style == style && selected(end, top + y) == sel)
                 ++end;
 
-            const bool bright = style.has(x::term::Attribute::Bold) && style.fg.kind() == x::term::ColorKind::Indexed && style.fg.value() < 8;
-            QColor fg = ink(bright ? x::term::Color::indexed(static_cast<std::uint8_t>(style.fg.value() + 8)) : style.fg, x::design::Color::TerminalFg);
-            QColor bg = ink(style.bg, x::design::Color::TerminalBg);
+            auto [fg, bg] = colors_of(style);
 
-            if (style.has(x::term::Attribute::Inverse)) std::swap(fg, bg);
-            if (style.has(x::term::Attribute::Hidden)) fg = bg;
-            if (style.has(x::term::Attribute::Dim)) fg.setAlphaF(0.6F);
             if (sel) {
                 bg = x::ui::Theme::color(x::design::Color::Accent);
                 fg = x::ui::Theme::color(x::design::Color::AccentText);
@@ -113,11 +122,25 @@ void x::ui::TerminalWidget::paintEvent(QPaintEvent* event)
         }
     }
 
-    // The cursor, on the live view only
-    const x::term::Cursor& cursor = this->_vt.cursor();
-    if (!cursor.visible || top != this->verticalScrollBar()->maximum()) return;
+    // The row shown by reveal(): a tint over it
+    if (this->_mark >= top && this->_mark < top + this->_vt.size().rows) {
+        QColor tint = x::ui::Theme::color(x::design::Color::Accent);
 
-    QRect cell(padding + cursor.at.x * this->_cellWidth, padding + cursor.at.y * this->_cellHeight, this->_cellWidth, this->_cellHeight);
+        tint.setAlphaF(0.25F);
+        p.fillRect(QRect(0, padding + (this->_mark - top) * this->_cellHeight, this->viewport()->width(), this->_cellHeight), tint);
+    }
+
+    // What is drawn over the screen and the cursor: on the live view only
+    if (top != this->verticalScrollBar()->maximum()) return;
+    this->paintOverlay_(p, padding);
+
+    const x::term::Cursor& cursor = this->_vt.cursor();
+    if (!cursor.visible) return;
+
+    const x::term::Point point = this->_overlayCursor.value_or(cursor.at);
+    if (point.x < 0 || point.y < 0 || point.x >= this->_vt.size().cols || point.y >= this->_vt.size().rows) return;
+
+    QRect cell(padding + point.x * this->_cellWidth, padding + point.y * this->_cellHeight, this->_cellWidth, this->_cellHeight);
     QColor color = x::ui::Theme::color(x::design::Color::Accent);
 
     if (!this->hasFocus() || this->_readOnly) {
@@ -129,6 +152,33 @@ void x::ui::TerminalWidget::paintEvent(QPaintEvent* event)
     else if (cursor.shape >= 3) cell.setTop(cell.bottom() - 2); // underline
     else color.setAlphaF(0.6F);
     p.fillRect(cell, color);
+}
+
+void x::ui::TerminalWidget::paintOverlay_(QPainter& p, const int padding) const
+{
+    const x::term::Size size = this->_vt.size();
+
+    for (const auto &[point, ch]: this->_overlay) {
+        const int width = x::term::char_width(ch);
+        if (width < 1 || point.x < 0 || point.y < 0 || point.y >= size.rows || point.x + width > size.cols) continue;
+
+        const std::span<const x::term::Cell> row = this->_vt.screen().row(point.y);
+        if (static_cast<std::size_t>(point.x) >= row.size()) continue;
+
+        const x::term::Style& style = row[static_cast<std::size_t>(point.x)].style;
+        const auto [fg, bg] = colors_of(style);
+        const QRect area(padding + point.x * this->_cellWidth, padding + point.y * this->_cellHeight, width * this->_cellWidth, this->_cellHeight);
+        QFont font = this->viewport()->font();
+
+        font.setBold(style.has(x::term::Attribute::Bold));
+        font.setItalic(style.has(x::term::Attribute::Italic));
+        p.fillRect(area, bg);
+        p.setFont(font);
+        p.setPen(fg);
+        p.drawText(area.left(), area.top() + this->_ascent, QString::fromUcs4(&ch, 1));
+        // Drawn by hand: a font may leave a space without its underline
+        p.fillRect(QRect(area.left(), std::min(area.top() + this->_ascent + 1, area.bottom()), area.width(), 1), fg);
+    }
 }
 
 void x::ui::TerminalWidget::resizeEvent(QResizeEvent* event)

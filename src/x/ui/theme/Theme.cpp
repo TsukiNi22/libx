@@ -127,17 +127,17 @@ void x::ui::Theme::onChange(QObject* context, std::function<void(void)> changed)
     state().listeners.push_back({context, std::move(changed)});
 }
 
-x::design::Mode x::ui::Theme::mode(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+x::design::Mode x::ui::Theme::mode(void) // xstyle: ignore CPP-SINGLE-STATEMENT (state is private to this file)
 {
     return state().mode;
 }
 
-x::design::Scheme x::ui::Theme::scheme(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+x::design::Scheme x::ui::Theme::scheme(void) // xstyle: ignore CPP-SINGLE-STATEMENT (state is private to this file)
 {
     return state().scheme;
 }
 
-QColor x::ui::Theme::color(const x::design::Color name) // xstyle: ignore CPP-SINGLE-STATEMENT
+QColor x::ui::Theme::color(const x::design::Color name) // xstyle: ignore CPP-SINGLE-STATEMENT (state is private to this file)
 {
     return x::ui::color(state().scheme, name);
 }

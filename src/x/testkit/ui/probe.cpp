@@ -60,7 +60,7 @@ static QString shown_text(const QWidget& widget)
     return widget.isWindow() ? widget.windowTitle() : QString();
 }
 
-std::string x::testkit::probe::text_of(const QWidget& widget) // xstyle: ignore CPP-SINGLE-STATEMENT
+std::string x::testkit::probe::text_of(const QWidget& widget) // xstyle: ignore CPP-SINGLE-STATEMENT (shown_text is private to this file)
 {
     return shown_text(widget).toStdString();
 }

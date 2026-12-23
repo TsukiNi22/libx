@@ -80,15 +80,23 @@ void x::ui::TerminalWidget::keyPressEvent(QKeyEvent* event)
     if (this->_readOnly || !key) return QAbstractScrollArea::keyPressEvent(event);
 
     this->_selected = false;
+    this->_mark = -1;
     bar->setValue(bar->maximum()); // typing returns to the live view
-    this->send_(x::term::encode_key(*key, this->_vt.modes()));
+
+    const std::string bytes = x::term::encode_key(*key, this->_vt.modes());
+    this->send_(bytes);
+    if (this->_typed && !bytes.empty()) this->_typed({bytes, {}, key, false});
     this->viewport()->update();
 }
 
 void x::ui::TerminalWidget::inputMethodEvent(QInputMethodEvent* event)
 {
-    this->send_(event->commitString().toStdString());
+    const std::string text = event->commitString().toStdString();
+
     event->accept();
+    if (text.empty() || this->_readOnly) return;
+    this->send_(text);
+    if (this->_typed) this->_typed({text, text, std::nullopt, false});
 }
 
 void x::ui::TerminalWidget::sendMouse_(const QPointF& at, const x::term::MouseButton button, const x::term::MouseAction action, const Qt::KeyboardModifiers modifiers)
@@ -109,6 +117,10 @@ void x::ui::TerminalWidget::sendMouse_(const QPointF& at, const x::term::MouseBu
 void x::ui::TerminalWidget::mousePressEvent(QMouseEvent* event)
 {
     this->setFocus(Qt::MouseFocusReason);
+    if (this->_mark >= 0) {
+        this->_mark = -1;
+        this->viewport()->update();
+    }
     // An application asking for the mouse gets it, Shift keeps the local selection
     if (this->_vt.modes().mouse() && !this->_readOnly && !(event->modifiers() & Qt::ShiftModifier))
         return this->sendMouse_(event->position(), button_of(event->button()), x::term::MouseAction::Press, event->modifiers());

@@ -31,9 +31,12 @@ File Description:
     #include <string_view>                  // std::string_view
     #include <functional>                   // std::function
     #include <QKeyEvent>                    // QKeyEvent
+    #include <QPainter>                     // QPainter
     #include <optional>                     // std::optional
+    #include <utility>                      // std::pair
     #include <cstdint>                      // std::uint64_t
     #include <QString>                      // QString
+    #include <vector>                       // std::vector
     #include <QPoint>                       // QPoint
     #include <QTimer>                       // QTimer
     #include <memory>                       // std::shared_ptr
@@ -49,6 +52,14 @@ namespace x::ui { // namespace start
 struct TerminalRelay {
     std::mutex mutex;
     QWidget* widget = nullptr;
+};
+
+// What the user just typed or pasted, after the terminal sent it
+struct Typed {
+    std::string bytes;                 // sent to this terminal, encoded for the modes of its screen
+    std::string text;                  // composed or pasted text before the encoding, empty for a key
+    std::optional<x::term::Key> key;   // set for a key: encode it again for another screen
+    bool pasted = false;
 };
 
 //----------------------------------------------------------------//
@@ -67,6 +78,10 @@ class TerminalWidget: public QAbstractScrollArea {
         std::function<void(const std::string&)> _input;
         std::function<void(x::term::Size)> _resized;
         std::function<void(const QString&)> _titled;
+        std::function<void(const x::ui::Typed&)> _typed;
+        std::vector<std::pair<x::term::Point, char32_t>> _overlay; // drawn over the live screen
+        std::optional<x::term::Point> _overlayCursor;
+        int _mark = -1; // row shown by reveal(), from the oldest of the history, -1 none
         std::string _title;
         x::design::Language _language = x::design::system_language(); // of the context menu
         QTimer _repaint; // a burst of output: one paint
@@ -85,6 +100,7 @@ class TerminalWidget: public QAbstractScrollArea {
         void drain_(void); // what the session wrote since the last call
         void refresh_(void); // scroll range, title, paint
         void send_(const std::string& bytes);
+        void paintOverlay_(QPainter& p, const int padding) const;
         void sendMouse_(const QPointF& at, const x::term::MouseButton button, const x::term::MouseAction action, const Qt::KeyboardModifiers modifiers);
         _nodiscard QPoint cellAt_(const QPointF& at) const; // column, row of the history + screen
         _nodiscard std::span<const x::term::Cell> row_(const int row) const;
@@ -120,6 +136,17 @@ class TerminalWidget: public QAbstractScrollArea {
         void copySelection(void);
         void paste(void);
         void clear(void); // screen and history
+        /*
+         * Scrolls to a row and marks it until the next key or click; counted from the oldest of the history.
+         * A full history that drops rows afterwards moves the content under the mark
+        */
+        void reveal(const std::size_t row);
+        /*
+         * Characters drawn underlined over the screen, in the style of the cell under them, without touching it
+         * (a predicted echo). Screen coordinates, live view only, kept until the next call; empty removes them.
+         * `cursor`: the cursor is drawn there instead of where the screen has it
+        */
+        void setOverlay(std::vector<std::pair<x::term::Point, char32_t>> cells, const std::optional<x::term::Point> cursor = std::nullopt);
 
         // ------------ Function ---------- //
         /* setter */
@@ -127,6 +154,8 @@ class TerminalWidget: public QAbstractScrollArea {
         _cold inline void onInput(std::function<void(const std::string&)> input) {this->_input = std::move(input);}; // bytes typed (without a session)
         _cold inline void onResize(std::function<void(x::term::Size)> resized)   {this->_resized = std::move(resized);};
         _cold inline void onTitle(std::function<void(const QString&)> titled)    {this->_titled = std::move(titled);};
+        // Every key, composed text and paste (shortcut, menu, middle click); not the mouse reports
+        _cold inline void onTyped(std::function<void(const x::ui::Typed&)> typed) {this->_typed = std::move(typed);};
 
         /* getter */
         _nodiscard inline const x::term::Vt& vt(void) const {return this->_vt;};

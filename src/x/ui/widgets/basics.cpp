@@ -191,7 +191,7 @@ void x::ui::set_style_property(QWidget* widget, const char* name, const QVariant
     widget->update();
 }
 
-void x::ui::set_tone(QWidget* widget, const x::ui::Tone tone) // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::ui::set_tone(QWidget* widget, const x::ui::Tone tone) // xstyle: ignore CPP-SINGLE-STATEMENT (tone_name is private to this file)
 {
     x::ui::set_style_property(widget, "tone", tone_name(tone));
 }

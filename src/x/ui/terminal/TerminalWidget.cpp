@@ -242,12 +242,36 @@ void x::ui::TerminalWidget::paste(void)
 {
     const std::string text = QGuiApplication::clipboard()->text().toStdString();
 
-    if (!text.empty()) this->send_(x::term::encode_paste(text, this->_vt.modes()));
+    if (text.empty() || this->_readOnly) return;
+    const std::string bytes = x::term::encode_paste(text, this->_vt.modes());
+    this->send_(bytes);
+    if (this->_typed) this->_typed({bytes, text, std::nullopt, true});
 }
 
 void x::ui::TerminalWidget::clear(void)
 {
     this->_vt.reset();
     this->_selected = false;
+    this->_mark = -1;
+    this->_overlay.clear();
+    this->_overlayCursor.reset();
     this->refresh_();
+}
+
+void x::ui::TerminalWidget::reveal(const std::size_t row)
+{
+    this->refresh_(); // the range of the scroll bar is updated late after an output
+
+    const std::size_t rows = this->_vt.history() + static_cast<std::size_t>(this->_vt.size().rows);
+    if (rows == 0) return;
+    this->_mark = static_cast<int>(std::min(row, rows - 1));
+    this->verticalScrollBar()->setValue(this->_mark - this->_vt.size().rows / 2); // clamped by the bar
+    this->viewport()->update();
+}
+
+void x::ui::TerminalWidget::setOverlay(std::vector<std::pair<x::term::Point, char32_t>> cells, const std::optional<x::term::Point> cursor)
+{
+    this->_overlay = std::move(cells);
+    this->_overlayCursor = cursor;
+    this->viewport()->update();
 }
