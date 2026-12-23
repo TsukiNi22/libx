@@ -1,4 +1,21 @@
-//@desc: The pairing code, its QR image and the paired devices
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file PairingView.cpp
+
+File Description:
+##  The pairing code, its QR image and the paired devices
+\**************************************************************/
 
 #define _Attribute
 #include <utils/utils.hpp>
@@ -63,15 +80,15 @@ x::ui::PairingView::PairingView(const x::design::Texts& texts, QWidget* parent)
     // Delete on a row is the button of the row
     QShortcut* remove = new QShortcut(QKeySequence::Delete, this->_devices);
     remove->setContext(Qt::WidgetShortcut);
-    QObject::connect(remove, &QShortcut::activated, this, [this](void) {
+    (void)QObject::connect(remove, &QShortcut::activated, this, [this](void) {
         QTreeWidgetItem* item = this->_devices->currentItem();
         QPushButton* button = item == nullptr ? nullptr : qobject_cast<QPushButton*>(this->_devices->itemWidget(item, 2));
         if (button != nullptr) button->click();
     });
 
     this->_tick.setInterval(1000);
-    QObject::connect(&this->_tick, &QTimer::timeout, this, [this](void) {this->count_();});
-    QObject::connect(renew, &QPushButton::clicked, this, [this](void) {if (this->_renew) this->_renew();});
+    (void)QObject::connect(&this->_tick, &QTimer::timeout, this, [this](void) {this->count_();});
+    (void)QObject::connect(renew, &QPushButton::clicked, this, [this](void) {if (this->_renew) this->_renew();});
 }
 
 void x::ui::PairingView::count_(void)
@@ -116,7 +133,7 @@ void x::ui::PairingView::setDevices(const std::vector<x::ui::PairedDevice>& devi
 
         revoke->setObjectName("revoke-" + device.id);
         revoke->setAccessibleName(revoke->text() + " " + device.name);
-        QObject::connect(revoke, &QPushButton::clicked, this, [this, id = device.id, name = device.name](void) {
+        (void)QObject::connect(revoke, &QPushButton::clicked, this, [this, id = device.id, name = device.name](void) {
             const std::string shown = name.toStdString();
             const QString question = QString::fromStdString(this->_texts.get("devices.revoke.ask", {{"name", shown}}));
 
@@ -127,16 +144,6 @@ void x::ui::PairingView::setDevices(const std::vector<x::ui::PairedDevice>& devi
     }
     this->_none->setVisible(devices.empty());
     this->_devices->setVisible(!devices.empty());
-}
-
-void x::ui::PairingView::onRenew(std::function<void(void)> renew)
-{
-    this->_renew = std::move(renew);
-}
-
-void x::ui::PairingView::onRevoke(std::function<void(const QString& id)> revoke)
-{
-    this->_revoke = std::move(revoke);
 }
 
 bool x::ui::ask_pairing(QWidget* parent, const x::design::Texts& texts, const QString& device)

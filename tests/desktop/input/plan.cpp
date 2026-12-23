@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the text plan
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/desktop/input/plan.hpp"
 #include <gtest/gtest.h>

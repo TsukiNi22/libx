@@ -41,7 +41,7 @@ namespace x::term { // namespace start
  * leave it too, then are raised again (run() returns if the program survives them), unless keepSignals()
 */
 class Loop {
-    public:
+    public: // xstyle: ignore CPP-ACCESS-ORDER (public types the private members name)
         using Draw = std::function<std::optional<x::term::Point>(x::term::Grid&)>; // the frame is blank; returns the cursor
         using Handle = std::function<void(const x::term::Event&)>;
 
@@ -52,8 +52,8 @@ class Loop {
         x::term::Grid _frame;
         std::function<void(void)> _tick;
         std::chrono::milliseconds _period{0}; // 0: no tick
-        std::chrono::steady_clock::time_point _next_tick;
-        std::chrono::steady_clock::time_point _last_input; // a lone ESC is given once nothing followed it
+        std::chrono::steady_clock::time_point _nextTick;
+        std::chrono::steady_clock::time_point _lastInput; // a lone ESC is given once nothing followed it
         std::atomic<bool> _running = false;
         std::atomic<bool> _dirty = true;
         bool _signals = true; // the terminal is given back before a signal ends the program

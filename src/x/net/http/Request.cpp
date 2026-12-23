@@ -105,11 +105,6 @@ _nodiscard std::optional<std::string> x::net::Request::parameter(std::string_vie
     return std::nullopt;
 }
 
-_nodiscard std::string_view x::net::Request::cookie(std::string_view name) const
-{
-    return x::net::cookie_value(this->header("cookie"), name);
-}
-
 // "GET /path?query HTTP/1.1"
 _nodiscard static bool request_line(std::string_view line, x::net::Request& request, bool& old)
 {

@@ -1,4 +1,21 @@
-//@desc: A form of settings: each field told to the application as it changes
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file SettingsForm.cpp
+
+File Description:
+##  A form of settings: each field told to the application as it changes
+\**************************************************************/
 
 #define _Attribute
 #include <utils/utils.hpp>
@@ -44,7 +61,7 @@ QCheckBox* x::ui::SettingsForm::addCheck(const QString& label, const bool value,
     QCheckBox* box = new QCheckBox(this);
 
     box->setChecked(value);
-    QObject::connect(box, &QCheckBox::toggled, this, [changed = std::move(changed)](const bool checked) {if (changed) changed(checked);});
+    (void)QObject::connect(box, &QCheckBox::toggled, this, [changed = std::move(changed)](const bool checked) {if (changed) changed(checked);});
     this->add_(label, box);
     return box;
 }
@@ -56,7 +73,7 @@ QComboBox* x::ui::SettingsForm::addChoice(const QString& label, const x::ui::Cho
     for (const auto &[id, text]: choices)
         combo->addItem(text, id);
     combo->setCurrentIndex(combo->findData(current));
-    QObject::connect(combo, &QComboBox::currentIndexChanged, this, [combo, changed = std::move(changed)](const int index) {
+    (void)QObject::connect(combo, &QComboBox::currentIndexChanged, this, [combo, changed = std::move(changed)](const int index) {
         if (changed && index >= 0) changed(combo->itemData(index).toString());
     });
     this->add_(label, combo);
@@ -69,7 +86,7 @@ QSpinBox* x::ui::SettingsForm::addNumber(const QString& label, const int value, 
 
     spin->setRange(min, max);
     spin->setValue(value);
-    QObject::connect(spin, &QSpinBox::valueChanged, this, [changed = std::move(changed)](const int number) {if (changed) changed(number);});
+    (void)QObject::connect(spin, &QSpinBox::valueChanged, this, [changed = std::move(changed)](const int number) {if (changed) changed(number);});
     this->add_(label, spin);
     return spin;
 }
@@ -80,7 +97,7 @@ QLineEdit* x::ui::SettingsForm::addText(const QString& label, const QString& val
     const std::shared_ptr<QString> told = std::make_shared<QString>(value);
 
     // Also sent when the focus leaves an untouched field: only a new value is told
-    QObject::connect(edit, &QLineEdit::editingFinished, this, [edit, told, changed = std::move(changed)](void) {
+    (void)QObject::connect(edit, &QLineEdit::editingFinished, this, [edit, told, changed = std::move(changed)](void) {
         if (edit->text() == *told) return;
         *told = edit->text();
         if (changed) changed(*told);

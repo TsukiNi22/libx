@@ -17,6 +17,8 @@ File Description:
 ##  Unit tests of Renderer
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (terminal sequences are what is written here)
+
 #define _Attribute
 #include <utils/utils.hpp>
 #include <x/testkit/term/FakeTerminal.hpp>

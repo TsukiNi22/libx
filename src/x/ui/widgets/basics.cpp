@@ -1,4 +1,21 @@
-//@desc: Cards, labels, buttons and rows shared by the windows
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file basics.cpp
+
+File Description:
+##  Cards, labels, buttons and rows shared by the windows
+\**************************************************************/
 
 #define _Attribute
 #include <utils/utils.hpp>
@@ -7,6 +24,7 @@
 #include <QStyledItemDelegate>
 #include <QHBoxLayout>
 #include <QScrollArea>
+#include <functional>
 #include <QPainter>
 #include <QStyle>
 
@@ -146,7 +164,7 @@ QPushButton* x::ui::make_button(const QString& text, const x::ui::ButtonKind kin
     button->setCursor(Qt::PointingHandCursor);
     button->setAutoDefault(false);
     if (icon) {
-        const auto paint = [button, kind, shape = *icon](void) {button->setIcon(x::ui::make_icon(shape, x::ui::Theme::color(ink_of(kind))));};
+        const std::function<void(void)> paint = [button, kind, shape = *icon](void) {button->setIcon(x::ui::make_icon(shape, x::ui::Theme::color(ink_of(kind))));};
         paint();
         x::ui::Theme::onChange(button, paint);
     }
@@ -173,7 +191,7 @@ void x::ui::set_style_property(QWidget* widget, const char* name, const QVariant
     widget->update();
 }
 
-void x::ui::set_tone(QWidget* widget, const x::ui::Tone tone)
+void x::ui::set_tone(QWidget* widget, const x::ui::Tone tone) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     x::ui::set_style_property(widget, "tone", tone_name(tone));
 }

@@ -1,4 +1,21 @@
-//@desc: Closes the tooltips Qt would keep
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file tooltip.cpp
+
+File Description:
+##  Closes the tooltips Qt would keep
+\**************************************************************/
 
 #define _Attribute
 #include <utils/utils.hpp>
@@ -12,7 +29,7 @@ x::ui::TooltipGuard::TooltipGuard(QObject* parent)
 : QObject(parent)
 {
     this->_watch.setInterval(x::ui::TooltipGuard::WATCH_MS);
-    QObject::connect(&this->_watch, &QTimer::timeout, this, [this](void) {this->check_();});
+    (void)QObject::connect(&this->_watch, &QTimer::timeout, this, [this](void) {this->check_();});
 }
 
 void x::ui::TooltipGuard::close_(void)

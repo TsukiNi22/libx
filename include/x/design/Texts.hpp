@@ -100,6 +100,10 @@ _nodiscard inline std::string_view language_code(const x::design::Language langu
 /* text */
 _nodiscard std::string fill(std::string_view text, const x::design::Values values); // unknown places are kept
 
+//----------------------------------------------------------------//
+/* FUNCTION */
+inline std::string x::design::Texts::get(std::string_view key, const x::design::Values values) const {return x::design::fill(this->get(key), values);};
+
 } // namespace end
 
 #endif /* X_DESIGN_TEXTS_H */

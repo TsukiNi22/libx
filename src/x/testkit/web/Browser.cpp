@@ -1,4 +1,21 @@
-//@desc: Life of the browser, then what a user does in the page
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file Browser.cpp
+
+File Description:
+##  Life of the browser, then what a user does in the page
+\**************************************************************/
 
 #define _Attribute
 #define _Exception
@@ -27,11 +44,6 @@ static std::uint16_t wait_port(x::testkit::BrowserProcess& browser, const std::c
     }
     throw utils::exception::ErrorException(utils::exception::InternalCode::Process,
         browser.process.running() ? "Browser: Firefox does not listen" : "Browser: Firefox stopped at its start");
-}
-
-bool x::testkit::Browser::available(void)
-{
-    return x::app::find_program("firefox").has_value();
 }
 
 x::testkit::Browser::Browser(const x::testkit::BrowserOptions& options)

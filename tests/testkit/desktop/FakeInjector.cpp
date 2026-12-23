@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the FakeInjector
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/testkit/desktop/FakeInjector.hpp"
 #include <gtest/gtest.h>

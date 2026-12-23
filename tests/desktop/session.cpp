@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the session detection
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/desktop/session.hpp"
 #include <gtest/gtest.h>

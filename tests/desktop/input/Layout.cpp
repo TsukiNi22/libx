@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the Layout
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/desktop/input/Layout.hpp"
 #include <gtest/gtest.h>

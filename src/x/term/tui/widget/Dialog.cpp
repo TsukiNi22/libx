@@ -33,11 +33,6 @@ x::term::Dialog::Dialog(const Kind kind, std::string title, std::vector<std::str
     /* Nothing */
 }
 
-x::term::Dialog x::term::Dialog::text(std::string title, std::vector<std::string> lines)
-{
-    return Dialog(Kind::Text, std::move(title), std::move(lines));
-}
-
 x::term::Dialog x::term::Dialog::confirm(std::string title, std::vector<std::string> lines, std::string word)
 {
     Dialog dialog(Kind::Confirm, std::move(title), std::move(lines));

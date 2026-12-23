@@ -30,7 +30,7 @@ static x::term::Size clamped_(const x::term::Size size)
 }
 
 x::term::Vt::Vt(const x::term::Size size, const std::size_t history)
-: _screen{clamped_(size)}, _keep{history}, _bottom{clamped_(size).rows - 1}, _row_changes(static_cast<std::size_t>(clamped_(size).rows))
+: _screen{clamped_(size)}, _keep{history}, _bottom{clamped_(size).rows - 1}, _rowChanges(static_cast<std::size_t>(clamped_(size).rows))
 {
     /* Nothing */
 }
@@ -52,9 +52,9 @@ void x::term::Vt::resize(const x::term::Size size)
     this->_top = 0;
     this->_bottom = next.rows - 1;
     this->_cursor.at = {std::min(this->_cursor.at.x, next.cols - 1), std::min(this->_cursor.at.y, next.rows - 1)};
-    this->_saved_cursor.at = {std::min(this->_saved_cursor.at.x, next.cols - 1), std::min(this->_saved_cursor.at.y, next.rows - 1)};
-    this->_wrap_pending = false;
-    this->_row_changes.resize(static_cast<std::size_t>(next.rows));
+    this->_savedCursor.at = {std::min(this->_savedCursor.at.x, next.cols - 1), std::min(this->_savedCursor.at.y, next.rows - 1)};
+    this->_wrapPending = false;
+    this->_rowChanges.resize(static_cast<std::size_t>(next.rows));
     this->touch_(0, next.rows - 1);
 }
 
@@ -73,22 +73,17 @@ void x::term::Vt::restart_(void)
     this->_screen.clear();
     this->_primary = x::term::Grid{};
     this->_cursor = {};
-    this->_saved_cursor = {};
+    this->_savedCursor = {};
     this->_pen = {};
-    this->_saved_pen = {};
+    this->_savedPen = {};
     this->_modes = {};
     this->_top = 0;
     this->_bottom = size.rows - 1;
-    this->_wrap_pending = false;
+    this->_wrapPending = false;
     this->_insert = false;
     this->_last = 0;
     this->_partial.clear();
     this->touch_(0, size.rows - 1);
-}
-
-std::string x::term::Vt::text(void) const
-{
-    return this->_screen.plain();
 }
 
 std::string x::term::Vt::takeReplies(void)
@@ -102,16 +97,16 @@ void x::term::Vt::print_(const char32_t ch)
     const x::term::Size size = this->_screen.size();
 
     if (width == 0) { // joined to the character before: the last one written when the wrap waits
-        this->_screen.put(this->_wrap_pending ? this->_cursor.at.x + 1 : this->_cursor.at.x, this->_cursor.at.y, ch, this->_pen);
+        this->_screen.put(this->_wrapPending ? this->_cursor.at.x + 1 : this->_cursor.at.x, this->_cursor.at.y, ch, this->_pen);
         this->touch_(this->_cursor.at.y, this->_cursor.at.y);
         return;
     }
     if (width > size.cols) return;
-    if (this->_wrap_pending && this->_modes.autowrap) {
+    if (this->_wrapPending && this->_modes.autowrap) {
         this->_cursor.at.x = 0;
         this->lineFeed_();
     }
-    this->_wrap_pending = false;
+    this->_wrapPending = false;
     if (this->_cursor.at.x + width > size.cols) {
         if (this->_modes.autowrap) {
             this->_cursor.at.x = 0;
@@ -127,14 +122,14 @@ void x::term::Vt::print_(const char32_t ch)
     // The cursor stays on the last column: the wrap happens with the next character
     if (this->_cursor.at.x + width >= size.cols) {
         this->_cursor.at.x = size.cols - 1;
-        this->_wrap_pending = this->_modes.autowrap;
+        this->_wrapPending = this->_modes.autowrap;
     } else
         this->_cursor.at.x += width;
 }
 
 void x::term::Vt::lineFeed_(void)
 {
-    this->_wrap_pending = false;
+    this->_wrapPending = false;
     if (this->_cursor.at.y == this->_bottom) this->scroll_(this->_top, this->_bottom, 1);
     else if (this->_cursor.at.y < this->_screen.size().rows - 1) ++this->_cursor.at.y;
     ++this->_changes;
@@ -142,7 +137,7 @@ void x::term::Vt::lineFeed_(void)
 
 void x::term::Vt::reverseFeed_(void)
 {
-    this->_wrap_pending = false;
+    this->_wrapPending = false;
     if (this->_cursor.at.y == this->_top) this->scroll_(this->_top, this->_bottom, -1);
     else if (this->_cursor.at.y > 0) --this->_cursor.at.y;
     ++this->_changes;
@@ -153,7 +148,7 @@ void x::term::Vt::move_(const int x, const int y)
     const x::term::Size size = this->_screen.size();
 
     this->_cursor.at = {std::clamp(x, 0, size.cols - 1), std::clamp(y, 0, size.rows - 1)};
-    this->_wrap_pending = false;
+    this->_wrapPending = false;
     ++this->_changes;
 }
 
@@ -182,7 +177,7 @@ void x::term::Vt::erase_(const int from_x, const int from_y, const int to_x, con
 
         this->_screen.fill({first, y, end - first + 1, 1}, this->blank_());
     }
-    this->_wrap_pending = false;
+    this->_wrapPending = false;
     this->touch_(from_y, to_y);
 }
 
@@ -202,13 +197,13 @@ void x::term::Vt::alternate_(const bool enabled)
     this->_modes.alternate = enabled;
     this->_top = 0;
     this->_bottom = size.rows - 1;
-    this->_wrap_pending = false;
+    this->_wrapPending = false;
     this->touch_(0, size.rows - 1);
 }
 
 void x::term::Vt::touch_(const int from, const int to)
 {
     ++this->_changes;
-    for (int y = std::max(from, 0); y <= std::min(to, static_cast<int>(this->_row_changes.size()) - 1); ++y)
-        this->_row_changes[static_cast<std::size_t>(y)] = this->_changes;
+    for (int y = std::max(from, 0); y <= std::min(to, static_cast<int>(this->_rowChanges.size()) - 1); ++y)
+        this->_rowChanges[static_cast<std::size_t>(y)] = this->_changes;
 }

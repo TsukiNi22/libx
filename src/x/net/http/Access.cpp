@@ -88,11 +88,6 @@ _hot _nodiscard bool x::net::Access::hasSession(std::string_view cookieHeader) c
     return found;
 }
 
-_nodiscard std::string x::net::Access::setCookie(std::string_view session, const bool secure) const
-{
-    return this->_cookie + "=" + std::string(session) + "; HttpOnly; SameSite=Strict; Path=/" + (secure ? "; Secure" : "");
-}
-
 _cold void x::net::Access::revoke(void) noexcept
 {
     const std::lock_guard lock(this->_lock);

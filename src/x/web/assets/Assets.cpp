@@ -1,4 +1,21 @@
-//@desc: Lookup of the served files and the HTTP answer for one of them
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file Assets.cpp
+
+File Description:
+##  Lookup of the served files and the HTTP answer for one of them
+\**************************************************************/
 
 #define _Attribute
 #define _Exception
@@ -73,7 +90,7 @@ void x::web::Assets::add(const x::web::Pack& pack, std::string prefix)
     this->_packs.emplace_back(std::move(prefix), pack);
 }
 
-void x::web::Assets::addLibrary(void)
+void x::web::Assets::addLibrary(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     this->add(x::web::library_pack(), std::string(LIBRARY));
 }
@@ -125,7 +142,7 @@ std::vector<std::string> x::web::Assets::paths(void) const
         }
     }
     std::ranges::sort(served);
-    const auto repeated = std::ranges::unique(served);
+    const std::ranges::subrange<std::vector<std::string>::iterator> repeated = std::ranges::unique(served);
     served.erase(repeated.begin(), repeated.end());
     return served;
 }

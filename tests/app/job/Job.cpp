@@ -83,7 +83,7 @@ TEST(Job, CancelledBeforeItsStart)
 
 TEST(Job, Failures)
 {
-    x::app::Job job("broken", [](x::app::JobControl&) {throw std::runtime_error("no disk");});
+    x::app::Job job("broken", [](x::app::JobControl&) {throw std::runtime_error("no disk");}); // xstyle: ignore LU-EXCEPTION
 
     job.run();
     EXPECT_EQ(job.status().state, x::app::JobState::Failed);

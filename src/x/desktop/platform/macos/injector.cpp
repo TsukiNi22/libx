@@ -24,6 +24,7 @@ File Description:
 #include "x/app/text.hpp"
 #include <ApplicationServices/ApplicationServices.h>
 #include <Carbon/Carbon.h>
+#include <functional>
 #include <algorithm>
 #include <chrono>
 #include <mutex>
@@ -248,7 +249,7 @@ void QuartzInjector::text(std::string_view text)
     const std::u32string characters = x::app::to_utf32(text);
     std::lock_guard<std::mutex> lock(this->_lock);
     std::u16string units;
-    const auto flush = [this, &units](void) {
+    const std::function<void(void)> flush = [this, &units](void) {
         for (const bool down: {true, false}) {
             if (units.empty()) return;
             const CGEventRef event = ::CGEventCreateKeyboardEvent(this->_source, 0, down);
@@ -263,7 +264,7 @@ void QuartzInjector::text(std::string_view text)
         if (character == U'\r' && i + 1 < characters.size() && characters[i + 1] == U'\n') continue;
         if (character == U'\n' || character == U'\r' || character == U'\t') {
             const int keycode = character == U'\t' ? MAC_TAB : MAC_ENTER;
-            flush();
+            (void)flush();
             this->key_(keycode, true);
             this->key_(keycode, false);
             continue;
@@ -277,7 +278,7 @@ void QuartzInjector::text(std::string_view text)
             units.push_back(static_cast<char16_t>(character));
         }
     }
-    flush();
+    (void)flush();
 }
 
 void QuartzInjector::releaseAll(void)

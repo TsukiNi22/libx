@@ -59,16 +59,16 @@ class Tray {
         /* menu */
         QAction* add(const QString& text, std::function<void(void)> run);
         QAction* addCheck(const QString& text, const bool checked, std::function<void(bool)> changed);
-        void separate(void);
 
         /* icon */
         void setStatus(const QColor& color); // dot on the icon, invalid: none
-        void notify(const QString& title, const QString& text);
         bool show(void); // false: no tray on this desktop
 
         // ------------ Function ---------- //
         /* setter */
-        inline void setTooltip(const QString& text) {this->_icon.setToolTip(text);};
+        inline void setTooltip(const QString& text)            {this->_icon.setToolTip(text);};
+        void separate(void)                                    {(void)this->_menu->insertSeparator(this->_end);};
+        void notify(const QString& title, const QString& text) {if (this->_icon.isVisible() && QSystemTrayIcon::supportsMessages()) this->_icon.showMessage(title, text, this->_base);};
 
         // ---------- Constructor --------- //
         Tray(const QIcon& icon, QWidget* window, const x::design::Texts& texts, std::function<void(void)> quit);

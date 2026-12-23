@@ -57,6 +57,7 @@ _hot static HWND handle_of(const std::uint64_t id)
 // Hidden by the compositor (other virtual desktop, suspended store application)
 _cold static bool cloaked(const HWND window)
 {
+    // xstyle: ignore-next 1 CPP-C-CAST (function pointer type, not a cast)
     using Attribute = HRESULT (WINAPI*)(HWND, DWORD, PVOID, DWORD);
     static const Attribute attribute = [](void) -> Attribute {
         const HMODULE module = ::LoadLibraryW(L"dwmapi.dll");
@@ -130,7 +131,7 @@ std::vector<x::desktop::WindowInfo> WinWindows::list(void)
     return windows;
 }
 
-std::optional<x::desktop::WindowInfo> WinWindows::info(const std::uint64_t id)
+std::optional<x::desktop::WindowInfo> WinWindows::info(const std::uint64_t id) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return describe(handle_of(id)); // also the minimized ones
 }

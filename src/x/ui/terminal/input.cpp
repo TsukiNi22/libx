@@ -1,4 +1,21 @@
-//@desc: Keys, mouse and input method of the terminal widget
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file input.cpp
+
+File Description:
+##  Keys, mouse and input method of the terminal widget
+\**************************************************************/
 
 #define _Attribute
 #include <utils/utils.hpp>
@@ -9,6 +26,7 @@
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QScrollBar>
+#include <functional>
 #include <cstdlib>
 #include <QMenu>
 
@@ -135,7 +153,7 @@ void x::ui::TerminalWidget::mouseDoubleClickEvent(QMouseEvent* event)
     // The word under the pointer
     const QPoint cell = this->cellAt_(event->position());
     const std::span<const x::term::Cell> row = this->row_(cell.y());
-    const auto word = [&row](const int x) {
+    const std::function<bool(const int)> word = [&row](const int x) {
         const char32_t ch = row[static_cast<std::size_t>(x)].ch;
         return ch != U' ' && ch != U'"' && ch != U'\'' && ch != U'(' && ch != U')';
     };
@@ -180,7 +198,7 @@ void x::ui::TerminalWidget::contextMenuEvent(QContextMenuEvent* event)
     copy->setEnabled(this->_selected);
     paste->setShortcut(QKeySequence("Ctrl+Shift+V"));
     paste->setEnabled(!this->_readOnly);
-    QObject::connect(copy, &QAction::triggered, &menu, [this](void) {this->copySelection();});
-    QObject::connect(paste, &QAction::triggered, &menu, [this](void) {this->paste();});
+    (void)QObject::connect(copy, &QAction::triggered, &menu, [this](void) {this->copySelection();});
+    (void)QObject::connect(paste, &QAction::triggered, &menu, [this](void) {this->paste();});
     (void)menu.exec(event->globalPos());
 }

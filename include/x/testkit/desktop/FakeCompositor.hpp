@@ -39,7 +39,7 @@ namespace x::testkit { // namespace start
 
 // One request per connection. type: the i3-ipc message type of Sway, 0 for Hyprland
 class FakeCompositor {
-    public:
+    public: // xstyle: ignore CPP-ACCESS-ORDER (public types the private members name)
         using Reply = std::function<std::string(const std::uint32_t type, const std::string& request)>;
 
     private:

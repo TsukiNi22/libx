@@ -51,8 +51,8 @@ void x::term::Loop::run(const Handle& handle, const Draw& draw, const x::term::T
         this->_frame.resize(this->_terminal.size());
         this->_renderer.invalidate();
         this->_dirty = true;
-        this->_last_input = std::chrono::steady_clock::now();
-        this->_next_tick = this->_last_input + this->_period;
+        this->_lastInput = std::chrono::steady_clock::now();
+        this->_nextTick = this->_lastInput + this->_period;
 
         while (this->_running && (signal = signals.caught()) == 0) {
             if (this->_dirty.exchange(false)) this->draw_(draw);
@@ -66,7 +66,7 @@ void x::term::Loop::every(const std::chrono::milliseconds period, std::function<
 {
     this->_period = tick ? std::max(period, std::chrono::milliseconds{0}) : std::chrono::milliseconds{0};
     this->_tick = std::move(tick);
-    this->_next_tick = std::chrono::steady_clock::now() + this->_period;
+    this->_nextTick = std::chrono::steady_clock::now() + this->_period;
 }
 
 void x::term::Loop::draw_(const Draw& draw)
@@ -83,14 +83,14 @@ bool x::term::Loop::step_(const Handle& handle)
     if (!(size == this->_frame.size())) {
         this->_frame.resize(size);
         this->_renderer.invalidate();
-        handle(x::term::Resize{size});
+        (void)handle(x::term::Resize{size});
         this->_dirty = true;
         return true; // drawn at once
     }
 
     std::chrono::milliseconds wait = Loop::POLL;
     if (this->_period.count() > 0) {
-        const std::chrono::milliseconds left = std::chrono::ceil<std::chrono::milliseconds>(this->_next_tick - std::chrono::steady_clock::now());
+        const std::chrono::milliseconds left = std::chrono::ceil<std::chrono::milliseconds>(this->_nextTick - std::chrono::steady_clock::now());
         wait = std::clamp(left, std::chrono::milliseconds{0}, Loop::POLL);
     }
 
@@ -101,19 +101,19 @@ bool x::term::Loop::step_(const Handle& handle)
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
     std::vector<x::term::Event> events;
     if (read > 0) {
-        this->_last_input = now;
+        this->_lastInput = now;
         events = this->_parser.feed(std::string_view(buffer.data(), read));
         buffer.fill(0); // a typed secret may be there
-    } else if (this->_parser.pending() && now - this->_last_input >= Loop::POLL)
+    } else if (this->_parser.pending() && now - this->_lastInput >= Loop::POLL)
         events = this->_parser.flush();
 
     for (const x::term::Event& event: events) {
-        handle(event);
+        (void)handle(event);
         this->_dirty = true;
         if (!this->_running) return true; // quit() of the handler
     }
-    if (this->_period.count() > 0 && std::chrono::steady_clock::now() >= this->_next_tick) {
-        this->_next_tick = std::chrono::steady_clock::now() + this->_period;
+    if (this->_period.count() > 0 && std::chrono::steady_clock::now() >= this->_nextTick) {
+        this->_nextTick = std::chrono::steady_clock::now() + this->_period;
         this->_tick();
         this->_dirty = true;
     }

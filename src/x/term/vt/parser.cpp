@@ -17,6 +17,8 @@ File Description:
 ##  Escape sequences read by the terminal emulation
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (terminal sequences are what is written here)
+
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/term/text/unicode.hpp"
@@ -141,12 +143,12 @@ void x::term::Vt::single_(const char kind)
 {
     switch (kind) {
         case '7':
-            this->_saved_cursor = this->_cursor;
-            this->_saved_pen = this->_pen;
+            this->_savedCursor = this->_cursor;
+            this->_savedPen = this->_pen;
             break;
         case '8':
-            this->_pen = this->_saved_pen;
-            this->move_(this->_saved_cursor.at.x, this->_saved_cursor.at.y);
+            this->_pen = this->_savedPen;
+            this->move_(this->_savedCursor.at.x, this->_savedCursor.at.y);
             break;
         case 'D': this->lineFeed_(); break;
         case 'E':

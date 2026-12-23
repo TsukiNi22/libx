@@ -23,6 +23,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/net/discovery/Beacon.hpp"
 #include "x/net/platform/system.hpp"
+#include <functional>
 #include <algorithm>
 
 //----------------------------------------------------------------//
@@ -85,7 +86,7 @@ void x::net::Beacon::start(const x::net::Announce& announce, const std::uint16_t
     this->_loop.invoke([&] {
         const std::string datagram = x::net::announcement(announce);
         const x::net::IpAddress to = *address;
-        const auto send = [this, datagram, to, udpPort] {(void)this->_socket.sendTo(to, udpPort, datagram);};
+        const std::function<void(void)> send = [this, datagram, to, udpPort] {(void)this->_socket.sendTo(to, udpPort, datagram);};
 
         this->_socket = std::move(socket);
         this->_running = true;

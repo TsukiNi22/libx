@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the injector factory
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/desktop/input/IInjector.hpp"
 #include <gtest/gtest.h>

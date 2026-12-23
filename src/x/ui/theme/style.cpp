@@ -1,4 +1,21 @@
-//@desc: The "@token" of the style sheets replaced by the values of the design
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file style.cpp
+
+File Description:
+##  The "@token" of the style sheets replaced by the values of the design
+\**************************************************************/
 
 #define _Attribute
 #include <utils/utils.hpp>
@@ -57,7 +74,7 @@ QString x::ui::expand_style(QString style, const x::design::Scheme scheme)
     return expanded;
 }
 
-QString x::ui::style_sheet(const x::design::Scheme scheme)
+QString x::ui::style_sheet(const x::design::Scheme scheme) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return x::ui::expand_style(x::ui::sheets::base() + x::ui::sheets::inputs() + x::ui::sheets::views(), scheme);
 }

@@ -47,23 +47,21 @@ class FakeTerminal final: public x::term::ITerminal {
     public:
         // ---------- Pre-Function -------- //
         void enter(const x::term::TerminalModes& modes = {}) override;
-        void leave(void) noexcept override;
-        _nodiscard x::term::Size size(void) const override;
         _nodiscard std::size_t read(std::span<char> out, const std::chrono::milliseconds timeout) override; // never waits
         void write(std::string_view bytes) override;
-
-        /* test side */
-        void type(std::string_view bytes); // one read of the input
-        void idle(void); // one read that times out
-        void resize(const x::term::Size size);
 
         // ------------ Function ---------- //
         /* getter */
         _nodiscard inline const std::string& output(void) const           {return this->_output;};
         _nodiscard inline const x::term::Vt& screen(void) const           {return this->_screen;};
         _nodiscard inline const x::term::TerminalModes& modes(void) const {return this->_modes;};
-        _nodiscard inline int entered(void) const {return this->_entered;};
-        _nodiscard inline int left(void) const    {return this->_left;};
+        _nodiscard inline int entered(void) const                         {return this->_entered;};
+        _nodiscard inline int left(void) const                            {return this->_left;};
+        void leave(void) noexcept override                                {if (this->_left < this->_entered) ++this->_left;};
+        _nodiscard x::term::Size size(void) const override                {return this->_screen.size();};
+        void type(std::string_view bytes)                                 {if (!bytes.empty()) this->_input.emplace_back(bytes);}; // one read of the input
+        void idle(void)                                                   {this->_input.emplace_back();}; // one read that times out
+        void resize(const x::term::Size size)                             {this->_screen.resize(size);};
 
         // ---------- Constructor --------- //
         explicit FakeTerminal(const x::term::Size size = {}): _screen{size} { /* Nothing */ };

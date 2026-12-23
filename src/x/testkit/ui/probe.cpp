@@ -1,4 +1,21 @@
-//@desc: Text and name of a widget
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file probe.cpp
+
+File Description:
+##  Text and name of a widget
+\**************************************************************/
 
 #define _Attribute
 #include <utils/utils.hpp>
@@ -43,7 +60,7 @@ static QString shown_text(const QWidget& widget)
     return widget.isWindow() ? widget.windowTitle() : QString();
 }
 
-std::string x::testkit::probe::text_of(const QWidget& widget)
+std::string x::testkit::probe::text_of(const QWidget& widget) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return shown_text(widget).toStdString();
 }

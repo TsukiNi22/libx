@@ -64,7 +64,6 @@ class Dialog {
 
     public:
         // ---------- Pre-Function -------- //
-        _nodiscard static Dialog text(std::string title, std::vector<std::string> lines); // enter or escape closes
         _nodiscard static Dialog confirm(std::string title, std::vector<std::string> lines = {}, std::string word = {});
         _nodiscard static Dialog input(std::string title, std::string_view initial = {}, const bool masked = false);
         _nodiscard x::term::Answer handle(const x::term::Event& event);
@@ -72,7 +71,8 @@ class Dialog {
 
         // ------------ Function ---------- //
         /* getter */
-        _nodiscard inline std::string value(void) const {return this->_field.text();}; // typed
+        _nodiscard inline std::string value(void) const                                  {return this->_field.text();}; // typed
+        _nodiscard static Dialog text(std::string title, std::vector<std::string> lines) {return Dialog(Kind::Text, std::move(title), std::move(lines));}; // enter or escape closes
 };
 
 } // namespace end

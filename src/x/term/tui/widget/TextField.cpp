@@ -21,6 +21,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/term/tui/widget/TextField.hpp"
 #include "x/term/text/unicode.hpp"
+#include <functional>
 #include <algorithm>
 
 static constexpr char32_t BULLET = U'•';
@@ -56,11 +57,6 @@ void x::term::TextField::set(std::string_view text)
     this->_first = 0;
     while (pos < text.size())
         this->insert_(x::term::decode_utf8(text, pos));
-}
-
-std::string x::term::TextField::text(void) const
-{
-    return x::term::to_utf8(this->_text);
 }
 
 void x::term::TextField::insert_(const char32_t ch)
@@ -135,7 +131,7 @@ bool x::term::TextField::handle(const x::term::Event& event)
 x::term::Point x::term::TextField::draw(x::term::Grid& grid, const x::term::Rect& area, const x::term::Theme& theme)
 {
     const x::term::Style style{theme.text, theme.surface, 0};
-    const auto width = [this](const std::size_t from, const std::size_t to) {
+    const std::function<int(const std::size_t, const std::size_t)> width = [this](const std::size_t from, const std::size_t to) {
         int total = 0;
 
         for (std::size_t i = from; i < to; ++i)

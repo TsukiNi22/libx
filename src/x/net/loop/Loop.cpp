@@ -195,7 +195,7 @@ void x::net::Loop::wantWrite(const int fd, const bool wanted)
     if (it != this->_impl->watches.end()) it->second.write = wanted;
 }
 
-void x::net::Loop::unwatch(const int fd)
+void x::net::Loop::unwatch(const int fd) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     this->_impl->watches.erase(fd);
 }
@@ -214,7 +214,7 @@ std::size_t x::net::Loop::every(const std::chrono::milliseconds period, std::fun
     return this->_impl->timer;
 }
 
-void x::net::Loop::cancel(const std::size_t id)
+void x::net::Loop::cancel(const std::size_t id) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     this->_impl->timers.erase(id);
 }
@@ -255,7 +255,7 @@ void x::net::Loop::invoke(const std::function<void(void)>& task)
     result.get(); // broken promise: the loop stopped meanwhile
 }
 
-_nodiscard bool x::net::Loop::inside(void) const
+_nodiscard bool x::net::Loop::inside(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return this->_impl->id.load() == std::this_thread::get_id();
 }

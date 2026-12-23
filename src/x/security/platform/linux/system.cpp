@@ -62,17 +62,17 @@ void x::security::platform::keyring_remove(const std::string& app, const std::st
     (void)x::app::run_command(X_KEYRING_TOOL, {"clear", "application", app, attribute, name}, {.timeout = X_KEYRING_TIMEOUT});
 }
 
-_nodiscard bool x::security::platform::protects(void)
+_nodiscard bool x::security::platform::protects(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return false; // the file is private (0600)
 }
 
-_nodiscard std::string x::security::platform::protect(std::string_view plain)
+_nodiscard std::string x::security::platform::protect(std::string_view plain) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return std::string(plain);
 }
 
-_nodiscard std::optional<std::string> x::security::platform::unprotect(std::string_view stored)
+_nodiscard std::optional<std::string> x::security::platform::unprotect(std::string_view stored) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return std::string(stored);
 }

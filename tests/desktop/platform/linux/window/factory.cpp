@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the choice of the window backend
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/desktop/window/IWindows.hpp"
 #include <gtest/gtest.h>

@@ -21,6 +21,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/security/crypto/random.hpp"
 #include "x/net/http/WebSocket.hpp"
+#include <functional>
 #include <algorithm>
 
 //----------------------------------------------------------------//
@@ -94,17 +95,12 @@ _nodiscard std::shared_ptr<x::net::WebSocket> x::net::WebSocket::attach(std::sha
     return socket;
 }
 
-void x::net::WebSocket::start(std::string_view pending)
-{
-    if (!pending.empty()) this->receive_(pending);
-}
-
-void x::net::WebSocket::sendText(std::string_view text)
+void x::net::WebSocket::sendText(std::string_view text) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     if (this->_open) this->_stream->send(frame_of(x::net::Opcode::Text, text, this->_server));
 }
 
-_hot void x::net::WebSocket::sendBinary(std::string_view data)
+_hot void x::net::WebSocket::sendBinary(std::string_view data) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     if (this->_open) this->_stream->send(frame_of(x::net::Opcode::Binary, data, this->_server));
 }
@@ -116,7 +112,7 @@ void x::net::WebSocket::close(const int code, std::string_view reason)
 
     const std::weak_ptr<x::net::Stream> weak = this->_stream;
     x::net::Loop& loop = this->_stream->loop();
-    const auto expire = [&loop, weak] {
+    const std::function<void(void)> expire = [&loop, weak] {
         (void)loop.after(X_CLOSE_TIMEOUT, [weak] {
             if (const std::shared_ptr<x::net::Stream> stream = weak.lock()) stream->abort();
         });

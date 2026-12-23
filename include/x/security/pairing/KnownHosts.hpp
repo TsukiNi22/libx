@@ -66,8 +66,8 @@ class KnownHosts {
         _nodiscard std::vector<std::string> keys(void) const;
         _nodiscard x::security::Pin pin(std::string_view key, std::string_view fingerprint) const; // raw fingerprint seen
 
-        /* key of an entry */
-        _nodiscard static std::string key(std::string_view host, const std::uint16_t port);
+        // ------------ Function ---------- //
+        _nodiscard static std::string key(std::string_view host, const std::uint16_t port) {return std::string(host) + ":" + std::to_string(port);};
 
         // ---------- Constructor --------- //
         explicit KnownHosts(std::filesystem::path file): _file{std::move(file)} { /* Nothing */ };

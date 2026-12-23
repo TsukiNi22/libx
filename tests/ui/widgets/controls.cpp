@@ -23,6 +23,7 @@ File Description:
 #include "x/ui/theme/Theme.hpp"
 #include <gtest/gtest.h>
 #include <QHBoxLayout>
+#include <functional>
 #include <QTimer>
 #include <QLabel>
 
@@ -114,7 +115,7 @@ TEST(Confirm, YesAndNo)
 {
     (void)x::testkit::test_application();
     const x::design::Texts texts;
-    const auto ask = [&texts](void) {return x::ui::confirm(nullptr, texts, "Title", "Sure?");};
+    const std::function<bool(void)> ask = [&texts](void) {return x::ui::confirm(nullptr, texts, "Title", "Sure?");};
 
     EXPECT_TRUE(answered(ask, [](x::testkit::UiDriver& dialog) {dialog.click("yes");}));
     EXPECT_FALSE(answered(ask, [](x::testkit::UiDriver& dialog) {dialog.click("no");}));

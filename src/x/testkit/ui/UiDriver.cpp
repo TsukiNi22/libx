@@ -1,4 +1,21 @@
-//@desc: Window of the driver, search of a widget and waits
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file UiDriver.cpp
+
+File Description:
+##  Window of the driver, search of a widget and waits
+\**************************************************************/
 
 #define _Attribute
 #define _Exception
@@ -37,7 +54,7 @@ QWidget* x::testkit::UiDriver::find(std::string_view target) const
 {
     const QList<QWidget*> widgets = widgets_of(this->window_());
     const QString wanted = QString::fromUtf8(target.data(), static_cast<qsizetype>(target.size()));
-    const auto first = [&widgets](const auto& match) {
+    const std::function<QWidget*(const std::function<bool(const QWidget&)>&)> first = [&widgets](const std::function<bool(const QWidget&)>& match) {
         const auto it = std::ranges::find_if(widgets, [&match](const QWidget* widget) {return widget->isVisible() && match(*widget);});
         return it == widgets.end() ? nullptr : *it;
     };

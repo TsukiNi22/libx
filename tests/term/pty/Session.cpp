@@ -17,6 +17,8 @@ File Description:
 ##  Unit tests of Session
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (terminal sequences are what is written here)
+
 #define _Attribute
 #include <utils/utils.hpp>
 #include "../tools/expect_code.hpp"
@@ -41,13 +43,13 @@ static bool wait_for_(const std::function<bool(void)>& done)
 
 class SessionTest: public ::testing::Test {
     protected:
-        x::testkit::FakePty* fake = nullptr; // owned by the session
+        x::testkit::FakePty* _fake = nullptr; // owned by the session
 
         std::unique_ptr<x::term::Session> make(const std::size_t keep = x::term::Session::KEEP)
         {
             std::unique_ptr<x::testkit::FakePty> pty = std::make_unique<x::testkit::FakePty>();
 
-            this->fake = pty.get();
+            this->_fake = pty.get();
             return std::make_unique<x::term::Session>(std::move(pty), keep);
         }
 };
@@ -59,7 +61,7 @@ TEST_F(SessionTest, ReadFromAnOffset)
     const std::unique_ptr<x::term::Session> session = this->make();
 
     session->start({});
-    this->fake->produce("hello");
+    this->_fake->produce("hello");
     const x::term::SessionOutput first = session->read(0, 5s);
     EXPECT_EQ(first.data, "hello");
     EXPECT_EQ(first.from, 0u);
@@ -75,7 +77,7 @@ TEST_F(SessionTest, OldestBytesDropped)
     const std::unique_ptr<x::term::Session> session = this->make(8);
 
     session->start({});
-    this->fake->produce("0123456789abcdef");
+    this->_fake->produce("0123456789abcdef");
     const x::term::SessionOutput output = session->read(0, 5s);
     EXPECT_EQ(output.from, 8u);
     EXPECT_EQ(output.data, "89abcdef");
@@ -87,7 +89,7 @@ TEST_F(SessionTest, AttachRedrawsTheScreen)
     x::term::Vt viewer(x::term::Size{});
 
     session->start({});
-    this->fake->produce("x\x1b[31");
+    this->_fake->produce("x\x1b[31");
     (void)session->read(0, 5s);
     const x::term::SessionOutput attached = session->attach();
     viewer.feed(attached.data);
@@ -102,8 +104,8 @@ TEST_F(SessionTest, ReportsAnswered)
     const std::unique_ptr<x::term::Session> session = this->make();
 
     session->start({});
-    this->fake->produce("\x1b[6n");
-    EXPECT_TRUE(wait_for_([this] {return this->fake->written() == "\x1b[1;1R";}));
+    this->_fake->produce("\x1b[6n");
+    EXPECT_TRUE(wait_for_([this] {return this->_fake->written() == "\x1b[1;1R";}));
 }
 
 TEST_F(SessionTest, WriteResizeAndScreen)
@@ -115,9 +117,9 @@ TEST_F(SessionTest, WriteResizeAndScreen)
     session->write("ls\r");
     session->resize({40, 10});
     session->inspect([&size](const x::term::Vt& screen) {size = screen.size();});
-    EXPECT_EQ(this->fake->written(), "ls\r");
+    EXPECT_EQ(this->_fake->written(), "ls\r");
     EXPECT_EQ(size, (x::term::Size{40, 10}));
-    ASSERT_EQ(this->fake->sizes().size(), 1u);
+    ASSERT_EQ(this->_fake->sizes().size(), 1u);
 }
 
 TEST_F(SessionTest, EndAndListener)
@@ -128,7 +130,7 @@ TEST_F(SessionTest, EndAndListener)
     session->listen([&told] {++told;});
     session->start({});
     EXPECT_FALSE(session->exitCode().has_value());
-    this->fake->finish(2);
+    this->_fake->finish(2);
     EXPECT_TRUE(session->read(0, 5s).closed);
     EXPECT_TRUE(wait_for_([&told] {return told > 0;}));
     EXPECT_EQ(session->exitCode(), 2);
@@ -140,7 +142,7 @@ TEST_F(SessionTest, Terminate)
 
     session->start({});
     session->terminate();
-    EXPECT_TRUE(this->fake->terminated());
+    EXPECT_TRUE(this->_fake->terminated());
     EXPECT_TRUE(session->read(0, 5s).closed);
 }
 

@@ -69,6 +69,10 @@ _hot _nodiscard x::net::Parse parse_request(std::string& buffer, x::net::Request
 _nodiscard std::optional<std::string> percent_decode(std::string_view text); // nullopt: broken escape or NUL
 _nodiscard std::string_view cookie_value(std::string_view header, std::string_view name); // of a Cookie header
 
+//----------------------------------------------------------------//
+/* FUNCTION */
+inline std::string_view x::net::Request::cookie(std::string_view name) const {return x::net::cookie_value(this->header("cookie"), name);};
+
 } // namespace end
 
 #endif /* X_NET_REQUEST_H */

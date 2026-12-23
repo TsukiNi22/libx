@@ -26,6 +26,7 @@ File Description:
     #include <utils/utils.hpp>           // _nodiscard
     #include "Marionette.hpp"            // x::testkit::Marionette, IChannel
     #include <x/app/settings/access.hpp> // x::app::Value
+    #include <x/app/doctor/Doctor.hpp>   // x::app::find_program
     #include <string_view>               // std::string_view
     #include <filesystem>                // std::filesystem::path
     #include <chrono>                    // std::chrono::milliseconds
@@ -66,8 +67,6 @@ class Browser {
         static constexpr std::chrono::milliseconds TIMEOUT{5000}; // of a wait, by default
 
         // ---------- Pre-Function -------- //
-        _nodiscard static bool available(void); // a Firefox is there: else the test is skipped
-
         /* page */
         void open(std::string_view url);
         _nodiscard x::app::Value execute(std::string_view script, const x::app::Value& arguments = x::app::Value::array()); // body of a function, its return
@@ -88,6 +87,9 @@ class Browser {
         /* accessibility */
         _nodiscard std::vector<std::string> unnamed(void); // focusable elements without a name, as HTML
         _nodiscard std::vector<std::string> tabOrder(const std::size_t steps); // id or text of what Tab goes through
+
+        // ------------ Function ---------- //
+        _nodiscard static bool available(void) {return x::app::find_program("firefox").has_value();}; // a Firefox is there: else the test is skipped
 
         // ---------- Constructor --------- //
         explicit Browser(const x::testkit::BrowserOptions& options = {}); // starts Firefox, throws Process

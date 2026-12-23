@@ -86,11 +86,6 @@ x::app::Document::Document(std::filesystem::path file, const x::app::Format form
     /* Nothing */
 }
 
-bool x::app::Document::erase(std::string_view key) // xstyle: ignore CPP-SINGLE-STATEMENT
-{
-    return x::app::erase_key(this->_values, key);
-}
-
 bool x::app::Document::load(void)
 {
     std::optional<std::string> text = x::app::read_file(this->_file);

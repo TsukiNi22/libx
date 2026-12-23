@@ -35,7 +35,7 @@ namespace x::term { // namespace start
 
 // The pseudo terminal of the system: forkpty on Linux, ConPTY on Windows (10 1809 and later)
 class Pty final: public x::term::IPty {
-    public:
+    public: // xstyle: ignore CPP-ACCESS-ORDER (public types the private members name)
         struct State; // of the platform, defined by its .cpp
 
     private:

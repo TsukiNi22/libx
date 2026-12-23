@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the Unix socket client
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/testkit/desktop/FakeCompositor.hpp"
 #include "x/desktop/platform/linux/socket.hpp"

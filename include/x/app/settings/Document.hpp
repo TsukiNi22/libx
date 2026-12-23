@@ -59,9 +59,6 @@ class Document {
         bool load(void); // false: no file yet. Throws Parser, then save() is refused until a load succeeds
         void save(void); // atomic, 0600. Nothing changed: the file is not written
 
-        /* keys */
-        bool erase(std::string_view key);
-
         // ------------ Function ---------- //
         /* keys */
         template<typename T>
@@ -85,6 +82,7 @@ class Document {
         _nodiscard inline x::app::Value& values(void)                   {return this->_values;};
         _nodiscard inline const x::app::Value& values(void) const       {return this->_values;};
         _nodiscard inline const std::filesystem::path& file(void) const {return this->_file;};
+        bool erase(std::string_view key)                                {return x::app::erase_key(this->_values, key);};
 
         // ---------- Constructor --------- //
         explicit Document(std::filesystem::path file); // format of the extension: .toml, else JSON

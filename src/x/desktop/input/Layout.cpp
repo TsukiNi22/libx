@@ -55,11 +55,6 @@ void x::desktop::Layout::add(const char32_t character, const x::desktop::LayoutK
     if (!inserted && cost_of(key) < cost_of(it->second)) it->second = key;
 }
 
-void x::desktop::Layout::addDead(const std::uint32_t keysym, const x::desktop::LayoutKey& key)
-{
-    this->_dead.try_emplace(keysym, key);
-}
-
 std::optional<x::desktop::LayoutKey> x::desktop::Layout::find(const char32_t character) const
 {
     auto it = this->_keys.find(character);

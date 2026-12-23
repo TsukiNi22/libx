@@ -1,4 +1,21 @@
-//@desc: What a user sees of the window, and what the keyboard and a screen reader get of it
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file reading.cpp
+
+File Description:
+##  What a user sees of the window, and what the keyboard and a screen reader get of it
+\**************************************************************/
 
 #define _Attribute
 #define _Exception
@@ -45,7 +62,7 @@ std::string x::testkit::UiDriver::value(std::string_view target) const
     return x::testkit::probe::text_of(widget);
 }
 
-x::app::Value x::testkit::UiDriver::tree(void) const
+x::app::Value x::testkit::UiDriver::tree(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return node(this->window_());
 }

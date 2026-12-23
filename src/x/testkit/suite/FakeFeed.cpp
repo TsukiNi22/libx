@@ -52,11 +52,6 @@ x::testkit::FakeFeed::FakeFeed(void)
     require(this->_key != nullptr);
 }
 
-void x::testkit::FakeFeed::serve(const std::string& url, std::string content)
-{
-    this->_files.insert_or_assign(url, std::move(content));
-}
-
 void x::testkit::FakeFeed::publish(const x::app::Value& feed)
 {
     const std::string content = feed.dump();

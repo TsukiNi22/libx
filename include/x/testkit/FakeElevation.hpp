@@ -45,7 +45,6 @@ class FakeElevation {
         // ---------- Pre-Function -------- //
         void refuse(const bool refused) const;
 
-        // ------------ Function ---------- //
         /* getter */
         _nodiscard std::vector<std::string> calls(void) const; // "<tool> <arguments>" of each use
 

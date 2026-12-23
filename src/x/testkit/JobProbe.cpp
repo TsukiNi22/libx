@@ -17,6 +17,7 @@ File Description:
 ##  Listener of a job in a test
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/testkit/JobProbe.hpp"
 

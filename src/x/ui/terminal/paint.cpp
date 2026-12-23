@@ -1,10 +1,28 @@
-//@desc: Drawing of the terminal widget and its size in cells
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file paint.cpp
+
+File Description:
+##  Drawing of the terminal widget and its size in cells
+\**************************************************************/
 
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/ui/terminal/TerminalWidget.hpp"
 #include "x/ui/theme/Theme.hpp"
 #include <QScrollBar>
+#include <functional>
 #include <algorithm>
 #include <QPainter>
 
@@ -30,7 +48,7 @@ void x::ui::TerminalWidget::paintEvent(QPaintEvent* event)
     const bool forward = this->_from.y() < this->_to.y() || (this->_from.y() == this->_to.y() && this->_from.x() <= this->_to.x());
     const QPoint first = forward ? this->_from : this->_to;
     const QPoint last = forward ? this->_to : this->_from;
-    const auto selected = [&](const int x, const int y) {
+    const std::function<bool(const int, const int)> selected = [&](const int x, const int y) {
         if (!this->_selected || y < first.y() || y > last.y()) return false;
         return (y != first.y() || x >= first.x()) && (y != last.y() || x <= last.x());
     };
@@ -76,7 +94,7 @@ void x::ui::TerminalWidget::paintEvent(QPaintEvent* event)
             // A wide or combined character starts its own text: the grid stays aligned
             std::string text;
             int start = x;
-            const auto flush = [&](const int next) {
+            const std::function<void(const int)> flush = [&](const int next) {
                 if (text.find_first_not_of(' ') != std::string::npos || font.underline() || font.strikeOut())
                     p.drawText(padding + start * this->_cellWidth, at + this->_ascent, QString::fromStdString(text));
                 text.clear();
@@ -90,7 +108,7 @@ void x::ui::TerminalWidget::paintEvent(QPaintEvent* event)
                 // ch 0: the right half of a wide one, nothing to draw there
                 if (cell.ch == 0 || cell.ch >= 0x2E80 || wide) flush(i + 1);
             }
-            flush(end);
+            (void)flush(end);
             x = end;
         }
     }

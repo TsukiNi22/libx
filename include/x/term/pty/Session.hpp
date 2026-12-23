@@ -80,12 +80,14 @@ class Session {
         void start(const x::term::PtyOptions& options); // once; throws as IPty::start
         _nodiscard x::term::SessionOutput read(const std::uint64_t from, const std::chrono::milliseconds wait = {}) const; // waits for something after from
         _nodiscard x::term::SessionOutput attach(void) const; // for a new viewer: the screen redrawn, then read from next
-        void write(std::string_view bytes);
         void resize(const x::term::Size size);
         void inspect(const std::function<void(const x::term::Vt&)>& reader) const; // the screen, locked for the call
         void listen(std::function<void(void)> listener); // told after each output and at the end, from the thread of the session
-        void terminate(void);
-        _nodiscard std::optional<int> exitCode(void);
+
+        // ------------ Function ---------- //
+        void write(std::string_view bytes)           {this->_pty->write(bytes);};
+        void terminate(void)                         {this->_pty->terminate();};
+        _nodiscard std::optional<int> exitCode(void) {return this->_pty->exitCode();};
 
         // ---------- Constructor --------- //
         explicit Session(std::unique_ptr<x::term::IPty> pty, const std::size_t keep = Session::KEEP, const std::size_t history = 1000);

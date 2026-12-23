@@ -1,4 +1,7 @@
+#!/bin/bash
 # Sourced by build_apk.sh: the manifest (only the permissions the configuration needs) and the main activity
+
+set -euo pipefail
 
 xml_escape() {
     local value="${1//&/\&amp;}"

@@ -56,7 +56,6 @@ class TerminalDriver {
 
         // ---------- Pre-Function -------- //
         void start(const x::term::PtyOptions& options);
-        void type(std::string_view text); // as typed
         void press(std::string_view key); // a key name: "enter", "ctrl+c", "down"... throws InvalidArgument on an unknown one
         void click(const int x, const int y); // left button, when the application asked for the mouse
         void resize(const x::term::Size size);
@@ -69,6 +68,7 @@ class TerminalDriver {
         _nodiscard inline const x::term::Vt& screen(void) const {return this->_screen;};
         _nodiscard inline std::string text(void) const          {return this->_screen.text();};
         _nodiscard inline const std::string& output(void) const {return this->_output;};
+        void type(std::string_view text)                        {this->_pty->write(text);}; // as typed
 
         // ---------- Constructor --------- //
         TerminalDriver(); // a pseudo terminal of the system

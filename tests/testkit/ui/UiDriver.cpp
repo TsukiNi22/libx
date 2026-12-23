@@ -55,7 +55,7 @@ class Form: public QWidget {
             this->name->setObjectName("name");
             this->name->setAccessibleName("Name");
             this->shown->setObjectName("shown");
-            QObject::connect(greet, &QPushButton::clicked, this, [this](void) {this->shown->setText("Hello " + this->name->text());});
+            (void)QObject::connect(greet, &QPushButton::clicked, this, [this](void) {this->shown->setText("Hello " + this->name->text());});
             for (QWidget* widget: std::initializer_list<QWidget*>{this->name, greet, off, loud, color, this->shown})
                 layout->addWidget(widget);
         };

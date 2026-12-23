@@ -36,7 +36,7 @@ File Description:
 static void expect_code(const utils::exception::InternalCode code, const std::function<void(void)>& call)
 {
     try {
-        call();
+        (void)call();
         FAIL() << "Expected an exception";
     } catch (const utils::exception::IException& e) {
         EXPECT_EQ(e.getCode(), code) << e.formated();
@@ -109,7 +109,7 @@ TEST_F(UpdateTest, OlderFeedReplayed)
     x::suite::FeedSource source = this->_releases.source();
 
     source.state = this->_sandbox.path("sequence");
-    const auto read = [this, &source](void) {return x::suite::fetch_feed(source, this->_releases.fetch()).apps.at(0).version;};
+    const std::function<std::string(void)> read = [this, &source](void) {return x::suite::fetch_feed(source, this->_releases.fetch()).apps.at(0).version;};
 
     this->_releases.publish(this->feed("1.2.0", 7));
     EXPECT_EQ(read(), "1.2.0");

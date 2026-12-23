@@ -17,6 +17,8 @@ File Description:
 ##  Escape sequences of the cells that changed
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (terminal sequences are what is written here)
+
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/term/text/unicode.hpp"

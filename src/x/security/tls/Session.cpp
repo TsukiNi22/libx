@@ -151,12 +151,12 @@ void x::security::Session::close(void)
     ::ERR_clear_error();
 }
 
-_nodiscard bool x::security::Session::established(void) const
+_nodiscard bool x::security::Session::established(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return this->_impl->established;
 }
 
-_nodiscard const std::string& x::security::Session::error(void) const
+_nodiscard const std::string& x::security::Session::error(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return this->_impl->error;
 }

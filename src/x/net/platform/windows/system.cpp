@@ -55,12 +55,12 @@ void x::net::platform::dual_stack(const int fd)
     (void)::setsockopt(static_cast<SOCKET>(fd), IPPROTO_IPV6, IPV6_V6ONLY, reinterpret_cast<const char*>(&no), sizeof(no));
 }
 
-_nodiscard bool x::net::platform::would_block(void)
+_nodiscard bool x::net::platform::would_block(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return errno == EAGAIN || errno == EWOULDBLOCK || ::WSAGetLastError() == WSAEWOULDBLOCK;
 }
 
-_nodiscard bool x::net::platform::connect_pending(void)
+_nodiscard bool x::net::platform::connect_pending(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return errno == EINPROGRESS || errno == EWOULDBLOCK || ::WSAGetLastError() == WSAEWOULDBLOCK;
 }
@@ -74,12 +74,12 @@ _nodiscard int x::net::platform::socket_error(const int fd)
     return error;
 }
 
-_nodiscard int x::net::platform::send_flags(void)
+_nodiscard int x::net::platform::send_flags(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return 0;
 }
 
-void x::net::platform::shutdown_write(const int fd)
+void x::net::platform::shutdown_write(const int fd) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     (void)::shutdown(static_cast<SOCKET>(fd), SD_SEND);
 }
@@ -115,7 +115,7 @@ _nodiscard std::vector<x::net::Interface> x::net::platform::interfaces(void)
             const sockaddr* address = entry->Address.lpSockaddr;
 
             if (address->sa_family == AF_INET) {
-                found.push_back({name, x::net::IpAddress::fromBytes(reinterpret_cast<const std::uint8_t*>(&reinterpret_cast<const sockaddr_in*>(address)->sin_addr), true)});
+                found.push_back({name, x::net::IpAddress::fromBytes(reinterpret_cast<const std::uint8_t*>(&reinterpret_cast<const sockaddr_in*>(address)->sin_addr), true)}); // xstyle: ignore LU-SOCKET
             } else if (address->sa_family == AF_INET6) {
                 found.push_back({name, x::net::IpAddress::fromBytes(reinterpret_cast<const sockaddr_in6*>(address)->sin6_addr.s6_addr, false)});
             }

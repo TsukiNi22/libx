@@ -28,6 +28,7 @@ File Description:
     #include <optional>             // std::optional
     #include <cstdint>              // std::uint8_t, std::uint32_t
     #include <string>               // std::string
+    #include <format>               // std::format
 
 namespace x::design { // namespace start
 
@@ -72,7 +73,7 @@ _nodiscard std::optional<x::design::Color> find_color(std::string_view name);
 _nodiscard x::design::Rgb terminal_color(const x::design::Scheme scheme, const int index);
 
 /* tools */
-_nodiscard std::string hex(const x::design::Rgb value); // "#rrggbb"
+_nodiscard inline std::string hex(const x::design::Rgb value) {return std::format("#{:02x}{:02x}{:02x}", value.r, value.g, value.b);}; // "#rrggbb"
 _nodiscard double contrast(const x::design::Rgb a, const x::design::Rgb b); // WCAG ratio, 1 .. 21
 
 } // namespace end

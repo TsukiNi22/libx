@@ -32,28 +32,28 @@ using namespace std::chrono_literals;
 // A page with one element "#there" that says "Hello"
 class BrowserTest: public ::testing::Test {
     protected:
-        std::vector<std::string> names; // of the commands, kept after the browser
-        std::string screenshot = "UE5H"; // base64 of "PNG"
-        x::testkit::FakeChannel* channel = nullptr;
+        std::vector<std::string> _names; // of the commands, kept after the browser
+        std::string _screenshot = "UE5H"; // base64 of "PNG"
+        x::testkit::FakeChannel* _channel = nullptr;
 
         std::unique_ptr<x::testkit::Browser> make(void)
         {
             std::unique_ptr<x::testkit::FakeChannel> fake = std::make_unique<x::testkit::FakeChannel>(
                 [this](const x::testkit::MarionetteCommand& command) {return this->answer(command);});
 
-            this->channel = fake.get();
+            this->_channel = fake.get();
             return std::make_unique<x::testkit::Browser>(std::move(fake));
         };
 
         std::optional<x::app::Value> answer(const x::testkit::MarionetteCommand& command)
         {
-            this->names.push_back(command.name);
+            this->_names.push_back(command.name);
             if (command.name == "WebDriver:FindElement") {
                 if (command.params.at("value") != "#there") return std::nullopt;
                 return x::app::Value{{"value", {{"element-6066-11e4-a52e-4f735466cecf", "e1"}}}};
             }
             if (command.name == "WebDriver:GetElementText") return x::app::Value{{"value", "Hello"}};
-            if (command.name == "WebDriver:TakeScreenshot") return x::app::Value{{"value", this->screenshot}};
+            if (command.name == "WebDriver:TakeScreenshot") return x::app::Value{{"value", this->_screenshot}};
             if (command.name == "WebDriver:ExecuteScript") return x::app::Value{{"value", false}};
             return x::app::Value::object();
         };
@@ -74,7 +74,7 @@ static void expect_code(const std::function<void(void)>& run, const utils::excep
 TEST_F(BrowserTest, SessionOpenedAndClosed)
 {
     (void)this->make();
-    EXPECT_EQ(this->names, (std::vector<std::string>{"WebDriver:NewSession", "WebDriver:DeleteSession"}));
+    EXPECT_EQ(this->_names, (std::vector<std::string>{"WebDriver:NewSession", "WebDriver:DeleteSession"}));
 }
 
 TEST_F(BrowserTest, ElementActions)
@@ -82,14 +82,14 @@ TEST_F(BrowserTest, ElementActions)
     const std::unique_ptr<x::testkit::Browser> browser = this->make();
 
     browser->click("#there");
-    EXPECT_EQ(this->channel->commands().back().name, "WebDriver:ElementClick");
-    EXPECT_EQ(this->channel->commands().back().params.at("id"), "e1");
+    EXPECT_EQ(this->_channel->commands().back().name, "WebDriver:ElementClick");
+    EXPECT_EQ(this->_channel->commands().back().params.at("id"), "e1");
     browser->type("#there", "é ☂");
-    EXPECT_EQ(this->channel->commands().back().params.at("text"), "é ☂");
+    EXPECT_EQ(this->_channel->commands().back().params.at("text"), "é ☂");
     EXPECT_EQ(browser->text("#there"), "Hello");
     browser->press("Escape");
-    EXPECT_EQ(this->names.at(this->names.size() - 2), "WebDriver:PerformActions");
-    EXPECT_EQ(this->names.back(), "WebDriver:ReleaseActions");
+    EXPECT_EQ(this->_names.at(this->_names.size() - 2), "WebDriver:PerformActions");
+    EXPECT_EQ(this->_names.back(), "WebDriver:ReleaseActions");
 }
 
 TEST_F(BrowserTest, Errors)
@@ -106,8 +106,8 @@ TEST_F(BrowserTest, PageAndWait)
     const std::unique_ptr<x::testkit::Browser> browser = this->make();
 
     browser->open("about:blank");
-    EXPECT_EQ(this->names.at(1), "WebDriver:Navigate");
-    EXPECT_EQ(this->names.at(2), "WebDriver:ExecuteScript"); // the errors are collected
+    EXPECT_EQ(this->_names.at(1), "WebDriver:Navigate");
+    EXPECT_EQ(this->_names.at(2), "WebDriver:ExecuteScript"); // the errors are collected
     EXPECT_FALSE(browser->exists("#there"));
     EXPECT_FALSE(browser->waitFor("#there", 30ms));
     EXPECT_FALSE(browser->waitText("never", 0ms));
@@ -122,7 +122,7 @@ TEST_F(BrowserTest, Screenshot)
     std::ifstream file(sandbox.path("shot.png"), std::ios::binary);
     EXPECT_EQ(std::string(std::istreambuf_iterator<char>(file), {}), "PNG");
 
-    this->screenshot.clear();
+    this->_screenshot.clear();
     expect_code([&browser, &sandbox](void) {browser->screenshot(sandbox.path("empty.png"));}, utils::exception::InternalCode::Write);
 }
 

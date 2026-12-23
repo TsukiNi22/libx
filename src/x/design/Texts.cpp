@@ -1,4 +1,21 @@
-//@desc: Texts in English and French, their places and the language of the system
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file Texts.cpp
+
+File Description:
+##  Texts in English and French, their places and the language of the system
+\**************************************************************/
 
 #define _Attribute
 #define _Exception
@@ -33,13 +50,13 @@ void x::design::Texts::load(const x::app::Value& texts)
         throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "Texts: an object of keys is expected");
 
     // Checked as a whole first: a wrong entry adds nothing
-    for (const auto& item: texts.items()) {
-        const x::app::Value& entry = item.value();
+    for (const auto& [key, value]: texts.items()) {
+        const x::app::Value& entry = value;
         if (!entry.is_object() || !entry.contains("en") || !entry.contains("fr") || !entry.at("en").is_string() || !entry.at("fr").is_string())
-            throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "Texts: \"" + item.key() + "\" needs the strings \"en\" and \"fr\"");
+            throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "Texts: \"" + key + "\" needs the strings \"en\" and \"fr\"");
     }
-    for (const auto& item: texts.items())
-        this->add(item.key(), item.value().at("en").get<std::string>(), item.value().at("fr").get<std::string>());
+    for (const auto& [key, value]: texts.items())
+        this->add(key, value.at("en").get<std::string>(), value.at("fr").get<std::string>());
 }
 
 std::string x::design::Texts::get(std::string_view key) const
@@ -48,11 +65,6 @@ std::string x::design::Texts::get(std::string_view key) const
 
     if (text.empty()) return std::format("⟦{}⟧", key);
     return std::string(text);
-}
-
-std::string x::design::Texts::get(std::string_view key, const x::design::Values values) const
-{
-    return x::design::fill(this->get(key), values);
 }
 
 std::string x::design::Texts::plural(std::string_view key, const std::size_t n) const

@@ -1,4 +1,21 @@
-//@desc: Content of the terminal widget: bytes or session in, history, selection and clipboard
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file TerminalWidget.cpp
+
+File Description:
+##  Content of the terminal widget: bytes or session in, history, selection and clipboard
+\**************************************************************/
 
 #define _Attribute
 #define _Exception
@@ -31,7 +48,7 @@ x::ui::TerminalWidget::TerminalWidget(QWidget* parent, const std::size_t history
 
     this->_repaint.setSingleShot(true);
     this->_repaint.setInterval(8);
-    QObject::connect(&this->_repaint, &QTimer::timeout, this, [this](void) {this->refresh_();});
+    (void)QObject::connect(&this->_repaint, &QTimer::timeout, this, [this](void) {this->refresh_();});
     x::ui::Theme::onChange(this, [this](void) {this->viewport()->update();});
 }
 

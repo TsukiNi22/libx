@@ -75,13 +75,13 @@ class Vt {
         std::deque<std::vector<x::term::Cell>> _history; // oldest first
         std::size_t _keep = 0; // rows of history at most
         x::term::Cursor _cursor;
-        x::term::Cursor _saved_cursor;
+        x::term::Cursor _savedCursor;
         x::term::Style _pen; // of what comes next
-        x::term::Style _saved_pen;
+        x::term::Style _savedPen;
         x::term::Modes _modes;
         int _top = 0; // scroll region, inclusive
         int _bottom = 0;
-        bool _wrap_pending = false; // the last column was written: the next character goes to the next line
+        bool _wrapPending = false; // the last column was written: the next character goes to the next line
         std::string _sequence; // escape sequence being read
         std::string _partial; // UTF-8 character being read
         std::string _title;
@@ -89,7 +89,7 @@ class Vt {
         char32_t _last = 0; // last character printed, for its repetition
         bool _insert = false; // IRM: characters shift the rest of the row
         std::uint64_t _changes = 0;
-        std::vector<std::uint64_t> _row_changes; // value of _changes at the last change of each row
+        std::vector<std::uint64_t> _rowChanges; // value of _changes at the last change of each row
 
         // ---------- Pre-Function -------- //
         /* parsing */
@@ -121,7 +121,6 @@ class Vt {
         _hot void feed(std::string_view bytes); // what the application wrote, cut anywhere
         void resize(const x::term::Size size);
         void reset(void); // as new, history dropped
-        _nodiscard std::string text(void) const; // the screen as plain lines
         _nodiscard std::string replay(void) const; // bytes that draw this screen and its modes on an empty terminal
         _nodiscard std::string takeReplies(void); // answers to the reports asked, to write back to the application
 
@@ -135,7 +134,8 @@ class Vt {
         _nodiscard inline std::size_t history(void) const                                          {return this->_history.size();};
         _nodiscard inline std::span<const x::term::Cell> historyRow(const std::size_t index) const {return index < this->_history.size() ? std::span<const x::term::Cell>(this->_history[index]) : std::span<const x::term::Cell>{};}; // 0: oldest, as wide as the screen was then
         _nodiscard inline std::uint64_t changes(void) const                                        {return this->_changes;}; // grows at every change
-        _nodiscard inline std::uint64_t rowChanges(const int y) const                              {return y >= 0 && y < static_cast<int>(this->_row_changes.size()) ? this->_row_changes[static_cast<std::size_t>(y)] : 0;}; // changes() of the last change of a row
+        _nodiscard inline std::uint64_t rowChanges(const int y) const                              {return y >= 0 && y < static_cast<int>(this->_rowChanges.size()) ? this->_rowChanges[static_cast<std::size_t>(y)] : 0;}; // changes() of the last change of a row
+        _nodiscard std::string text(void) const                                                    {return this->_screen.plain();}; // the screen as plain lines
 
         // ---------- Constructor --------- //
         explicit Vt(const x::term::Size size, const std::size_t history = 0);

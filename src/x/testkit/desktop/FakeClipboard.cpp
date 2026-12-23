@@ -17,6 +17,7 @@ File Description:
 ##  Clipboard in memory
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/testkit/desktop/FakeClipboard.hpp"
 #include <utility>
@@ -62,9 +63,4 @@ bool x::testkit::FakeClipboard::write(std::string_view text)
     this->_data.clear();
     this->_data.emplace(X_CLIPBOARD_TEXT, text);
     return true;
-}
-
-void x::testkit::FakeClipboard::watch(std::function<void(const std::string&)> changed) // xstyle: ignore CPP-SINGLE-STATEMENT
-{
-    this->_changed = std::move(changed);
 }

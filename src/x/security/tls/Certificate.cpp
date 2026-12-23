@@ -30,6 +30,7 @@ File Description:
 #include <openssl/pem.h>
 #include <openssl/evp.h>
 #include <openssl/ec.h>
+#include <functional>
 #include <algorithm>
 #include <cstring>
 #include <cctype>
@@ -100,7 +101,7 @@ _nodiscard static bool safe_entry(std::string_view value)
 _nodiscard static std::string alternative_names(const x::security::CertificateOptions& options, const std::string& host)
 {
     std::vector<std::string> names = {"DNS:localhost", "IP:127.0.0.1", "IP:::1"};
-    const auto add = [&names](const std::string& type, const std::string& value) {
+    const std::function<void(const std::string&, const std::string&)> add = [&names](const std::string& type, const std::string& value) {
         const std::string entry = type + value;
 
         if (safe_entry(value) && std::find(names.begin(), names.end(), entry) == names.end()) names.push_back(entry);

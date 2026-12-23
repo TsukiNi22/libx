@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the status
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/suite/status/Status.hpp"
 #include "x/app/paths/files.hpp"

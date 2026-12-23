@@ -22,6 +22,7 @@ File Description:
 #include "x/testkit/security/checks.hpp"
 #include "x/security/tls/Session.hpp"
 #include <gtest/gtest.h>
+#include <functional>
 
 /* ------------------------------- Session ------------------------------- */
 
@@ -94,7 +95,7 @@ TEST_F(SessionTest, NamedIdentity)
     const x::security::Identity named = x::security::generate_identity(options);
     const std::string namedPrint = x::security::certificate_fingerprint(named.certificate);
     const std::string defaultPrint = x::security::certificate_fingerprint(x::testkit::test_identity().certificate);
-    const auto fingerprintFor = [this](const std::string& name) {
+    const std::function<std::string(const std::string&)> fingerprintFor = [this](const std::string& name) {
         x::security::Session client(this->_client, name);
         x::security::Session server(this->_server);
 

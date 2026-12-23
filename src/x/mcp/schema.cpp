@@ -55,27 +55,27 @@ _nodiscard static std::optional<std::string> check_value(const x::app::Value& de
     return std::nullopt;
 }
 
-_nodiscard x::app::Value x::mcp::string_property(std::string_view description)
+_nodiscard x::app::Value x::mcp::string_property(std::string_view description) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return typed("string", description);
 }
 
-_nodiscard x::app::Value x::mcp::integer_property(std::string_view description)
+_nodiscard x::app::Value x::mcp::integer_property(std::string_view description) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return typed("integer", description);
 }
 
-_nodiscard x::app::Value x::mcp::number_property(std::string_view description)
+_nodiscard x::app::Value x::mcp::number_property(std::string_view description) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return typed("number", description);
 }
 
-_nodiscard x::app::Value x::mcp::boolean_property(std::string_view description)
+_nodiscard x::app::Value x::mcp::boolean_property(std::string_view description) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return typed("boolean", description);
 }
 
-_nodiscard x::app::Value x::mcp::object_property(std::string_view description)
+_nodiscard x::app::Value x::mcp::object_property(std::string_view description) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return typed("object", description);
 }

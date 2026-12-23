@@ -17,6 +17,8 @@ File Description:
 ##  Unit tests of the TerminalWidget: output, keys, selection, session
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (terminal sequences are what is written here)
+
 #include "x/ui/terminal/TerminalWidget.hpp"
 #include "x/testkit/term/FakePty.hpp"
 #include "x/testkit/ui/UiDriver.hpp"

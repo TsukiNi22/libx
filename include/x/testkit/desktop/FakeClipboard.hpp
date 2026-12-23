@@ -45,11 +45,11 @@ class FakeClipboard final: public x::desktop::IClipboard {
         _nodiscard std::vector<std::string> types(void) override;
         _nodiscard x::desktop::Clip read(std::string_view type, const std::size_t limit) override;
         bool write(std::string_view text) override; // the watcher is not told
-        void watch(std::function<void(const std::string&)> changed) override;
 
         // ------------ Function ---------- //
         /* getter */
-        _nodiscard std::string name(void) const override {return "fake";};
+        _nodiscard std::string name(void) const override                     {return "fake";};
+        void watch(std::function<void(const std::string&)> changed) override {this->_changed = std::move(changed);};
 };
 
 } // namespace end

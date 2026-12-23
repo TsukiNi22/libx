@@ -21,6 +21,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/term/text/unicode.hpp"
 #include "x/term/text/layout.hpp"
+#include <functional>
 #include <algorithm>
 
 int x::term::text_width(std::string_view text)
@@ -71,12 +72,12 @@ std::vector<std::string> x::term::wrap_text(std::string_view text, const int max
     int line_width = 0;
     int word_width = 0;
 
-    const auto flush_line = [&](void) {
+    const std::function<void(void)> flush_line = [&](void) {
         lines.push_back(std::move(line));
         line.clear();
         line_width = 0;
     };
-    const auto flush_word = [&](void) {
+    const std::function<void(void)> flush_word = [&](void) {
         if (word.empty()) return;
         if (line_width > 0 && line_width + 1 + word_width > limit) flush_line();
         if (line_width > 0) {line += ' '; ++line_width;}

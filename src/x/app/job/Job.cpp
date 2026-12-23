@@ -43,21 +43,6 @@ void x::app::JobControl::save(x::app::Value checkpoint)
         x::app::write_file(this->_job._file, this->_job._checkpoint.dump());
 }
 
-std::stop_token x::app::JobControl::token(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
-{
-    return this->_job._stop.get_token();
-}
-
-bool x::app::JobControl::cancelled(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
-{
-    return this->_job._stop.stop_requested();
-}
-
-const x::app::Value& x::app::JobControl::checkpoint(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
-{
-    return this->_job._checkpoint;
-}
-
 x::app::Job::Job(std::string name, x::app::JobWork work, std::filesystem::path checkpoint, x::app::JobListener listener)
 : _name{std::move(name)}, _work{std::move(work)}, _file{std::move(checkpoint)}, _listener{std::move(listener)}
 {
@@ -92,11 +77,6 @@ void x::app::Job::start(void)
     this->_thread = std::jthread([this](void) {this->execute_();});
 }
 
-void x::app::Job::cancel(void)
-{
-    (void)this->_stop.request_stop();
-}
-
 x::app::JobState x::app::Job::wait(void)
 {
     if (this->_thread.joinable()) this->_thread.join();
@@ -108,12 +88,6 @@ x::app::JobStatus x::app::Job::status(void) const
     const std::lock_guard<std::mutex> guard(this->_lock);
 
     return this->_status;
-}
-
-// The listener is outside of the lock: it may cancel the job or read its status
-void x::app::Job::tell_(void) const
-{
-    if (this->_listener) this->_listener(this->status());
 }
 
 void x::app::Job::finish_(const x::app::JobState state, const std::string& error)

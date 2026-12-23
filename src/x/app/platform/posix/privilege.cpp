@@ -25,7 +25,7 @@ File Description:
 #include "x/app/doctor/Doctor.hpp"
 #include <unistd.h>
 
-bool x::app::platform::elevated(void)
+bool x::app::platform::elevated(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return ::geteuid() == 0;
 }
@@ -44,7 +44,7 @@ std::optional<x::app::Elevation> x::app::platform::elevation(void)
     return std::nullopt;
 }
 
-x::app::PrivilegedResult x::app::platform::run_uac(const std::vector<std::string>& command)
+x::app::PrivilegedResult x::app::platform::run_uac(const std::vector<std::string>& command) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction, "no UAC here: " + x::app::shown_command(command));
 }

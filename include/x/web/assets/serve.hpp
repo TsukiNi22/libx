@@ -31,7 +31,7 @@ namespace x::web { // namespace start
 //----------------------------------------------------------------//
 /* PROTOTYPE */
 // The answer to a request. The headers of `assets` replace the ones of the server
-_nodiscard x::net::Response respond(const x::web::Assets& assets, const x::net::Request& request);
+_nodiscard inline x::net::Response respond(const x::web::Assets& assets, const x::net::Request& request) {return assets.answer(request.method, request.path, request.header("if-none-match"));};
 // Every request no route matched is a file of `assets`, which outlive the server
 void serve(x::net::Server& server, const x::web::Assets& assets);
 

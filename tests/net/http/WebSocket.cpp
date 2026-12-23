@@ -23,6 +23,7 @@ File Description:
 #include "x/testkit/net/fake.hpp"
 #include "x/net/http/Server.hpp"
 #include <gtest/gtest.h>
+#include <functional>
 #include <atomic>
 #include <mutex>
 
@@ -79,7 +80,7 @@ class WebSocketTest: public ::testing::Test {
         void connect(void)
         {
             x::net::connect_websocket(this->_loop, this->options(), this->_context, [this](std::shared_ptr<x::net::WebSocket> socket) {
-                const auto receive = [this](std::string_view data) {
+                const std::function<void(std::string_view)> receive = [this](std::string_view data) {
                     const std::lock_guard lock(this->_lock);
 
                     this->_received += data;

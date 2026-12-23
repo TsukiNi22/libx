@@ -58,12 +58,12 @@ void x::net::platform::dual_stack(const int fd)
     (void)::setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY, &no, sizeof(no));
 }
 
-_nodiscard bool x::net::platform::would_block(void)
+_nodiscard bool x::net::platform::would_block(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR;
 }
 
-_nodiscard bool x::net::platform::connect_pending(void)
+_nodiscard bool x::net::platform::connect_pending(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return errno == EINPROGRESS || errno == EINTR;
 }
@@ -77,12 +77,12 @@ _nodiscard int x::net::platform::socket_error(const int fd)
     return error;
 }
 
-_nodiscard int x::net::platform::send_flags(void)
+_nodiscard int x::net::platform::send_flags(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return MSG_NOSIGNAL;
 }
 
-void x::net::platform::shutdown_write(const int fd)
+void x::net::platform::shutdown_write(const int fd) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     (void)::shutdown(fd, SHUT_WR);
 }
@@ -99,7 +99,7 @@ _nodiscard std::vector<x::net::Interface> x::net::platform::interfaces(void)
     for (const ifaddrs* it = list; it; it = it->ifa_next) {
         if (!it->ifa_addr || !(it->ifa_flags & IFF_UP) || !(it->ifa_flags & IFF_RUNNING)) continue;
         if (it->ifa_addr->sa_family == AF_INET) {
-            const sockaddr_in* address = reinterpret_cast<const sockaddr_in*>(it->ifa_addr);
+            const sockaddr_in* address = reinterpret_cast<const sockaddr_in*>(it->ifa_addr); // xstyle: ignore LU-SOCKET
 
             found.push_back({it->ifa_name, x::net::IpAddress::fromBytes(reinterpret_cast<const std::uint8_t*>(&address->sin_addr), true)});
         } else if (it->ifa_addr->sa_family == AF_INET6) {

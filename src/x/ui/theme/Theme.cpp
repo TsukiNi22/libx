@@ -1,4 +1,21 @@
-//@desc: The theme of the application: Fusion style, palette, style sheet and the scheme of the desktop
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file Theme.cpp
+
+File Description:
+##  The theme of the application: Fusion style, palette, style sheet and the scheme of the desktop
+\**************************************************************/
 
 #define _Attribute
 #include <utils/utils.hpp>
@@ -7,6 +24,7 @@
 #include <QFontDatabase>
 #include <QStyleFactory>
 #include <QStyleHints>
+#include <functional>
 #include <QPointer>
 #include <QPalette>
 #include <vector>
@@ -35,7 +53,7 @@ State& state(void)
 
 QPalette palette_of(const x::design::Scheme scheme)
 {
-    const auto of = [scheme](const x::design::Color name) {return x::ui::color(scheme, name);};
+    const std::function<QColor(const x::design::Color)> of = [scheme](const x::design::Color name) {return x::ui::color(scheme, name);};
     QPalette palette;
 
     palette.setColor(QPalette::Window, of(x::design::Color::Bg));
@@ -90,10 +108,10 @@ void x::ui::Theme::apply(QApplication& app, const x::design::Mode mode, const QS
         QFont font = app.font();
         if (font.pointSizeF() < 10.0) font.setPointSizeF(10.0);
         app.setFont(font);
-        QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, &app, [](Qt::ColorScheme) {
+        (void)QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, &app, [](Qt::ColorScheme) {
             if (state().mode == x::design::Mode::Auto) refresh();
         });
-        QObject::connect(&app, &QObject::destroyed, [](QObject*) {state().app = nullptr;});
+        (void)QObject::connect(&app, &QObject::destroyed, [](QObject*) {state().app = nullptr;});
     }
     refresh();
 }
@@ -109,17 +127,17 @@ void x::ui::Theme::onChange(QObject* context, std::function<void(void)> changed)
     state().listeners.push_back({context, std::move(changed)});
 }
 
-x::design::Mode x::ui::Theme::mode(void)
+x::design::Mode x::ui::Theme::mode(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return state().mode;
 }
 
-x::design::Scheme x::ui::Theme::scheme(void)
+x::design::Scheme x::ui::Theme::scheme(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return state().scheme;
 }
 
-QColor x::ui::Theme::color(const x::design::Color name)
+QColor x::ui::Theme::color(const x::design::Color name) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return x::ui::color(state().scheme, name);
 }

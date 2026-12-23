@@ -78,11 +78,6 @@ x::term::SessionOutput x::term::Session::attach(void) const
     return {end, end, this->_screen.replay(), this->_closed};
 }
 
-void x::term::Session::write(std::string_view bytes)
-{
-    this->_pty->write(bytes);
-}
-
 void x::term::Session::resize(const x::term::Size size)
 {
     this->_pty->resize(size);
@@ -102,16 +97,6 @@ void x::term::Session::listen(std::function<void(void)> listener)
     const std::lock_guard lock(this->_mutex);
 
     this->_listener = std::move(listener);
-}
-
-void x::term::Session::terminate(void)
-{
-    this->_pty->terminate();
-}
-
-std::optional<int> x::term::Session::exitCode(void)
-{
-    return this->_pty->exitCode();
 }
 
 void x::term::Session::read_(std::stop_token stop)

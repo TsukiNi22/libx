@@ -49,7 +49,6 @@ class JobProbe {
         // ---------- Pre-Function -------- //
         void cancelAt(x::app::Job& job, const std::uint64_t done); // once its progress reaches `done`
 
-        // ------------ Function ---------- //
         /* getter */
         _nodiscard x::app::JobListener listener(void); // the probe outlives the job
         _nodiscard std::vector<x::app::JobStatus> seen(void) const;

@@ -43,6 +43,7 @@ struct Response {
     std::string body;
     std::vector<std::pair<std::string, std::string>> headers; // added ones, a line break in one drops it
 
+    // ---------- Pre-Function -------- //
     _nodiscard static x::net::Response text(const int status, std::string body);
     _nodiscard static x::net::Response json(const x::app::Value& value, const int status = 200);
     _nodiscard static x::net::Response error(const int status); // text of the status
@@ -58,6 +59,9 @@ struct SecurityHeaders {
 _nodiscard std::string serialize(const x::net::Response& response, const x::net::SecurityHeaders& security, const bool head, const bool close);
 _nodiscard std::string_view status_text(const int status);
 _nodiscard std::string_view content_type(std::string_view path); // by the extension, any case
+
+/* FUNCTION */
+inline x::net::Response x::net::Response::error(const int status) {return x::net::Response::text(status, std::string(x::net::status_text(status)) + "\n");};
 
 } // namespace end
 

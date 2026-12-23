@@ -23,6 +23,7 @@ File Description:
 #include "x/testkit/net/fake.hpp"
 #include "x/net/loop/Loop.hpp"
 #include <gtest/gtest.h>
+#include <functional>
 #include <atomic>
 
 /* ------------------------------- Loop ------------------------------- */
@@ -98,7 +99,7 @@ TEST(Loop, ThrowingCallbacks)
 {
     x::net::Loop loop;
     std::atomic<bool> after = false;
-    const auto thrower = [] {throw utils::exception::ErrorException(utils::exception::InternalCode::Undefined, "boom");};
+    const std::function<void(void)> thrower = [] {throw utils::exception::ErrorException(utils::exception::InternalCode::Undefined, "boom");};
 
     EXPECT_THROW(loop.invoke(thrower), utils::exception::IException);
     loop.start();

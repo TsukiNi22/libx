@@ -87,12 +87,12 @@ class KWinWindows final: public x::desktop::IWindows {
     public:
         // ---------- Pre-Function -------- //
         _nodiscard std::vector<x::desktop::WindowInfo> list(void) override;
-        bool activate(const std::uint64_t id) override;
-        bool place(const std::uint64_t id, const x::desktop::Rect& frame) override;
-        bool close(const std::uint64_t id) override;
 
         // ------------ Function ---------- //
-        _nodiscard std::string name(void) const override {return "kwin";};
+        _nodiscard std::string name(void) const override                           {return "kwin";};
+        bool activate(const std::uint64_t id) override                             {return this->act_(id, ACTIVATE);};
+        bool place(const std::uint64_t id, const x::desktop::Rect& frame) override {return this->act_(id, std::format(PLACE, frame.x, frame.y, frame.width, frame.height));};
+        bool close(const std::uint64_t id) override                                {return this->act_(id, CLOSE);};
 
         // ---------- Constructor --------- //
         explicit KWinWindows(std::unique_ptr<x::desktop::SessionBus> bus): _bus{std::move(bus)} { /* Nothing */ };
@@ -197,21 +197,6 @@ std::vector<x::desktop::WindowInfo> KWinWindows::list(void)
     std::lock_guard<std::mutex> lock(this->_lock);
 
     return this->list_();
-}
-
-bool KWinWindows::activate(const std::uint64_t id)
-{
-    return this->act_(id, ACTIVATE);
-}
-
-bool KWinWindows::place(const std::uint64_t id, const x::desktop::Rect& frame)
-{
-    return this->act_(id, std::format(PLACE, frame.x, frame.y, frame.width, frame.height));
-}
-
-bool KWinWindows::close(const std::uint64_t id)
-{
-    return this->act_(id, CLOSE);
 }
 
 std::unique_ptr<x::desktop::IWindows> x::desktop::create_kwin_windows(std::string& error)

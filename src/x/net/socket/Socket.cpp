@@ -46,7 +46,7 @@ _nodiscard static socklen_t to_native(const x::net::IpAddress& address, const st
 {
     std::memset(&storage, 0, sizeof(storage));
     if (address.isV4()) {
-        sockaddr_in* native = reinterpret_cast<sockaddr_in*>(&storage);
+        sockaddr_in* native = reinterpret_cast<sockaddr_in*>(&storage); // xstyle: ignore LU-SOCKET
 
         native->sin_family = AF_INET;
         native->sin_port = htons(port);
@@ -163,7 +163,7 @@ _hot x::net::Io x::net::Socket::read(std::string& into, const std::size_t limit)
 
     into.resize(before + limit);
 
-    const auto size = utils::platform::recv(this->_fd, into.data() + before, limit, 0);
+    const ssize_t size = utils::platform::recv(this->_fd, into.data() + before, limit, 0);
 
     into.resize(before + (size > 0 ? static_cast<std::size_t>(size) : 0));
     if (size > 0) return x::net::Io::Done;
@@ -175,7 +175,7 @@ _hot x::net::Io x::net::Socket::write(std::string_view data, std::size_t& writte
 {
     written = 0;
     while (written < data.size()) {
-        const auto size = utils::platform::send(this->_fd, data.data() + written, data.size() - written, x::net::platform::send_flags());
+        const ssize_t size = utils::platform::send(this->_fd, data.data() + written, data.size() - written, x::net::platform::send_flags());
 
         if (size < 0) return x::net::platform::would_block() ? x::net::Io::Later : x::net::Io::Gone;
         written += static_cast<std::size_t>(size);
@@ -198,7 +198,7 @@ x::net::Io x::net::Socket::receiveFrom(std::string& data, x::net::Peer& from, co
 
     data.resize(limit);
 
-    const auto size = ::recvfrom(this->_fd, data.data(), static_cast<int>(data.size()), 0, reinterpret_cast<sockaddr*>(&storage), &length);
+    const ssize_t size = ::recvfrom(this->_fd, data.data(), static_cast<int>(data.size()), 0, reinterpret_cast<sockaddr*>(&storage), &length);
 
     data.resize(size > 0 ? static_cast<std::size_t>(size) : 0);
     if (size < 0) return x::net::platform::would_block() ? x::net::Io::Later : x::net::Io::Gone;
@@ -206,7 +206,7 @@ x::net::Io x::net::Socket::receiveFrom(std::string& data, x::net::Peer& from, co
     return x::net::Io::Done;
 }
 
-void x::net::Socket::shutdown(void)
+void x::net::Socket::shutdown(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     if (this->valid()) x::net::platform::shutdown_write(this->_fd);
 }

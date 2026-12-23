@@ -20,6 +20,8 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/net/http/Response.hpp"
+#define _Attribute
+#include <functional>
 #include <algorithm>
 #include <cctype>
 #include <array>
@@ -37,11 +39,6 @@ _nodiscard x::net::Response x::net::Response::text(const int status, std::string
 _nodiscard x::net::Response x::net::Response::json(const x::app::Value& value, const int status)
 {
     return {status, "application/json; charset=utf-8", value.dump(-1, ' ', false, x::app::Value::error_handler_t::replace), {}};
-}
-
-_nodiscard x::net::Response x::net::Response::error(const int status)
-{
-    return x::net::Response::text(status, std::string(x::net::status_text(status)) + "\n");
 }
 
 _nodiscard std::string_view x::net::status_text(const int status)
@@ -122,7 +119,7 @@ _nodiscard std::string x::net::serialize(const x::net::Response& response, const
         {"Cross-Origin-Resource-Policy", "same-origin"},
         {"Permissions-Policy", security.permissions},
     }};
-    const auto unsafe = [](std::string_view text) {return text.find_first_of("\r\n") != std::string_view::npos;};
+    const std::function<bool(std::string_view)> unsafe = [](std::string_view text) {return text.find_first_of("\r\n") != std::string_view::npos;};
     std::string result = "HTTP/1.1 " + std::to_string(response.status) + " " + std::string(x::net::status_text(response.status)) + "\r\n";
 
     if (!unsafe(response.type) && !response.type.empty()) result += "Content-Type: " + response.type + "\r\n";

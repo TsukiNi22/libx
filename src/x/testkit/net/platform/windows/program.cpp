@@ -22,7 +22,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/testkit/net/fake.hpp"
 
-void x::testkit::fake_program(x::testkit::Sandbox&, const std::string& name, const std::string&)
+void x::testkit::fake_program(x::testkit::Sandbox&, const std::string& name, const std::string&) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     throw utils::exception::ErrorException(utils::exception::InternalCode::UndefinedCall, "No fake program on Windows: " + name);
 }

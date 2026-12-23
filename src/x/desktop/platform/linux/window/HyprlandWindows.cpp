@@ -36,17 +36,19 @@ class HyprlandWindows final: public x::desktop::IWindows {
 
         // ---------- Pre-Function -------- //
         _nodiscard std::optional<std::string> send_(const std::string& request) const;
-        _nodiscard bool dispatch_(const std::string& arguments) const;
+
+        // ------------ Function ---------- //
+        _nodiscard bool dispatch_(const std::string& arguments) const {return this->send_("dispatch " + arguments) == std::optional<std::string>("ok");};
 
     public:
         // ---------- Pre-Function -------- //
         _nodiscard std::vector<x::desktop::WindowInfo> list(void) override;
-        bool activate(const std::uint64_t id) override;
         bool place(const std::uint64_t id, const x::desktop::Rect& frame) override;
-        bool close(const std::uint64_t id) override;
 
         // ------------ Function ---------- //
         _nodiscard std::string name(void) const override {return "hyprland";};
+        bool activate(const std::uint64_t id) override   {return this->dispatch_(std::format("focuswindow address:0x{:x}", id));};
+        bool close(const std::uint64_t id) override      {return this->dispatch_(std::format("closewindow address:0x{:x}", id));};
 
         // ---------- Constructor --------- //
         explicit HyprlandWindows(const std::string& socket): _socket{socket} { /* Nothing */ };
@@ -75,11 +77,6 @@ std::optional<std::string> HyprlandWindows::send_(const std::string& request) co
     return stream.readAll();
 }
 
-bool HyprlandWindows::dispatch_(const std::string& arguments) const
-{
-    return this->send_("dispatch " + arguments) == std::optional<std::string>("ok");
-}
-
 std::vector<x::desktop::WindowInfo> HyprlandWindows::list(void)
 {
     const std::optional<std::string> answer = this->send_("j/clients");
@@ -102,22 +99,12 @@ std::vector<x::desktop::WindowInfo> HyprlandWindows::list(void)
     return windows;
 }
 
-bool HyprlandWindows::activate(const std::uint64_t id)
-{
-    return this->dispatch_(std::format("focuswindow address:0x{:x}", id));
-}
-
 bool HyprlandWindows::place(const std::uint64_t id, const x::desktop::Rect& frame)
 {
     // A tiled window cannot be given a place: it floats first (no effect when it already does)
     if (!this->dispatch_(std::format("setfloating address:0x{:x}", id))) return false;
     if (!this->dispatch_(std::format("resizewindowpixel exact {} {},address:0x{:x}", frame.width, frame.height, id))) return false;
     return this->dispatch_(std::format("movewindowpixel exact {} {},address:0x{:x}", frame.x, frame.y, id));
-}
-
-bool HyprlandWindows::close(const std::uint64_t id)
-{
-    return this->dispatch_(std::format("closewindow address:0x{:x}", id));
 }
 
 std::unique_ptr<x::desktop::IWindows> x::desktop::create_hyprland_windows(const std::string& socket, std::string& error)

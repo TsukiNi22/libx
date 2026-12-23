@@ -25,6 +25,7 @@ File Description:
 #include "x/app/process/Command.hpp"
 #include "x/app/doctor/Doctor.hpp"
 #include <filesystem>
+#include <functional>
 #include <algorithm>
 #include <cstdio>
 
@@ -43,7 +44,7 @@ static std::string absolute_program(const std::string& program)
 // A hidden line break or escape sequence would show another command than the one run
 static void check_words(const std::vector<std::string>& words)
 {
-    const auto control = [](const char c) {return (c >= 0 && c < ' ') || c == 127;};
+    const std::function<bool(const char)> control = [](const char c) {return (c >= 0 && c < ' ') || c == 127;};
 
     if (words.empty() || words.front().empty())
         throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "no command to run as root");
@@ -87,12 +88,12 @@ static x::app::PrivilegedResult capture(const std::vector<std::string>& command,
     return result;
 }
 
-bool x::app::is_elevated(void)
+bool x::app::is_elevated(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return x::app::platform::elevated();
 }
 
-std::optional<x::app::Elevation> x::app::find_elevation(void)
+std::optional<x::app::Elevation> x::app::find_elevation(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return x::app::platform::elevation();
 }

@@ -58,7 +58,6 @@ class Layout {
     public:
         // ---------- Pre-Function -------- //
         void add(const char32_t character, const x::desktop::LayoutKey& key);
-        void addDead(const std::uint32_t keysym, const x::desktop::LayoutKey& key); // the first one is kept
         _hot _nodiscard std::optional<x::desktop::LayoutKey> find(const char32_t character) const;
         _hot _nodiscard std::optional<x::desktop::LayoutKey> dead(const std::uint32_t keysym) const;
         _hot _nodiscard std::optional<char32_t> character(const int evdev, const bool shift, const bool altgr) const;
@@ -71,8 +70,9 @@ class Layout {
         _cold inline void setName(std::string name) {this->_name = std::move(name);};
 
         /* getter */
-        _cold _nodiscard inline const std::string& name(void) const {return this->_name;};
-        _hot _nodiscard inline bool isLoaded(void) const            {return !this->_keys.empty();};
+        _cold _nodiscard inline const std::string& name(void) const                {return this->_name;};
+        _hot _nodiscard inline bool isLoaded(void) const                           {return !this->_keys.empty();};
+        void addDead(const std::uint32_t keysym, const x::desktop::LayoutKey& key) {this->_dead.try_emplace(keysym, key);}; // the first one is kept
 };
 
 } // namespace end

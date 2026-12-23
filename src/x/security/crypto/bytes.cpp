@@ -69,7 +69,7 @@ _nodiscard std::string x::security::to_base64(std::string_view data)
 
 _nodiscard std::optional<x::security::Bytes> x::security::from_base64(std::string_view text)
 {
-    constexpr std::string_view alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    constexpr std::string_view alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"; // xstyle: ignore LU-BASE64
 
     if (text.empty()) return x::security::Bytes{};
     if (text.size() % 4 != 0) return std::nullopt;

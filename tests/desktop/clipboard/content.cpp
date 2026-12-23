@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the clipboard content
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/testkit/desktop/FakeClipboard.hpp"
 #include "x/desktop/clipboard/content.hpp"

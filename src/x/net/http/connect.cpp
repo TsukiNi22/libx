@@ -25,6 +25,7 @@ File Description:
 #include "x/security/crypto/hash.hpp"
 #include "x/net/socket/IpAddress.hpp"
 #include "x/net/http/WebSocket.hpp"
+#include <functional>
 #include <algorithm>
 #include <cctype>
 
@@ -123,7 +124,7 @@ void x::net::connect_websocket(x::net::Loop& loop, const x::net::ConnectOptions&
     std::function<void(std::shared_ptr<x::net::WebSocket>)> onOpen, std::function<void(const std::string&)> onError)
 {
     const std::shared_ptr<Attempt> attempt = std::make_shared<Attempt>(Attempt{options, std::move(onOpen), std::move(onError), "", "", 0, false});
-    const auto refuse = [&loop, attempt](std::string reason) {
+    const std::function<void(std::string)> refuse = [&loop, attempt](std::string reason) {
         loop.post([&loop, attempt, reason = std::move(reason)] {fail(loop, attempt, reason);});
     };
 

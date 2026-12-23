@@ -17,6 +17,8 @@ File Description:
 ##  Keys and mouse sent back to the program of a terminal
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (terminal sequences are what is written here)
+
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/term/text/unicode.hpp"

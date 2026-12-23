@@ -23,6 +23,7 @@ File Description:
     /* INCLUDE */
     #define _Attribute
     #include <utils/utils.hpp>          // _nodiscard
+    #include "../../text/unicode.hpp"   // x::term::from_utf32
     #include "../../grid/Grid.hpp"      // x::term::Grid, Rect, Point
     #include "../theme/Theme.hpp"       // x::term::Theme
     #include "../input/Key.hpp"         // x::term::Event
@@ -55,9 +56,11 @@ class TextField {
     public:
         // ---------- Pre-Function -------- //
         void set(std::string_view text); // cursor at the end
-        _nodiscard std::string text(void) const;
         bool handle(const x::term::Event& event); // false: not for the field (enter, escape, tab...)
         x::term::Point draw(x::term::Grid& grid, const x::term::Rect& area, const x::term::Theme& theme); // returns the cursor
+
+        // ------------ Function ---------- //
+        _nodiscard std::string text(void) const {return x::term::to_utf8(this->_text);};
 
         // ------------ Operator ---------- //
         TextField& operator=(const TextField& other) = default;

@@ -74,9 +74,9 @@ class PairingView: public QWidget {
         void setCode(const QString& code, const QImage& qr, const std::chrono::seconds left); // empty code: none shown
         void setDevices(const std::vector<x::ui::PairedDevice>& devices);
 
-        /* hook */
-        void onRenew(std::function<void(void)> renew);
-        void onRevoke(std::function<void(const QString& id)> revoke);
+        // ------------ Function ---------- //
+        void onRenew(std::function<void(void)> renew)                {this->_renew = std::move(renew);};
+        void onRevoke(std::function<void(const QString& id)> revoke) {this->_revoke = std::move(revoke);};
 
         // ---------- Constructor --------- //
         explicit PairingView(const x::design::Texts& texts, QWidget* parent = nullptr); // `texts` must outlive the view

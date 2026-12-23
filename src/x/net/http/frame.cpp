@@ -22,6 +22,7 @@ File Description:
 #include "x/security/crypto/bytes.hpp"
 #include "x/security/crypto/hash.hpp"
 #include "x/net/http/frame.hpp"
+#include <functional>
 #include <algorithm>
 
 //----------------------------------------------------------------//
@@ -36,7 +37,7 @@ _nodiscard static bool is_control(const std::uint8_t opcode)
 
 _hot _nodiscard std::optional<x::net::Message> x::net::FrameReader::next(void)
 {
-    const auto fail = [this](const int code, std::string reason) {
+    const std::function<std::nullopt_t(const int, std::string)> fail = [this](const int code, std::string reason) {
         this->_violation = x::net::Violation{code, std::move(reason)};
         this->_buffer.clear();
         this->_fragments.clear();
@@ -135,7 +136,7 @@ _nodiscard std::string x::net::close_payload(const int code, std::string_view re
     return payload;
 }
 
-_nodiscard std::string x::net::websocket_accept(std::string_view key)
+_nodiscard std::string x::net::websocket_accept(std::string_view key) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return x::security::to_base64(x::security::sha1(std::string(key) + X_WEBSOCKET_GUID));
 }

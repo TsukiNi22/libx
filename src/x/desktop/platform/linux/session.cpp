@@ -24,7 +24,7 @@ File Description:
 //----------------------------------------------------------------//
 /* FUNCTION */
 
-x::desktop::Session x::desktop::current_session(void)
+x::desktop::Session x::desktop::current_session(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return x::desktop::detect_session(x::app::process_environment());
 }

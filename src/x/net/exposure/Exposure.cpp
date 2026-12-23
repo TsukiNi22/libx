@@ -423,7 +423,7 @@ _nodiscard std::vector<x::net::Endpoint> x::net::Exposure::endpoints(void) const
     return this->_impl->list;
 }
 
-_nodiscard std::string x::net::Exposure::status(void) const
+_nodiscard std::string x::net::Exposure::status(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return this->_impl->current();
 }

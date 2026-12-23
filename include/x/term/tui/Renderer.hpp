@@ -47,11 +47,11 @@ class Renderer {
     public:
         // ---------- Pre-Function -------- //
         _hot void present(const x::term::Grid& frame, const std::optional<x::term::Point> cursor = std::nullopt); // nullopt: cursor hidden
-        void invalidate(void); // the next frame is written whole
 
         // ------------ Function ---------- //
         /* getter */
         _nodiscard inline const x::term::Capabilities& capabilities(void) const {return this->_capabilities;};
+        void invalidate(void)                                                   {this->_shown.clear();}; // the next frame is written whole
 
         // ---------- Constructor --------- //
         Renderer(x::term::ITerminal& terminal, const x::term::Capabilities& capabilities): _terminal{terminal}, _capabilities{capabilities} { /* Nothing */ };

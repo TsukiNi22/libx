@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the key table
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/desktop/input/keymap.hpp"
 #include <gtest/gtest.h>

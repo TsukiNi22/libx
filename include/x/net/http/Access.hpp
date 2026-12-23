@@ -62,13 +62,15 @@ class Access {
         _cold _nodiscard std::string issueTicket(void); // a new ticket replaces the previous one
         _cold _nodiscard std::optional<std::string> redeem(std::string_view ticket); // cookie value: the ticket dies on the first try, right or wrong
         _hot _nodiscard bool hasSession(std::string_view cookieHeader) const;
-        _nodiscard std::string setCookie(std::string_view session, const bool secure = false) const; // Set-Cookie value: HttpOnly, SameSite=Strict
         _cold void revoke(void) noexcept; // every session and the ticket, for good
 
         /* checks */
         _hot _nodiscard bool hostAllowed(std::string_view host) const;
         _hot _nodiscard bool originAllowed(std::string_view origin) const;
         _hot _nodiscard bool allows(const x::net::Request& request) const; // host, origin when sent (required to change anything), session
+
+        // ------------ Function ---------- //
+        _nodiscard std::string setCookie(std::string_view session, const bool secure = false) const {return this->_cookie + "=" + std::string(session) + "; HttpOnly; SameSite=Strict; Path=/" + (secure ? "; Secure" : "");}; // Set-Cookie value: HttpOnly, SameSite=Strict
 
         // ---------- Constructor --------- //
         explicit Access(std::string cookie, const std::chrono::seconds ticketTtl = std::chrono::seconds(30), std::function<std::chrono::steady_clock::time_point(void)> now = std::chrono::steady_clock::now);

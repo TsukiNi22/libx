@@ -1,4 +1,21 @@
-//@desc: The page: scripts run in it, what it shows and what its accessibility lacks
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file page.cpp
+
+File Description:
+##  The page: scripts run in it, what it shows and what its accessibility lacks
+\**************************************************************/
 
 #define _Attribute
 #define _Exception
@@ -122,12 +139,12 @@ static std::vector<std::string> strings_of(const x::app::Value& list)
     return strings;
 }
 
-std::vector<std::string> x::testkit::Browser::errors(void)
+std::vector<std::string> x::testkit::Browser::errors(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return strings_of(this->execute(ERRORS));
 }
 
-std::vector<std::string> x::testkit::Browser::unnamed(void)
+std::vector<std::string> x::testkit::Browser::unnamed(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return strings_of(this->execute(UNNAMED));
 }

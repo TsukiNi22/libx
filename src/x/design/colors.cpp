@@ -1,8 +1,26 @@
-//@desc: Colors of the design: lookup, terminal palette and contrast
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file colors.cpp
+
+File Description:
+##  Colors of the design: lookup, terminal palette and contrast
+\**************************************************************/
 
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/design/colors.hpp"
+#include <functional>
 #include <algorithm>
 #include <format>
 #include <array>
@@ -11,7 +29,7 @@
 // Relative luminance of WCAG 2
 static double luminance(const x::design::Rgb value)
 {
-    const auto linear = [](const std::uint8_t channel) {
+    const std::function<double(const std::uint8_t)> linear = [](const std::uint8_t channel) {
         const double c = channel / 255.0;
         return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
     };
@@ -63,11 +81,6 @@ x::design::Rgb x::design::terminal_color(const x::design::Scheme scheme, const i
 
     const std::uint8_t gray = static_cast<std::uint8_t>(8 + (index - 232) * 10);
     return {gray, gray, gray};
-}
-
-std::string x::design::hex(const x::design::Rgb value)
-{
-    return std::format("#{:02x}{:02x}{:02x}", value.r, value.g, value.b);
 }
 
 double x::design::contrast(const x::design::Rgb a, const x::design::Rgb b)

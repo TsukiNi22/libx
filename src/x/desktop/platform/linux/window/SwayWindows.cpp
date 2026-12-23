@@ -50,12 +50,12 @@ class SwayWindows final: public x::desktop::IWindows {
     public:
         // ---------- Pre-Function -------- //
         _nodiscard std::vector<x::desktop::WindowInfo> list(void) override;
-        bool activate(const std::uint64_t id) override;
         bool place(const std::uint64_t id, const x::desktop::Rect& frame) override;
-        bool close(const std::uint64_t id) override;
 
         // ------------ Function ---------- //
         _nodiscard std::string name(void) const override {return "sway";};
+        bool activate(const std::uint64_t id) override   {return this->run_(std::format("[con_id={}] focus", id));};
+        bool close(const std::uint64_t id) override      {return this->run_(std::format("[con_id={}] kill", id));};
 
         // ---------- Constructor --------- //
         explicit SwayWindows(const std::string& socket): _socket{socket} { /* Nothing */ };
@@ -137,20 +137,10 @@ std::vector<x::desktop::WindowInfo> SwayWindows::list(void)
     return windows;
 }
 
-bool SwayWindows::activate(const std::uint64_t id)
-{
-    return this->run_(std::format("[con_id={}] focus", id));
-}
-
 bool SwayWindows::place(const std::uint64_t id, const x::desktop::Rect& frame)
 {
     return this->run_(std::format("[con_id={}] floating enable, resize set {} px {} px, move absolute position {} px {} px",
         id, frame.width, frame.height, frame.x, frame.y));
-}
-
-bool SwayWindows::close(const std::uint64_t id)
-{
-    return this->run_(std::format("[con_id={}] kill", id));
 }
 
 std::unique_ptr<x::desktop::IWindows> x::desktop::create_sway_windows(const std::string& socket, std::string& error)

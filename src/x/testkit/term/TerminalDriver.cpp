@@ -49,11 +49,6 @@ void x::testkit::TerminalDriver::start(const x::term::PtyOptions& options)
     this->_pty->start(options);
 }
 
-void x::testkit::TerminalDriver::type(std::string_view text)
-{
-    this->_pty->write(text);
-}
-
 void x::testkit::TerminalDriver::press(std::string_view key)
 {
     const std::optional<x::term::Key> parsed = x::term::parse_key(key);

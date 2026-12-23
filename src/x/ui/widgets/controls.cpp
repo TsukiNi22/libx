@@ -1,4 +1,21 @@
-//@desc: Segmented choice and the switches of the theme and of the language
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file controls.cpp
+
+File Description:
+##  Segmented choice and the switches of the theme and of the language
+\**************************************************************/
 
 #define _Attribute
 #include <utils/utils.hpp>
@@ -26,7 +43,7 @@ QWidget* x::ui::make_segmented(const x::ui::Choices& choices, const QString& cur
         button->setFocusPolicy(Qt::TabFocus);
         button->setCursor(Qt::PointingHandCursor);
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        QObject::connect(button, &QToolButton::clicked, row, [chosen, id](void) {if (chosen) chosen(id);});
+        (void)QObject::connect(button, &QToolButton::clicked, row, [chosen, id](void) {if (chosen) chosen(id);});
         layout->addWidget(button);
     }
     return row;

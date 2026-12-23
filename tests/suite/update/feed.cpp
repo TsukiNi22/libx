@@ -69,7 +69,7 @@ TEST(Feed, RefusesInvalidContent)
 
     const std::vector<std::pair<std::string, x::app::Value>> changes = {
         {"/format", 2}, {"/generated", "now"}, {"/apps", 3}, {"/apps/0", "xmouse"}, {"/apps/0/name", "../xmouse"},
-        {"/apps/0/version", "latest"}, {"/apps/0/version", "1.0 ; reboot"}, {"/apps/0/notes", "\x1b[2J"},
+        {"/apps/0/version", "latest"}, {"/apps/0/version", "1.0 ; reboot"}, {"/apps/0/notes", "\x1b[2J"}, // xstyle: ignore LU-ANSI (hostile input of the test)
         {"/apps/0/assets/0/name", "a/b"}, {"/apps/0/assets/0/url", "http://example.org/a"},
         {"/apps/0/assets/0/url", "https://example.org/a b"}, {"/apps/0/assets/0/sha256", "abcd"},
         {"/expires", "never"}, {"/expires", 1U}, {"/sequence", -1},

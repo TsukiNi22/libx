@@ -17,6 +17,8 @@ File Description:
 ##  Unit tests of render
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (terminal sequences are what is written here)
+
 #define _Attribute
 #include <utils/utils.hpp>
 #include <x/term/grid/render.hpp>

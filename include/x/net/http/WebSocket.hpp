@@ -63,7 +63,6 @@ class WebSocket: public std::enable_shared_from_this<x::net::WebSocket> {
         // ---------- Pre-Function -------- //
         // The handshake is done: takes the stream, `pending` are bytes already received after it
         _nodiscard static std::shared_ptr<x::net::WebSocket> attach(std::shared_ptr<x::net::Stream> stream, const bool server, const x::net::FrameLimits& limits);
-        void start(std::string_view pending); // on the loop, once the callbacks are set
         void sendText(std::string_view text);
         _hot void sendBinary(std::string_view data);
         void close(const int code = 1000, std::string_view reason = "");
@@ -76,9 +75,10 @@ class WebSocket: public std::enable_shared_from_this<x::net::WebSocket> {
         inline void onClose(std::function<void(void)> callback)              {this->_onClose = std::move(callback);};
 
         /* getter */
-        _nodiscard inline bool isOpen(void) const                  {return this->_open.load();};
+        _nodiscard inline bool isOpen(void) const {return this->_open.load();};
         _nodiscard inline std::size_t pendingBytes(void) const     {return this->_stream->pending();};
         _nodiscard inline const x::net::Stream& stream(void) const {return *this->_stream;};
+        void start(std::string_view pending)      {if (!pending.empty()) this->receive_(pending);}; // on the loop, once the callbacks are set
 
         // ---------- Constructor --------- //
         WebSocket(std::shared_ptr<x::net::Stream> stream, const bool server, const x::net::FrameLimits& limits);

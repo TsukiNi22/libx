@@ -46,7 +46,7 @@ ANSI_COUNT: int = 16
 SCHEMES: tuple[str, str] = ("light", "dark")
 
 ##### Function #####
-def read_json(path: Path):
+def read_json(path: Path) -> dict:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:

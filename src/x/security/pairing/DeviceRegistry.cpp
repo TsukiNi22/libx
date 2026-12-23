@@ -84,11 +84,6 @@ _nodiscard std::string_view x::security::plain_address(std::string_view address)
     return address;
 }
 
-_nodiscard std::int64_t x::security::DeviceRegistry::milliseconds_(void) const
-{
-    return std::chrono::duration_cast<std::chrono::milliseconds>(this->_now().time_since_epoch()).count();
-}
-
 void x::security::DeviceRegistry::save_(void)
 {
     x::app::Value devices = x::app::Value::array();

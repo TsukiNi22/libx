@@ -30,11 +30,6 @@ void x::term::List::resize(const std::size_t count)
     this->_top = std::min(this->_top, this->_selected);
 }
 
-void x::term::List::select(const std::size_t index)
-{
-    this->_selected = this->_count == 0 ? 0 : std::min(index, this->_count - 1);
-}
-
 void x::term::List::move(const long long delta)
 {
     if (this->_count == 0) return;

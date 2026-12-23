@@ -1,4 +1,21 @@
-//@desc: Keyboard navigation of every window and the shortcuts of the design
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file keyboard.cpp
+
+File Description:
+##  Keyboard navigation of every window and the shortcuts of the design
+\**************************************************************/
 
 #define _Attribute
 #define _Exception
@@ -96,7 +113,7 @@ void x::ui::add_shortcut(QWidget* window, const x::design::Shortcut& shortcut, s
     for (const QKeySequence& sequence: x::ui::key_sequences(shortcut.keys)) {
         QShortcut* added = new QShortcut(sequence, window);
         added->setContext(Qt::WindowShortcut);
-        QObject::connect(added, &QShortcut::activated, window, run);
+        (void)QObject::connect(added, &QShortcut::activated, window, run);
     }
 }
 

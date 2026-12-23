@@ -20,6 +20,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/term/tui/terminal/capabilities.hpp"
+#include <functional>
 #include <algorithm>
 #include <cctype>
 #include <array>
@@ -47,7 +48,7 @@ static std::string lower_(std::string_view text)
 
 static x::term::Depth depth_(const std::string& term, const std::string& color_term, const std::string& program)
 {
-    const auto starts = [&term](std::string_view prefix) {return term.starts_with(prefix);};
+    const std::function<bool(std::string_view)> starts = [&term](std::string_view prefix) {return term.starts_with(prefix);};
 
     if (color_term == "truecolor" || color_term == "24bit" || term.find("direct") != std::string::npos
         || std::find(TRUE_COLOR_PROGRAMS.begin(), TRUE_COLOR_PROGRAMS.end(), program) != TRUE_COLOR_PROGRAMS.end()
@@ -73,7 +74,7 @@ static void override_(x::term::Capabilities& capabilities, const std::string& wo
 
 x::term::Capabilities x::term::parse_capabilities(const x::term::Environment& environment, std::string_view overrides, const bool windows)
 {
-    const auto value = [&environment](std::string_view name) {return environment(name).value_or("");};
+    const std::function<std::string(std::string_view)> value = [&environment](std::string_view name) {return environment(name).value_or("");};
     const std::string term = value("TERM");
     x::term::Capabilities capabilities;
 

@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the desktop probes
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/desktop/doctor.hpp"
 #include <gtest/gtest.h>

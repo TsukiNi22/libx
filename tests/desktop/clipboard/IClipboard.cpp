@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the clipboard access
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/testkit/desktop/FakeClipboard.hpp"
 #include <gtest/gtest.h>

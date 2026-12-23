@@ -83,7 +83,9 @@ class DeviceRegistry {
         // ---------- Pre-Function -------- //
         void save_(void);
         bool edit_(std::string_view id, const std::function<void(x::security::Device&)>& change);
-        _nodiscard std::int64_t milliseconds_(void) const;
+
+        // ------------ Function ---------- //
+        _nodiscard std::int64_t milliseconds_(void) const {return std::chrono::duration_cast<std::chrono::milliseconds>(this->_now().time_since_epoch()).count();};
 
     public:
         // ---------- Pre-Function -------- //

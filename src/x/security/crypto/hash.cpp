@@ -124,7 +124,7 @@ _cold _nodiscard x::security::Bytes x::security::argon2id(std::string_view passw
     return key;
 }
 
-_cold _nodiscard bool x::security::argon2id_available(void)
+_cold _nodiscard bool x::security::argon2id_available(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return argon2_kdf() != nullptr;
 }

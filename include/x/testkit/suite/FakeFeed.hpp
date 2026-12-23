@@ -50,7 +50,6 @@ class FakeFeed {
     public:
         // ---------- Pre-Function -------- //
         /* setup */
-        void serve(const std::string& url, std::string content); // replaces
         void publish(const x::app::Value& feed); // the feed and its signature
         _nodiscard x::app::Value publishAsset(const std::string& name, const std::string& content); // served, gives its entry of the feed
 
@@ -65,6 +64,7 @@ class FakeFeed {
 
         // ------------ Function ---------- //
         _nodiscard inline const std::vector<std::string>& requests(void) const {return this->_requests;};
+        void serve(const std::string& url, std::string content)                {this->_files.insert_or_assign(url, std::move(content));}; // replaces
 
         // ---------- Constructor --------- //
         FakeFeed(void);

@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the FakeWindows
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/testkit/desktop/FakeWindows.hpp"
 #include <gtest/gtest.h>

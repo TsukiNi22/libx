@@ -43,7 +43,7 @@ _nodiscard std::optional<x::security::KnownHost> x::security::KnownHosts::find(s
     if (it == hosts.end() || !it->is_object()) return std::nullopt;
 
     x::security::KnownHost host;
-    const auto last = it->find("last");
+    const x::app::Value::const_iterator last = it->find("last");
 
     host.name = x::app::string_member(*it, "name");
     host.fingerprint = x::app::string_member(*it, "fingerprint");
@@ -93,9 +93,4 @@ _nodiscard x::security::Pin x::security::KnownHosts::pin(std::string_view key, s
     const std::optional<x::security::Bytes> pinned = x::security::from_hex(host->fingerprint);
 
     return pinned && x::security::constant_equal(*pinned, fingerprint) ? x::security::Pin::Match : x::security::Pin::Mismatch;
-}
-
-_nodiscard std::string x::security::KnownHosts::key(std::string_view host, const std::uint16_t port)
-{
-    return std::string(host) + ":" + std::to_string(port);
 }

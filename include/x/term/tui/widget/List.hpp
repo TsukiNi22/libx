@@ -27,6 +27,7 @@ File Description:
     #include "../theme/Theme.hpp"       // x::term::Theme, Tone
     #include "../input/Key.hpp"         // x::term::Event
     #include <functional>               // std::function
+    #include <algorithm>                // std::ranges
     #include <cstddef>                  // std::size_t
     #include <string>                   // std::string
 
@@ -56,7 +57,6 @@ class List {
     public:
         // ---------- Pre-Function -------- //
         void resize(const std::size_t count); // items of the list, the selection kept inside
-        void select(const std::size_t index);
         void move(const long long delta); // clamped to the ends
         bool handle(const x::term::Event& event); // arrows, page, home, end, wheel, click on a row; false: not for the list
         void draw(x::term::Grid& grid, const x::term::Rect& area, const std::function<x::term::ListRow(std::size_t)>& row, const x::term::Theme& theme);
@@ -66,6 +66,7 @@ class List {
         _nodiscard inline std::size_t count(void) const    {return this->_count;};
         _nodiscard inline std::size_t selected(void) const {return this->_selected;}; // 0 when empty
         _nodiscard inline std::size_t top(void) const      {return this->_top;};
+        void select(const std::size_t index)               {this->_selected = this->_count == 0 ? 0 : std::min(index, this->_count - 1);};
 };
 
 } // namespace end

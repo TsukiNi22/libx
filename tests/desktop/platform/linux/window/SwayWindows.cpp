@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the windows of Sway, against a fake compositor
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/testkit/desktop/FakeCompositor.hpp"
 #include "x/desktop/window/IWindows.hpp"

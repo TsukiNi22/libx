@@ -1,4 +1,21 @@
-//@desc: The icon of the system tray and its menu
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file Tray.cpp
+
+File Description:
+##  The icon of the system tray and its menu
+\**************************************************************/
 
 #define _Attribute
 #include <utils/utils.hpp>
@@ -17,11 +34,11 @@ x::ui::Tray::Tray(const QIcon& icon, QWidget* window, const x::design::Texts& te
 
     show->setObjectName("show");
     end->setObjectName("quit");
-    QObject::connect(show, &QAction::triggered, this->_menu.get(), [this](void) {this->raise_();});
-    QObject::connect(end, &QAction::triggered, this->_menu.get(), [quit = std::move(quit)](void) {if (quit) quit();});
+    (void)QObject::connect(show, &QAction::triggered, this->_menu.get(), [this](void) {this->raise_();});
+    (void)QObject::connect(end, &QAction::triggered, this->_menu.get(), [quit = std::move(quit)](void) {if (quit) quit();});
     this->_icon.setIcon(this->_base);
     this->_icon.setContextMenu(this->_menu.get());
-    QObject::connect(&this->_icon, &QSystemTrayIcon::activated, this->_menu.get(), [this](const QSystemTrayIcon::ActivationReason reason) {
+    (void)QObject::connect(&this->_icon, &QSystemTrayIcon::activated, this->_menu.get(), [this](const QSystemTrayIcon::ActivationReason reason) {
         if (reason == QSystemTrayIcon::Trigger || reason == QSystemTrayIcon::DoubleClick) this->raise_();
     });
 }
@@ -39,7 +56,7 @@ QAction* x::ui::Tray::add(const QString& text, std::function<void(void)> run)
 {
     QAction* action = new QAction(text, this->_menu.get());
 
-    QObject::connect(action, &QAction::triggered, this->_menu.get(), [run = std::move(run)](void) {if (run) run();});
+    (void)QObject::connect(action, &QAction::triggered, this->_menu.get(), [run = std::move(run)](void) {if (run) run();});
     this->_menu->insertAction(this->_end, action);
     return action;
 }
@@ -50,14 +67,9 @@ QAction* x::ui::Tray::addCheck(const QString& text, const bool checked, std::fun
 
     action->setCheckable(true);
     action->setChecked(checked);
-    QObject::connect(action, &QAction::toggled, this->_menu.get(), [changed = std::move(changed)](const bool value) {if (changed) changed(value);});
+    (void)QObject::connect(action, &QAction::toggled, this->_menu.get(), [changed = std::move(changed)](const bool value) {if (changed) changed(value);});
     this->_menu->insertAction(this->_end, action);
     return action;
-}
-
-void x::ui::Tray::separate(void)
-{
-    (void)this->_menu->insertSeparator(this->_end);
 }
 
 void x::ui::Tray::setStatus(const QColor& color)
@@ -74,11 +86,6 @@ void x::ui::Tray::setStatus(const QColor& color)
     painter.drawPixmap(pixmap.width() - side, pixmap.height() - side, x::ui::dot_pixmap(color, side));
     painter.end();
     this->_icon.setIcon(QIcon(pixmap));
-}
-
-void x::ui::Tray::notify(const QString& title, const QString& text)
-{
-    if (this->_icon.isVisible() && QSystemTrayIcon::supportsMessages()) this->_icon.showMessage(title, text, this->_base);
 }
 
 bool x::ui::Tray::show(void)

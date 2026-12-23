@@ -36,10 +36,7 @@ namespace x::suite { // namespace start
 /* DEFINE */
 
 // Of ci/update-ed25519.pub.pem: the private key only exists as a secret of the release workflow
-inline constexpr std::string_view UPDATE_PUBLIC_KEY =
-    "-----BEGIN PUBLIC KEY-----\n"
-    "MCowBQYDK2VwAyEAAsJW60FVY//bdqBwyblH3W6iewIGkIs4HQzawTQsXMk=\n"
-    "-----END PUBLIC KEY-----\n";
+inline constexpr std::string_view UPDATE_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAAsJW60FVY//bdqBwyblH3W6iewIGkIs4HQzawTQsXMk=\n-----END PUBLIC KEY-----\n";
 
 //----------------------------------------------------------------//
 /* PROTOTYPE */

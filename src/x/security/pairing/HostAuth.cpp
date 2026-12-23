@@ -196,7 +196,7 @@ void x::security::HostAuth::configure(const x::security::HostPolicy& policy)
     this->_policy = policy;
 }
 
-_nodiscard x::security::Bytes x::security::HostAuth::nonce(void)
+_nodiscard x::security::Bytes x::security::HostAuth::nonce(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return x::security::random_bytes(X_NONCE_SIZE);
 }

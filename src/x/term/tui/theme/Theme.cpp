@@ -22,6 +22,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/term/tui/theme/Theme.hpp"
 #include "x/design/colors.hpp"
+#include <functional>
 #include <algorithm>
 #include <utility>
 #include <array>
@@ -51,7 +52,7 @@ static x::term::Color color_(const x::design::Rgb value)
 
 static x::term::Theme theme_(const x::design::Scheme scheme)
 {
-    const auto color = [scheme](const x::design::Color name) {return color_(x::design::color(scheme, name));};
+    const std::function<x::term::Color(const x::design::Color)> color = [scheme](const x::design::Color name) {return color_(x::design::color(scheme, name));};
     x::term::Theme theme;
 
     theme.bg = color(x::design::Color::Bg);
@@ -95,12 +96,12 @@ x::term::Style x::term::Theme::selected(void) const
     return {this->accent, this->accent_soft, static_cast<std::uint8_t>(x::term::Attribute::Bold)};
 }
 
-x::term::Theme x::term::dark_theme(void)
+x::term::Theme x::term::dark_theme(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return theme_(x::design::Scheme::Dark);
 }
 
-x::term::Theme x::term::light_theme(void)
+x::term::Theme x::term::light_theme(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return theme_(x::design::Scheme::Light);
 }

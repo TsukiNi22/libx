@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the TextWatch
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/desktop/clipboard/TextWatch.hpp"
 #include <gtest/gtest.h>

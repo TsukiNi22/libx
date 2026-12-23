@@ -17,6 +17,7 @@ File Description:
 ##  Windows of a desktop in memory
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/testkit/desktop/FakeWindows.hpp"
 #include <algorithm>
@@ -37,11 +38,6 @@ std::uint64_t x::testkit::FakeWindows::open(x::desktop::WindowInfo window)
     window.id = this->_next++;
     this->_windows.push_back(std::move(window));
     return this->_windows.back().id;
-}
-
-std::vector<x::desktop::WindowInfo> x::testkit::FakeWindows::list(void) // xstyle: ignore CPP-SINGLE-STATEMENT
-{
-    return this->_windows;
 }
 
 bool x::testkit::FakeWindows::activate(const std::uint64_t id)

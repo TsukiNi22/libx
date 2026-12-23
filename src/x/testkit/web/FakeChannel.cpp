@@ -1,4 +1,21 @@
-//@desc: The browser side of Marionette, answered by a handler
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file FakeChannel.cpp
+
+File Description:
+##  The browser side of Marionette, answered by a handler
+\**************************************************************/
 
 #define _Attribute
 #define _Exception
@@ -14,7 +31,7 @@ x::testkit::FakeChannel::FakeChannel(x::testkit::MarionetteHandler handler)
     this->queue_({{"applicationType", "gecko"}, {"marionetteProtocol", 3}});
 }
 
-void x::testkit::FakeChannel::queue_(const x::app::Value& message)
+void x::testkit::FakeChannel::queue_(const x::app::Value& message) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     this->_out += x::testkit::frames::frame(message);
 }

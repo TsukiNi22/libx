@@ -17,6 +17,8 @@ File Description:
 ##  Unit tests of KeyParser
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (terminal sequences are what is written here)
+
 #define _Attribute
 #include <utils/utils.hpp>
 #include <x/term/tui/input/KeyParser.hpp>

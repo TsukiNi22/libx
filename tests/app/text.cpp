@@ -17,6 +17,7 @@ File Description:
 ##  Unit tests of the text shared by the sections
 \**************************************************************/
 
+#define _Attribute
 #include <utils/utils.hpp>
 #include "x/app/text.hpp"
 #include <gtest/gtest.h>

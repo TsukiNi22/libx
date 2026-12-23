@@ -254,7 +254,7 @@ void x::net::Server::route(std::string method, std::string path, x::net::Handler
     this->_impl->routes.push_back({std::move(method), std::move(path), std::move(handler)});
 }
 
-void x::net::Server::fallback(x::net::Handler handler)
+void x::net::Server::fallback(x::net::Handler handler) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     this->_impl->fallback = std::move(handler);
 }
@@ -264,7 +264,7 @@ void x::net::Server::websocket(std::string path, x::net::Upgrade upgrade, std::f
     this->_impl->websockets.push_back({std::move(path), std::move(upgrade), std::move(allow)});
 }
 
-void x::net::Server::filter(std::function<bool(const x::net::IpAddress&)> accept)
+void x::net::Server::filter(std::function<bool(const x::net::IpAddress&)> accept) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     this->_impl->filter = std::move(accept);
 }
@@ -296,12 +296,12 @@ void x::net::Server::stop(void)
     this->_impl->loop.invoke([this] {this->_impl->stop();});
 }
 
-_nodiscard std::uint16_t x::net::Server::port(void) const
+_nodiscard std::uint16_t x::net::Server::port(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return this->_impl->port;
 }
 
-_nodiscard std::size_t x::net::Server::connections(void) const
+_nodiscard std::size_t x::net::Server::connections(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return this->_impl->count;
 }

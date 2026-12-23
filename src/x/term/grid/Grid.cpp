@@ -140,7 +140,7 @@ void x::term::Grid::scroll(const int top, const int bottom, const int count, con
     const int height = last - first + 1;
     const int moved = std::min(std::abs(count), height);
     const auto begin = this->_cells.begin() + static_cast<std::ptrdiff_t>(this->index_(0, first));
-    const auto end = begin + static_cast<std::ptrdiff_t>(height) * this->_size.cols;
+    const std::vector<x::term::Cell>::iterator end = begin + static_cast<std::ptrdiff_t>(height) * this->_size.cols;
     const std::ptrdiff_t shift = static_cast<std::ptrdiff_t>(moved) * this->_size.cols;
 
     if (count > 0) {
@@ -157,7 +157,7 @@ void x::term::Grid::insert(const int x, const int y, const int count, const x::t
     if (!this->inside_(x, y) || count <= 0) return;
     const int added = std::min(count, this->_size.cols - x);
     const auto begin = this->_cells.begin() + static_cast<std::ptrdiff_t>(this->index_(x, y));
-    const auto end = begin + (this->_size.cols - x);
+    const std::vector<x::term::Cell>::iterator end = begin + (this->_size.cols - x);
 
     std::move_backward(begin, end - added, end);
     std::fill(begin, begin + added, x::term::Cell{U' ', {}, blank});
@@ -169,7 +169,7 @@ void x::term::Grid::erase(const int x, const int y, const int count, const x::te
     if (!this->inside_(x, y) || count <= 0) return;
     const int removed = std::min(count, this->_size.cols - x);
     const auto begin = this->_cells.begin() + static_cast<std::ptrdiff_t>(this->index_(x, y));
-    const auto end = begin + (this->_size.cols - x);
+    const std::vector<x::term::Cell>::iterator end = begin + (this->_size.cols - x);
 
     std::move(begin + removed, end, begin);
     std::fill(end - removed, end, x::term::Cell{U' ', {}, blank});

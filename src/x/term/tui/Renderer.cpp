@@ -17,6 +17,8 @@ File Description:
 ##  Screen sent to the terminal, changes only
 \**************************************************************/
 
+// xstyle: ignore-file LU-ANSI (terminal sequences are what is written here)
+
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/term/tui/Renderer.hpp"
@@ -52,9 +54,4 @@ void x::term::Renderer::present(const x::term::Grid& frame, const std::optional<
     if (cursor) out += move_to_(cursor->x, cursor->y) + "\x1b[?25h";
     out += "\x1b[?2026l";
     this->_terminal.write(out);
-}
-
-void x::term::Renderer::invalidate(void)
-{
-    this->_shown.clear();
 }

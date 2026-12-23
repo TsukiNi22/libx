@@ -1,4 +1,21 @@
-//@desc: Firefox in a job: closing it ends every process of the browser
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file process.cpp
+
+File Description:
+##  Firefox in a job: closing it ends every process of the browser
+\**************************************************************/
 
 #define _Attribute
 #define _Exception
@@ -49,7 +66,7 @@ x::testkit::ChildProcess::ChildProcess(const std::filesystem::path& program, con
     this->_program = reinterpret_cast<std::intptr_t>(started.hProcess);
 }
 
-bool x::testkit::ChildProcess::running(void)
+bool x::testkit::ChildProcess::running(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return ::WaitForSingleObject(reinterpret_cast<HANDLE>(this->_program), 0) == WAIT_TIMEOUT;
 }

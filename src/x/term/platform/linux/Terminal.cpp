@@ -166,7 +166,7 @@ void LinuxTerminal::write(std::string_view bytes)
     }
 }
 
-bool x::term::is_terminal(void)
+bool x::term::is_terminal(void) // xstyle: ignore CPP-SINGLE-STATEMENT
 {
     return ::isatty(STDIN_FILENO) == 1 && ::isatty(STDOUT_FILENO) == 1;
 }
