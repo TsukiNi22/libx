@@ -81,6 +81,44 @@ TEST_F(UpdateTest, KeyOfSomeoneElse)
     expect_code(utils::exception::InternalCode::Encryption, [this, &source](void) {(void)x::suite::fetch_feed(source, this->_releases.fetch());});
 }
 
+TEST_F(UpdateTest, SignedDocument)
+{
+    const x::testkit::FakeFeed other;
+    const std::string url = "https://releases.test/catalog.json";
+
+    this->_releases.serve(url, "catalog");
+    this->_releases.serve(url + ".sig", this->_releases.sign("catalog"));
+
+    const x::suite::SignedDocument document = x::suite::fetch_signed(url, {"", other.publicKey(), this->_releases.publicKey()}, this->_releases.fetch());
+    EXPECT_EQ(document.content, "catalog");
+    EXPECT_EQ(document.signature.size(), 64U);
+}
+
+TEST_F(UpdateTest, SignedDocumentRefused)
+{
+    const x::testkit::FakeFeed other;
+    const std::string url = "https://releases.test/catalog.json";
+    const std::vector<std::string> keys = {this->_releases.publicKey()};
+    const auto fetch = [this, &url](const std::vector<std::string>& accepted, const std::size_t limit = 100) { // xstyle: ignore CPP-AUTO (a lambda)
+        (void)x::suite::fetch_signed(url, accepted, this->_releases.fetch(), limit);
+    };
+
+    this->_releases.serve(url, "catalog");
+    expect_code(utils::exception::InternalCode::Read, [&](void) {fetch(keys);}); // no signature
+    this->_releases.serve(url + ".sig", this->_releases.sign("catalog"));
+    expect_code(utils::exception::InternalCode::Encryption, [&](void) {fetch({other.publicKey()});});
+    expect_code(utils::exception::InternalCode::Read, [&](void) {fetch(keys, 3);});
+    expect_code(utils::exception::InternalCode::InvalidArgument, [&](void) {fetch({});});
+    expect_code(utils::exception::InternalCode::InvalidArgument, [&](void) {fetch({""});});
+    expect_code(utils::exception::InternalCode::InvalidArgument, [&](void) {fetch({"not a key"});});
+
+    this->_releases.serve(url, "catalog, altered");
+    expect_code(utils::exception::InternalCode::Encryption, [&](void) {fetch(keys);});
+    this->_releases.serve(url, "catalog");
+    this->_releases.serve(url + ".sig", std::string("short"));
+    expect_code(utils::exception::InternalCode::Encryption, [&](void) {fetch(keys);});
+}
+
 TEST_F(UpdateTest, MissingFeedOrSignature)
 {
     expect_code(utils::exception::InternalCode::Read, [this](void) {(void)this->fetch();});

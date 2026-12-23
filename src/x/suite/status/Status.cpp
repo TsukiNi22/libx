@@ -46,6 +46,7 @@ static std::string_view name_of(const x::suite::ServiceState state)
     switch (state) {
         case x::suite::ServiceState::Active:  return "active";
         case x::suite::ServiceState::Stopped: return "stopped";
+        case x::suite::ServiceState::Failed:  return "failed";
         default:                              return "none";
     }
 }

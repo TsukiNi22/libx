@@ -123,6 +123,8 @@ TEST(Status, Reports)
         EXPECT_EQ(x::suite::read_status(this->_manifest, options).service, x::suite::ServiceState::Stopped);
         (void)this->script("systemctl", "exit 0");
         EXPECT_EQ(x::suite::read_status(this->_manifest, options).service, x::suite::ServiceState::Active);
+        (void)this->script("systemctl", "[ \"$2\" = is-failed ] && exit 0\nexit 3");
+        EXPECT_EQ(x::suite::read_status(this->_manifest, options).service, x::suite::ServiceState::Failed);
     }
 
 #endif

@@ -30,6 +30,7 @@ File Description:
     #include <cstddef>          // std::size_t
     #include <chrono>           // std::chrono::milliseconds
     #include <string>           // std::string
+    #include <vector>           // std::vector
 
 namespace x::suite { // namespace start
 
@@ -45,12 +46,16 @@ using Download = std::function<bool(const std::string& url, const std::filesyste
 struct CurlOptions {
     std::string curl = "curl";
     std::chrono::milliseconds timeout = std::chrono::minutes(5); // of one download
+    // "Name: value", given to curl on its standard input: a token never shows in the process list
+    // Sent with every address fetched, redirections included (curl keeps Authorization and Cookie to the first host)
+    std::vector<std::string> headers = {};
 };
 
 //----------------------------------------------------------------//
 /* PROTOTYPE */
 
 // The curl of the system (certificates and proxy of the computer), https only, redirections included
+// Throws InvalidArgument: a header which is not "Name: value" on one line, or more than 4096 bytes of them
 _nodiscard x::suite::Fetch curl_fetch(const x::suite::CurlOptions& options = {});
 _nodiscard x::suite::Download curl_download(const x::suite::CurlOptions& options = {});
 

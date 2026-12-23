@@ -27,6 +27,7 @@ File Description:
 #include "x/suite/update/update.hpp"
 #include "x/app/paths/files.hpp"
 #include <system_error>
+#include <algorithm>
 #include <charconv>
 #include <chrono>
 
@@ -57,14 +58,25 @@ static std::string obtain(const x::suite::Fetch& fetch, const std::string& url, 
     return std::move(*content);
 }
 
+x::suite::SignedDocument x::suite::fetch_signed(const std::string& url, const std::vector<std::string>& publicKeys,
+    const x::suite::Fetch& fetch, const std::size_t limit)
+{
+    if (std::ranges::all_of(publicKeys, [](const std::string& key) {return key.empty();}))
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "no public key: " + url);
+
+    x::suite::SignedDocument document{obtain(fetch, url, limit), obtain(fetch, url + ".sig", SIGNATURE_LIMIT)};
+    const bool signedByOne = std::ranges::any_of(publicKeys, [&document](const std::string& key) {
+        return !key.empty() && x::security::verify_signature(document.content, document.signature, key);
+    });
+
+    if (!signedByOne) throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "bad signature: " + url);
+    return document;
+}
+
 x::suite::Feed x::suite::fetch_feed(const x::suite::FeedSource& source, const x::suite::Fetch& fetch)
 {
-    const std::string feed = obtain(fetch, source.url, FEED_LIMIT);
-    const std::string signature = obtain(fetch, source.url + ".sig", SIGNATURE_LIMIT);
-
-    if (!x::security::verify_signature(feed, signature, source.publicKey))
-        throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "bad signature: " + source.url);
-    const x::suite::Feed read = x::suite::read_feed(feed);
+    const x::suite::SignedDocument feed = x::suite::fetch_signed(source.url, {source.publicKey}, fetch, FEED_LIMIT);
+    const x::suite::Feed read = x::suite::read_feed(feed.content);
     check_age(source, read);
     return read;
 }

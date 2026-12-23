@@ -18,6 +18,7 @@ File Description:
 \**************************************************************/
 
 #define _Attribute
+#define _Exception
 #include <utils/utils.hpp>
 #include "x/suite/update/fetch.hpp"
 #include "x/app/paths/files.hpp"
@@ -80,6 +81,30 @@ File Description:
         for (const std::string url: {"http://releases.test/a", "file:///etc/passwd", "--config=x", "https://a\nb"})
             EXPECT_FALSE(x::suite::curl_fetch(this->_options)(url, 100).has_value()) << url;
         EXPECT_FALSE(std::filesystem::exists(this->_sandbox.path("args"))); // never run
+    }
+
+    TEST_F(FetchTest, HeadersGoThroughStandardInput)
+    {
+        this->curl("cat > '" + this->_sandbox.path("input").string() + "'\nprintf 'content' > \"$file\"");
+        this->_options.headers = {"Authorization: Bearer secret-token", "X-Note: a \"quoted\" \\ value"};
+
+        EXPECT_EQ(x::suite::curl_fetch(this->_options)("https://releases.test/a", 100), "content");
+        const std::string args = x::app::read_file(this->_sandbox.path("args")).value();
+        EXPECT_EQ(args.find("secret-token"), std::string::npos) << args;
+        EXPECT_NE(args.find("--config -"), std::string::npos) << args;
+        EXPECT_EQ(x::app::read_file(this->_sandbox.path("input")),
+            "header = \"Authorization: Bearer secret-token\"\nheader = \"X-Note: a \\\"quoted\\\" \\\\ value\"\n");
+    }
+
+    TEST_F(FetchTest, HostileHeaders)
+    {
+        for (const std::string header: {std::string(), std::string("no colon"), std::string(": no name"), std::string("@/etc/passwd"),
+                std::string("@file: x"), std::string("X: a\nurl = https://evil.test"), std::string("X: a\r"), std::string("X Y: a"),
+                "X: " + std::string(5000, 'a')}) {
+            this->_options.headers = {header};
+            EXPECT_THROW((void)x::suite::curl_fetch(this->_options), utils::exception::IException) << header;
+            EXPECT_THROW((void)x::suite::curl_download(this->_options), utils::exception::IException) << header;
+        }
     }
 
 #endif

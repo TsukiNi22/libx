@@ -63,10 +63,10 @@ x::suite::ServiceState x::suite::platform::service_state(const std::string& name
     std::error_code error;
 
     if (service.active()) return x::suite::ServiceState::Active;
-    if (service.installed()) return x::suite::ServiceState::Stopped;
-
-    // Units of the packages and of the administrator
-    const bool packaged = std::ranges::any_of(SYSTEM_UNITS,
+    // The unit of the user, else one of the packages and of the administrator
+    const bool installed = service.installed() || std::ranges::any_of(SYSTEM_UNITS,
         [&unit, &error](const char* folder) {return std::filesystem::exists(std::filesystem::path(folder) / unit, error);});
-    return packaged ? x::suite::ServiceState::Stopped : x::suite::ServiceState::None;
+
+    if (!installed) return x::suite::ServiceState::None;
+    return service.failed() ? x::suite::ServiceState::Failed : x::suite::ServiceState::Stopped;
 }

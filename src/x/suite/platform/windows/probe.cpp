@@ -41,7 +41,7 @@ bool x::suite::platform::process_running(const std::string& name)
 }
 
 // Windows has no user service
-x::suite::ServiceState x::suite::platform::service_state(const std::string&, const std::string&) // xstyle: ignore CPP-SINGLE-STATEMENT
+x::suite::ServiceState x::suite::platform::service_state(const std::string&, const std::string&) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return x::suite::ServiceState::None;
 }

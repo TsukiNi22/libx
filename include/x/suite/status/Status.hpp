@@ -38,6 +38,7 @@ enum class ServiceState {
     None, // no service, or its unit is not installed
     Stopped,
     Active,
+    Failed, // it gave up: crashed or did not start
 };
 
 //----------------------------------------------------------------//
