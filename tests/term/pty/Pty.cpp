@@ -1,0 +1,195 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file Pty.cpp
+
+File Description:
+##  Unit tests of Pty
+\**************************************************************/
+
+#define _Attribute
+#include <utils/utils.hpp>
+#include "../tools/expect_code.hpp"
+#include <x/testkit/Sandbox.hpp>
+#include <x/term/pty/Pty.hpp>
+#include <gtest/gtest.h>
+#include <optional>
+#include <thread>
+#include <array>
+
+/* ------------------------------- Pty ------------------------------- */
+
+TEST(Pty, BeforeStart)
+{
+    x::term::Pty pty;
+    std::array<char, 16> buffer = {};
+
+    EXPECT_TRUE(x::term::Pty::available());
+    EXPECT_EQ(pty.pid(), -1);
+    EXPECT_EQ(pty.handle(), -1);
+    EXPECT_EQ(pty.read(buffer, std::chrono::milliseconds{0}), x::term::IPty::CLOSED);
+    EXPECT_FALSE(pty.exitCode().has_value());
+    EXPECT_FALSE(x::term::default_shell().empty());
+}
+
+// The processes of these tests are those of a Unix shell
+#ifndef _WIN32
+
+    using namespace std::chrono_literals;
+
+    static x::term::PtyOptions shell_(const std::string& script)
+    {
+        x::term::PtyOptions options;
+
+        options.program = "/bin/sh";
+        options.arguments = {"-c", script};
+        return options;
+    }
+
+    // Output until the text shows, or until the terminal closes
+    static std::string read_(x::term::Pty& pty, const std::string& text = {})
+    {
+        const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now() + 10s;
+        std::array<char, 4096> buffer = {};
+        std::string out;
+
+        while (std::chrono::steady_clock::now() < end) {
+            const std::size_t size = pty.read(buffer, 50ms);
+
+            if (size == x::term::IPty::CLOSED) break;
+            out.append(buffer.data(), size);
+            if (!text.empty() && out.find(text) != std::string::npos) break;
+        }
+        return out;
+    }
+
+    static std::optional<int> wait_(x::term::Pty& pty)
+    {
+        const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now() + 10s;
+
+        while (!pty.exitCode() && std::chrono::steady_clock::now() < end)
+            std::this_thread::sleep_for(10ms);
+        return pty.exitCode();
+    }
+
+    TEST(Pty, OutputAndExitCode)
+    {
+        x::testkit::Sandbox sandbox;
+        x::term::Pty pty;
+
+        pty.start(shell_("printf hello; exit 3"));
+        EXPECT_GT(pty.pid(), 0);
+        EXPECT_NE(read_(pty).find("hello"), std::string::npos);
+        EXPECT_EQ(wait_(pty), 3);
+    }
+
+    TEST(Pty, Input)
+    {
+        x::testkit::Sandbox sandbox;
+        x::term::Pty pty;
+
+        pty.start(shell_("read line; echo got:$line"));
+        pty.write("abc\n");
+        EXPECT_NE(read_(pty).find("got:abc"), std::string::npos);
+    }
+
+    TEST(Pty, SizeAndResize)
+    {
+        x::testkit::Sandbox sandbox;
+        x::term::Pty pty;
+        x::term::PtyOptions options = shell_("stty size; read line; stty size");
+
+        options.size = {100, 30};
+        pty.start(options);
+        EXPECT_NE(read_(pty, "30 100").find("30 100"), std::string::npos);
+        pty.resize({90, 20});
+        pty.write("\n");
+        EXPECT_NE(read_(pty).find("20 90"), std::string::npos);
+    }
+
+    TEST(Pty, EnvironmentAndFolder)
+    {
+        x::testkit::Sandbox sandbox;
+        x::term::Pty pty;
+        x::term::PtyOptions options = shell_("echo $TERM $FOO; pwd");
+
+        options.environment = {{"FOO", "bar"}};
+        options.folder = sandbox.path();
+        pty.start(options);
+        const std::string output = read_(pty);
+        EXPECT_NE(output.find("xterm-256color bar"), std::string::npos);
+        EXPECT_NE(output.find(sandbox.path().filename().string()), std::string::npos);
+    }
+
+    TEST(Pty, LoginShellName)
+    {
+        x::testkit::Sandbox sandbox;
+        x::term::Pty pty;
+        x::term::PtyOptions options = shell_("echo name:$0");
+
+        options.login = true;
+        pty.start(options);
+        EXPECT_NE(read_(pty).find("name:-sh"), std::string::npos);
+    }
+
+    TEST(Pty, Errors)
+    {
+        x::testkit::Sandbox sandbox;
+        x::term::PtyOptions unknown;
+        x::term::PtyOptions nowhere = shell_("true");
+        x::term::Pty first;
+        x::term::Pty second;
+        x::term::Pty third;
+
+        unknown.program = "libx-no-such-program";
+        nowhere.folder = sandbox.path("missing");
+        EXPECT_CODE(first.start(unknown), Process);
+        EXPECT_CODE(second.start(nowhere), Process);
+        third.start(shell_("true"));
+        EXPECT_CODE(third.start(shell_("true")), InvalidAction);
+    }
+
+    TEST(Pty, TerminateHangsUp)
+    {
+        x::testkit::Sandbox sandbox;
+        x::term::Pty pty;
+
+        pty.start(shell_("echo ready; sleep 30"));
+        (void)read_(pty, "ready");
+        pty.terminate();
+        EXPECT_EQ(wait_(pty), 129);
+    }
+
+    TEST(Pty, TerminateKillsAfterTheDelay)
+    {
+        x::testkit::Sandbox sandbox;
+        x::term::Pty pty;
+
+        pty.start(shell_("trap '' HUP; echo ready; while true; do sleep 1; done"));
+        (void)read_(pty, "ready");
+        pty.terminate();
+        EXPECT_EQ(wait_(pty), 137);
+    }
+
+    TEST(Pty, DestructionKills)
+    {
+        x::testkit::Sandbox sandbox;
+        const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+        {
+            x::term::Pty pty;
+            pty.start(shell_("trap '' HUP; sleep 30"));
+        }
+        EXPECT_LT(std::chrono::steady_clock::now() - start, 5s);
+    }
+
+#endif

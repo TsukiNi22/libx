@@ -1,0 +1,31 @@
+x_tests(term
+    SOURCES
+        grid/Color.cpp
+        grid/Grid.cpp
+        grid/render.cpp
+        text/unicode.cpp
+        text/layout.cpp
+        vt/Vt.cpp
+        vt/parser.cpp
+        vt/sgr.cpp
+        vt/replay.cpp
+        vt/encode.cpp
+        pty/options.cpp
+        pty/Pty.cpp
+        pty/Session.cpp
+        tui/input/Key.cpp
+        tui/input/KeyParser.cpp
+        tui/terminal/capabilities.cpp
+        tui/terminal/sequences.cpp
+        tui/terminal/ITerminal.cpp
+        tui/theme/Theme.cpp
+        tui/Renderer.cpp
+        tui/Loop.cpp
+        tui/widget/Hits.cpp
+        tui/widget/frame.cpp
+        tui/widget/List.cpp
+        tui/widget/TextField.cpp
+        tui/widget/Dialog.cpp
+        doctor.cpp
+    LIBRARIES x::testkit_term
+)
