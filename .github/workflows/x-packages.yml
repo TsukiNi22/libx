@@ -1,8 +1,9 @@
 name: x - Packages (CI/CD)
 
 # Packages of the calling project (target package_release): RPM, DEB and Arch, plus the mingw64- ones,
-# checked, uploaded as artifacts, then signed and published on its gh-pages (fedora/, debian/, arch/).
-# Secrets: GPG_PRIVATE_KEY (base64), GPG_KEY_ID, GPG_PASSPHRASE.
+# checked, uploaded as artifacts, their RPM signed (the artifacts are what x-release.yml attaches), then
+# published on its gh-pages (fedora/, debian/, arch/).
+# Secrets: GPG_PRIVATE_KEY (base64), GPG_KEY_ID, GPG_PASSPHRASE; without them the RPM stay unsigned.
 on:
   workflow_call:
     inputs:
@@ -203,10 +204,73 @@ jobs:
             build/*.zip
           retention-days: 1
 
-  publish:
+  # A job of its own: the secrets never reach the one running the build of the project
+  sign:
     needs: [linux, windows]
     if: >-
-      !cancelled() && inputs.publish && needs.linux.result == 'success'
+      !cancelled() && needs.linux.result == 'success'
+      && (needs.windows.result == 'success' || needs.windows.result == 'skipped')
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: ghcr.io/tsukini22/package:latest
+
+    steps:
+      - name: Checkout the CI scripts
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .libx
+
+      - name: Download the Linux packages
+        uses: actions/download-artifact@v7
+        with:
+          name: compiled-packages
+          path: linux
+
+      - name: Download the Windows packages
+        if: needs.windows.result == 'success'
+        uses: actions/download-artifact@v7
+        with:
+          name: compiled-packages-windows
+          path: windows
+
+      - name: Sign the RPM packages
+        id: sign
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          mkdir -p linux windows
+          bash .libx/ci/scripts/sign-rpms.sh linux windows
+
+      - name: Replace the Linux packages by the signed ones
+        if: steps.sign.outputs.signed == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: compiled-packages
+          path: linux/*
+          overwrite: true
+          retention-days: 1
+
+      - name: Replace the Windows packages by the signed ones
+        if: steps.sign.outputs.signed == 'true' && needs.windows.result == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: compiled-packages-windows
+          path: windows/*
+          overwrite: true
+          retention-days: 1
+
+  publish:
+    needs: [linux, windows, sign]
+    if: >-
+      !cancelled() && inputs.publish && needs.linux.result == 'success' && needs.sign.result == 'success'
       && (needs.windows.result == 'success' || needs.windows.result == 'skipped')
     runs-on: ${{ inputs.runner }}
     defaults:

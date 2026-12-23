@@ -62,6 +62,50 @@ else
     echo "skipped: update-feed.sh (no jq or no Ed25519)"
 fi
 
+# sign-rpms.sh, against stand-ins of gpg and rpm: a signed package is a file that says so
+mkdir -p stubs rpms empty
+printf '#!/bin/bash\n[[ " $* " == *" --import "* ]] && cat > /dev/null\n[[ " $* " == *" --export "* ]] && echo KEY\nexit 0\n' > stubs/gpg
+printf '#!/bin/bash\nexit 0\n' > stubs/rpm
+printf '#!/bin/bash\ngrep -q SIGNED "${@: -1}"\n' > stubs/rpmkeys
+cat > stubs/rpmsign << 'EOF'
+#!/bin/bash
+echo "$*" >> "$STUB_LOG"
+[[ -n "${STUB_SIGNS_NOTHING:-}" ]] && exit 0
+seen=0
+for argument in "$@"; do
+    [[ "$seen" -eq 1 ]] && echo SIGNED >> "$argument"
+    [[ "$argument" == --addsign ]] && seen=1
+done
+exit 0
+EOF
+chmod +x stubs/*
+export STUB_LOG="$work/rpmsign.log"
+: > "$STUB_LOG"
+
+sign() { # <private key> <key id> <passphrase> <folder>...
+    local key="$1" id="$2" pass="$3"
+    shift 3
+    PATH="$work/stubs:$PATH" GPG_PRIVATE_KEY="$key" GPG_KEY_ID="$id" GPG_PASSPHRASE="$pass" \
+        GITHUB_OUTPUT="$work/outputs" bash "$scripts/sign-rpms.sh" "$@"
+}
+
+printf 'package\n' > 'rpms/demo package.rpm'
+expect 0 sign "" "" "" rpms
+expect 0 grep -qx 'signed=false' outputs
+expect 1 grep -q SIGNED 'rpms/demo package.rpm'
+expect 1 sign a2V5 "" secret-word rpms
+expect 1 sign "" ID secret-word rpms
+expect 1 sign a2V5 ID secret-word missing
+STUB_SIGNS_NOTHING=1 expect 1 sign a2V5 ID secret-word rpms # a signer that fails in silence
+: > outputs
+expect 0 sign a2V5 ID secret-word rpms empty
+expect 0 grep -qx 'signed=true' outputs
+expect 0 grep -qx SIGNED 'rpms/demo package.rpm'
+expect 1 grep -q secret-word "$STUB_LOG" # the passphrase goes by a file
+: > "$STUB_LOG"
+expect 0 sign a2V5 ID secret-word rpms # already signed: left as it is
+expect 1 test -s "$STUB_LOG"
+
 # bundle-windows.sh, when the cross compiler and zip are there
 if command -v x86_64-w64-mingw32-g++ > /dev/null && command -v zip > /dev/null && command -v unzip > /dev/null; then
     printf '#include <iostream>\nint main(void) {std::cout << "demo";}\n' > main.cpp

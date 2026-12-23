@@ -8,6 +8,8 @@ File Name:
 File Description:
 ##  Install a program on Windows from its zip (beside this script, local or of the latest release):
 ##  files, PATH, Start menu, autostart, firewall; -Uninstall removes them
+##  A downloaded zip is unpacked only when its SHA-256 is the expected one: -Sha256 (from a signed
+##  document), else the SHA256SUMS of the release, which proves the download and not its publisher
 #>
 [CmdletBinding()]
 param(
@@ -15,6 +17,7 @@ param(
     [string]$Repo = "",                  # owner/repository of the releases, when there is no local zip
     [string]$Zip = "",                   # local zip (default: the folder of this script, else the latest release)
     [string]$Asset = "",                 # asset of the release (default: <Name>-windows-x64.zip)
+    [string]$Sha256 = "",                # expected SHA-256 of the zip, local or downloaded
     [string]$Prefix = "",                # default: %LOCALAPPDATA%\Programs\<Name>
     [string[]]$Shortcuts = @(),          # "<label>=<arguments>" of the Start menu (default: one, without argument)
     [string]$Autostart = "",             # arguments of the start at login; empty: no autostart
@@ -46,28 +49,56 @@ if ($Uninstall) {
 }
 
 # ===== Files =====
+if ($Sha256 -and $Sha256 -notmatch "^[0-9a-fA-F]{64}$") { throw "-Sha256 is not a SHA-256: 64 hexadecimal digits" }
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $Zip -and (Test-Path (Join-Path $here "$Name.exe"))) {
+    if ($Sha256) { throw "-Sha256 checks a zip: give it with -Zip, or -Repo from a folder without $Name.exe" }
     $source = $here                     # run from the extracted zip
 } else {
-    if (-not $Zip) {
+    # A new folder each time: the file checked is the file unpacked
+    $work = Join-Path $env:TEMP ([IO.Path]::GetRandomFileName())
+    New-Item -ItemType Directory $work | Out-Null
+    $archive = Join-Path $work "$Name.zip"
+    $expected = $Sha256
+    if ($Zip) {
+        Copy-Item -LiteralPath $Zip -Destination $archive
+    } else {
         if (-not $Repo) { throw "No zip given and no -Repo to download it from" }
         Say "downloading the latest release of $Repo"
-        $Zip = Join-Path $env:TEMP $Asset
         $release = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest"
         $found = $release.assets | Where-Object { $_.name -eq $Asset } | Select-Object -First 1
         if (-not $found) { throw "No $Asset in the latest release of $Repo" }
-        Invoke-WebRequest $found.browser_download_url -OutFile $Zip
+        Invoke-WebRequest $found.browser_download_url -OutFile $archive -UseBasicParsing
+        if (-not $expected) {
+            $sums = $release.assets | Where-Object { $_.name -eq "SHA256SUMS" } | Select-Object -First 1
+            if (-not $sums) { throw "No SHA256SUMS in the latest release of ${Repo}: nothing installed (or give -Sha256)" }
+            $list = Join-Path $work "SHA256SUMS"
+            Invoke-WebRequest $sums.browser_download_url -OutFile $list -UseBasicParsing
+            $lines = @(Get-Content -LiteralPath $list | Where-Object {
+                $_ -cmatch "^[0-9a-f]{64} [ *]" -and $_.Substring(66) -ceq $Asset })
+            if ($lines.Count -ne 1) { throw "SHA256SUMS does not give one checksum for ${Asset}: nothing installed" }
+            $expected = $lines[0].Substring(0, 64)
+        }
     }
-    $extract = Join-Path $env:TEMP "$Name-install"
-    Remove-Item -Recurse -Force $extract -ErrorAction SilentlyContinue
-    Expand-Archive -Path $Zip -DestinationPath $extract -Force
+    if ($expected) {
+        $digest = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+        if ($digest -ne $expected) {
+            Remove-Item -Recurse -Force $work
+            throw "$Asset is not the published file (SHA-256 $digest): nothing installed"
+        }
+        Say "checksum verified"
+    } else {
+        Say "local zip, no -Sha256: not checked"
+    }
+    $extract = Join-Path $work "files"
+    Expand-Archive -LiteralPath $archive -DestinationPath $extract
     $source = (Get-ChildItem $extract -Recurse -Filter "$Name.exe" | Select-Object -First 1).DirectoryName
-    if (-not $source) { throw "No $Name.exe in $Zip" }
+    if (-not $source) { throw "No $Name.exe in the zip" }
 }
 Get-Process $Name -ErrorAction SilentlyContinue | Stop-Process -Force
 New-Item -ItemType Directory -Force $Prefix | Out-Null
 Copy-Item -Recurse -Force (Join-Path $source "*") $Prefix
+if ($work) { Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue }
 Say "files in $Prefix"
 
 # ===== PATH =====

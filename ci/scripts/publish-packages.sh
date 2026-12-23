@@ -1,5 +1,5 @@
 #!/bin/bash
-# publish-packages.sh <packages folder> <checkout of gh-pages>: sign the packages and update the three
+# publish-packages.sh <packages folder> <checkout of gh-pages>: sign what is not yet and update the three
 # repositories (fedora/<release>/x86_64, debian/, arch/x86_64). Every stable package is kept, only the
 # 5 last versions of each -pre one.
 # Environment: GPG_PRIVATE_KEY (base64), GPG_KEY_ID, GPG_PASSPHRASE, GITHUB_REPOSITORY (owner/name)
@@ -49,14 +49,8 @@ mkdir -p "$rpm_folder"
 
 gpg --armor --export "$GPG_KEY_ID" > "$pages/RPM-GPG-KEY-tsukini"
 rpm --import "$pages/RPM-GPG-KEY-tsukini"
-cat > ~/.rpmmacros << EOF
-%_signature gpg
-%_gpg_name $GPG_KEY_ID
-%__gpg $(command -v gpg)
-%_gpg_sign_cmd_extra_args --batch --yes --pinentry-mode loopback --passphrase-file $passphrase
-EOF
-rpm --addsign "$packages"/*.rpm
-rpm -K "$packages"/*.rpm
+# Already signed by the job before (the bytes of the release), else signed here
+bash "$(dirname "$0")/sign-rpms.sh" "$packages"
 cp "$packages"/*.rpm "$rpm_folder/"
 
 # Named by their metadata: the file names of CPack do not hold the package name
