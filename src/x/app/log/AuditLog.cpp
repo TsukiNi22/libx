@@ -49,7 +49,7 @@ x::app::AuditLog::AuditLog(std::filesystem::path folder, std::string prefix, con
     x::app::make_private_folder(this->_folder);
 }
 
-std::filesystem::path x::app::AuditLog::file(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+std::filesystem::path x::app::AuditLog::file(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (day_of is private to this file)
 {
     return this->_folder / (this->_prefix + "-" + day_of(std::chrono::system_clock::now()) + ".jsonl");
 }

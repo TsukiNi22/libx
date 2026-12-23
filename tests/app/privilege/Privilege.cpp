@@ -81,6 +81,25 @@ TEST(Privilege, RefusedCommands)
         EXPECT_EQ(x::app::run_privileged({"sh", "-c", "true"}, x::app::Elevation::Sudo).code, 0);
     }
 
+    TEST(Privilege, SudoWithoutPrompt)
+    {
+        x::testkit::Sandbox sandbox;
+        x::testkit::FakeElevation fake(sandbox);
+        const std::vector<std::string> command = x::app::privileged_command({"sh", "-c", "true"}, x::app::Elevation::SudoNoPrompt);
+
+        ASSERT_EQ(command.size(), 6U);
+        EXPECT_EQ(command[1], "-n"); // never asks
+        EXPECT_EQ(command[2], "--");
+        EXPECT_EQ(x::app::run_privileged({"sh", "-c", "exit 4"}, x::app::Elevation::SudoNoPrompt).code, 4);
+        fake.refuse(true);
+        EXPECT_TRUE(x::app::run_privileged({"sh", "-c", "true"}, x::app::Elevation::SudoNoPrompt).refused);
+        for (const std::string& call: fake.calls()) // nothing else was tried after the refusal
+            EXPECT_TRUE(call.starts_with("sudo -n -- ")) << call;
+        EXPECT_EQ(fake.calls().size(), 2U);
+        sandbox.set("SUDO_ASKPASS", "/bin/false");
+        EXPECT_NE(x::app::find_elevation(), x::app::Elevation::SudoNoPrompt);
+    }
+
     TEST(Privilege, Elevation)
     {
         x::testkit::Sandbox sandbox;

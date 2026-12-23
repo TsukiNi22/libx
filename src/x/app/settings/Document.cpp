@@ -145,3 +145,8 @@ void x::app::Document::save(void)
     this->_saved = std::move(values);
     this->_text = std::move(text);
 }
+
+x::app::Value x::app::parse_toml(std::string_view text, const std::string& name) // xstyle: ignore CPP-SINGLE-STATEMENT (toml++ stays private)
+{
+    return x::app::toml_text::parse(text, name);
+}

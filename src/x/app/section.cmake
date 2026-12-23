@@ -1,8 +1,8 @@
 # x::app: the base of every program
 if(WIN32)
-    set(x_app_system platform/windows/command_line.cpp platform/windows/privilege.cpp)
+    set(x_app_system platform/windows/command_line.cpp platform/windows/privilege.cpp platform/windows/spawn.cpp platform/windows/stop.cpp)
 else()
-    set(x_app_system platform/posix/system.cpp platform/posix/privilege.cpp)
+    set(x_app_system platform/posix/system.cpp platform/posix/privilege.cpp platform/posix/spawn.cpp platform/posix/stop.cpp)
 endif()
 
 x_section(app
@@ -21,6 +21,7 @@ x_section(app
 
         ## job
         job/Job.cpp
+        job/Worker.cpp
 
         ## log
         log/AuditLog.cpp
@@ -32,6 +33,7 @@ x_section(app
 
         ## process
         process/Command.cpp
+        process/open.cpp
 
         ## service
         service/InstanceLock.cpp

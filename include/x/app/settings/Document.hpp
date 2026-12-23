@@ -89,6 +89,12 @@ class Document {
         Document(std::filesystem::path file, const x::app::Format format);
 };
 
+//----------------------------------------------------------------//
+/* PROTOTYPE */
+
+// A TOML text that is not a file (a manifest downloaded...). Throws Parser, `name` and the line in the message
+_nodiscard x::app::Value parse_toml(std::string_view text, const std::string& name = "toml");
+
 } // namespace end
 
 #endif /* X_APP_DOCUMENT_H */

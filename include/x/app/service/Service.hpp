@@ -48,6 +48,15 @@ struct Unit {
     std::optional<int> nice;
 };
 
+// A systemd user timer and the program it starts
+struct Timer {
+    std::string description;
+    std::string onCalendar; // as OnCalendar= of systemd: "daily", "*-*-* 03:00:00"
+    std::vector<std::string> command; // program (absolute path) and its arguments
+    bool persistent = true; // a run missed while the machine was off is made at the next start
+    int randomDelaySeconds = 0; // spreads the start, 0: none
+};
+
 //----------------------------------------------------------------//
 /* CLASS */
 
@@ -66,8 +75,15 @@ class Service {
         void remove(void) const; // disabled, stopped, deleted
         bool control(std::string_view verb) const; // start, stop, restart, enable, disable; false: refused by systemctl
         _nodiscard bool active(void) const;
+        _nodiscard bool failed(void) const; // gave up: crashed or not started, until the next start or reset-failed
         _nodiscard bool installed(void) const;
         _nodiscard std::filesystem::path file(void) const;
+
+        /* timer: <name>.timer beside <name>.service, apart from the unit of install() */
+        bool installTimer(const x::app::Timer& timer) const; // written, enabled and started, false: refused by systemctl
+        void removeTimer(void) const; // disabled, stopped, both files deleted
+        _nodiscard bool timerInstalled(void) const;
+        _nodiscard std::filesystem::path timerFile(void) const;
 
         // ---------- Constructor --------- //
         explicit Service(std::string name, std::string systemctl = "systemctl"); // name without ".service"
@@ -77,6 +93,8 @@ class Service {
 /* PROTOTYPE */
 /* text of the files: throws InvalidArgument on a line break in a word */
 _nodiscard std::string unit_text(const x::app::Unit& unit);
+_nodiscard std::string timer_text(const x::app::Timer& timer); // the .timer file
+_nodiscard std::string timer_service_text(const x::app::Timer& timer); // the .service file it starts, run once each time
 _nodiscard std::string launch_agent(const std::string& label, const std::vector<std::string>& command); // plist of macOS, started with the session
 _nodiscard std::string desktop_entry(const std::string& name, const std::vector<std::string>& command, const std::string& description);
 void check_name(const std::string& name); // a file name, not a path: throws InvalidArgument

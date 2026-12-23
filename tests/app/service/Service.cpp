@@ -38,7 +38,38 @@ static x::app::Unit demo(void)
     return unit;
 }
 
+static x::app::Timer daily(void)
+{
+    x::app::Timer timer;
+
+    timer.description = "Demo backup";
+    timer.onCalendar = "daily";
+    timer.command = {"/opt/my app/demo", "backup", "100%", "$HOME"};
+    return timer;
+}
+
 /* ------------------------------- text ------------------------------- */
+
+TEST(text, Timer)
+{
+    x::app::Timer timer = daily();
+
+    EXPECT_EQ(x::app::timer_text(timer),
+        "[Unit]\nDescription=Demo backup\n\n[Timer]\nOnCalendar=daily\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n");
+    EXPECT_EQ(x::app::timer_service_text(timer),
+        "[Unit]\nDescription=Demo backup\n\n[Service]\nType=oneshot\nExecStart=\"/opt/my app/demo\" backup 100%% $$HOME\n");
+    timer.persistent = false;
+    timer.randomDelaySeconds = 60;
+    EXPECT_NE(x::app::timer_text(timer).find("OnCalendar=daily\nRandomizedDelaySec=60\n"), std::string::npos);
+    timer.onCalendar = "daily\nUnit=evil.service";
+    EXPECT_THROW((void)x::app::timer_text(timer), utils::exception::IException);
+    timer.onCalendar = "";
+    EXPECT_THROW((void)x::app::timer_text(timer), utils::exception::IException);
+    timer.command.push_back("x\nExecStartPre=/bin/evil");
+    EXPECT_THROW((void)x::app::timer_service_text(timer), utils::exception::IException);
+    timer.command.clear();
+    EXPECT_THROW((void)x::app::timer_service_text(timer), utils::exception::IException);
+}
 
 TEST(text, Unit)
 {
@@ -97,6 +128,35 @@ TEST(text, NoInjectedLine)
         EXPECT_FALSE(x::app::Service("demo", "no-such-program-of-libx").active());
         EXPECT_THROW((void)x::app::Service("demo", "true").control("poweroff"), utils::exception::IException);
         EXPECT_THROW(x::app::Service("../demo"), utils::exception::IException);
+    }
+
+    TEST(Service, Failed)
+    {
+        EXPECT_TRUE(x::app::Service("demo", "true").failed());
+        EXPECT_FALSE(x::app::Service("demo", "false").failed());
+    }
+
+    TEST(Service, Timer)
+    {
+        x::testkit::Sandbox sandbox;
+        const x::app::Service service("demo", "true");
+
+        EXPECT_FALSE(service.timerInstalled());
+        EXPECT_EQ(service.timerFile(), sandbox.path("home/.config/systemd/user/demo.timer"));
+        EXPECT_TRUE(service.installTimer(daily()));
+        EXPECT_TRUE(service.timerInstalled());
+        EXPECT_FALSE(service.installed()); // the .service of the timer is not the unit of install()
+        EXPECT_EQ(x::app::read_file(service.timerFile()), x::app::timer_text(daily()));
+        service.removeTimer();
+        EXPECT_FALSE(service.timerInstalled());
+        service.removeTimer();
+    }
+
+    TEST(Service, TimerRefused)
+    {
+        x::testkit::Sandbox sandbox;
+
+        EXPECT_FALSE(x::app::Service("demo", "false").installTimer(daily()));
     }
 
     /* ------------------------------- Autostart ------------------------------- */

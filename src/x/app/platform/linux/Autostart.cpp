@@ -44,7 +44,7 @@ bool x::app::Autostart::enabled(void) const
     return std::filesystem::exists(entry_file(this->_name), error);
 }
 
-void x::app::Autostart::enable(const std::vector<std::string>& command, const std::string& description) const // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::app::Autostart::enable(const std::vector<std::string>& command, const std::string& description) const // xstyle: ignore CPP-SINGLE-STATEMENT (entry_file is private to this file)
 {
     x::app::write_file(entry_file(this->_name), x::app::desktop_entry(this->_name, command, description), x::app::Access::Shared);
 }

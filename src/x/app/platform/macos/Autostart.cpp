@@ -47,7 +47,7 @@ bool x::app::Autostart::enabled(void) const
     return std::filesystem::exists(agent_file(this->_name), error);
 }
 
-void x::app::Autostart::enable(const std::vector<std::string>& command, const std::string&) const // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::app::Autostart::enable(const std::vector<std::string>& command, const std::string&) const // xstyle: ignore CPP-SINGLE-STATEMENT (agent_file is private to this file)
 {
     x::app::write_file(agent_file(this->_name), x::app::launch_agent(this->_name, command), x::app::Access::Shared);
 }

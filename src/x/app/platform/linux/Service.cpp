@@ -40,7 +40,7 @@ x::app::Service::Service(std::string name, std::string systemctl)
     x::app::check_name(this->_name);
 }
 
-std::filesystem::path x::app::Service::file(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+std::filesystem::path x::app::Service::file(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (platform call of a private header)
 {
     return x::app::platform::system_folder(x::app::platform::Folder::Config, "systemd") / "user" / (this->_name + ".service");
 }
@@ -79,4 +79,45 @@ bool x::app::Service::control(std::string_view verb) const
 bool x::app::Service::active(void) const
 {
     return run(this->_systemctl, {"--user", "is-active", "--quiet", this->_name + ".service"}) == 0;
+}
+
+bool x::app::Service::failed(void) const
+{
+    return run(this->_systemctl, {"--user", "is-failed", "--quiet", this->_name + ".service"}) == 0;
+}
+
+std::filesystem::path x::app::Service::timerFile(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
+{
+    return std::filesystem::path(this->file()).replace_extension(".timer");
+}
+
+bool x::app::Service::timerInstalled(void) const
+{
+    std::error_code error;
+
+    return std::filesystem::exists(this->timerFile(), error);
+}
+
+bool x::app::Service::installTimer(const x::app::Timer& timer) const
+{
+    const std::string service = x::app::timer_service_text(timer);
+    const std::string schedule = x::app::timer_text(timer); // both checked before anything is written
+
+    x::app::write_file(this->file(), service, x::app::Access::Shared);
+    x::app::write_file(this->timerFile(), schedule, x::app::Access::Shared);
+    (void)run(this->_systemctl, {"--user", "daemon-reload"});
+    return run(this->_systemctl, {"--user", "enable", "--now", this->_name + ".timer"}) == 0;
+}
+
+void x::app::Service::removeTimer(void) const
+{
+    std::error_code error;
+
+    if (!this->timerInstalled()) return;
+    (void)run(this->_systemctl, {"--user", "disable", "--now", this->_name + ".timer"});
+    for (const std::filesystem::path& path: {this->timerFile(), this->file()}) {
+        (void)std::filesystem::remove(path, error);
+        if (error) throw utils::exception::ErrorException(utils::exception::InternalCode::Write, path.string() + ": " + error.message());
+    }
+    (void)run(this->_systemctl, {"--user", "daemon-reload"});
 }

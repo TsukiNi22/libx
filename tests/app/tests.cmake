@@ -6,6 +6,7 @@ x_tests(app
         settings/Document.cpp
         settings/Schema.cpp
         job/Job.cpp
+        job/Worker.cpp
         log/AuditLog.cpp
         log/TextLog.cpp
         cli/common.cpp
@@ -15,6 +16,8 @@ x_tests(app
         doctor/Doctor.cpp
         privilege/Privilege.cpp
         process/Command.cpp
+        process/open.cpp
+        process/stop.cpp
 )
 
 # Qt applications: the header only QString adapter, tested when Qt is there

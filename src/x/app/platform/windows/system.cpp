@@ -17,15 +17,18 @@ File Description:
 ##  System calls of x::app (Windows)
 \**************************************************************/
 
+// xstyle: ignore-next 1 CPP-INCLUDE-ORDER (windows.h first)
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
 #include "x/app/platform/system.hpp"
 #include "x/app/doctor/Doctor.hpp"
 #include "x/app/system.hpp"
+#include "x/app/open.hpp"
 #include <system_error>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <shellapi.h>
 #include <stdlib.h>
 #include <fcntl.h>
 #include <io.h>
@@ -63,7 +66,7 @@ std::optional<std::filesystem::path> x::app::platform::environment_path(const st
     return std::filesystem::path(value);
 }
 
-void x::app::set_environment(const std::string& name, const std::optional<std::string>& value) // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::app::set_environment(const std::string& name, const std::optional<std::string>& value) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     // An empty value removes the variable
     (void)::_wputenv_s(wide(name).c_str(), wide(value.value_or("")).c_str());
@@ -125,7 +128,7 @@ void x::app::platform::replace_file(const std::filesystem::path& from, const std
         throw utils::exception::ErrorException(utils::exception::InternalCode::Write, failure(to));
 }
 
-long long x::app::process_id(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+long long x::app::process_id(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return static_cast<long long>(::GetCurrentProcessId());
 }
@@ -149,12 +152,12 @@ std::tm x::app::local_time(const std::time_t time)
 
 void x::app::platform::close_on_exec(const int) {} // only the duplicated handles are inherited
 
-int x::app::platform::null_output(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+int x::app::platform::null_output(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return ::_open("NUL", _O_RDWR | _O_NOINHERIT);
 }
 
-int x::app::platform::memory_input(std::string_view) // xstyle: ignore CPP-SINGLE-STATEMENT
+int x::app::platform::memory_input(std::string_view) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return -1; // a pipe holds the input
 }
@@ -201,7 +204,7 @@ std::intptr_t x::app::platform::lock_file(const std::filesystem::path& file, std
     return reinterpret_cast<std::intptr_t>(handle);
 }
 
-void x::app::platform::unlock_file(const std::intptr_t handle) // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::app::platform::unlock_file(const std::intptr_t handle) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     (void)::CloseHandle(reinterpret_cast<HANDLE>(handle));
 }
@@ -224,4 +227,35 @@ std::optional<std::filesystem::path> x::app::find_program(std::string_view name)
         if (std::filesystem::is_regular_file(candidate, error)) return candidate;
     }
     return std::nullopt;
+}
+
+bool x::app::platform::open_with_desktop(const std::string& url)
+{
+    const std::wstring address = std::filesystem::path(std::u8string(url.begin(), url.end())).wstring();
+
+    // Over 32: started
+    return reinterpret_cast<std::intptr_t>(::ShellExecuteW(nullptr, L"open", address.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
+}
+
+bool x::app::notify(const std::string& title, const std::string& text, const std::string& application)
+{
+    // The script is fixed: the texts reach it through the environment, never as code
+    static constexpr std::string_view script = "Add-Type -AssemblyName System.Windows.Forms,System.Drawing;"
+        "$i=New-Object System.Windows.Forms.NotifyIcon;$i.Icon=[System.Drawing.SystemIcons]::Information;"
+        "if($env:X_NOTIFY_APPLICATION){$i.Text=$env:X_NOTIFY_APPLICATION};$i.Visible=$true;"
+        "$i.ShowBalloonTip(5000,$env:X_NOTIFY_TITLE,$env:X_NOTIFY_TEXT,'None');Start-Sleep -Seconds 6;$i.Dispose()";
+    x::app::DetachedOptions options;
+
+    options.console = false;
+    options.environment = {
+        {"X_NOTIFY_TITLE", title.substr(0, 63)},
+        {"X_NOTIFY_TEXT", text.empty() ? std::string(" ") : text.substr(0, 255)},
+        {"X_NOTIFY_APPLICATION", application.substr(0, 63)},
+    };
+    try {
+        (void)x::app::start_detached("powershell.exe", {"-NoProfile", "-NonInteractive", "-Command", std::string(script)}, options);
+    } catch (const utils::exception::IException&) {
+        return false;
+    }
+    return true;
 }

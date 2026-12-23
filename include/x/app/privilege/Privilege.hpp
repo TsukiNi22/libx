@@ -43,6 +43,7 @@ enum class Elevation {
     Pkexec,  // the password window of polkit
     Sudo,    // the password asked in the terminal
     Uac,     // Windows
+    SudoNoPrompt, // sudo -n: only what a rule of the system allows without a password, never asks and never falls back
 };
 
 //----------------------------------------------------------------//
@@ -60,7 +61,7 @@ using OutputLine = std::function<void(std::string_view)>;
 //----------------------------------------------------------------//
 /* PROTOTYPE */
 _nodiscard bool is_elevated(void); // already root / administrator
-_nodiscard std::optional<x::app::Elevation> find_elevation(void); // nullopt: no way to ask here
+_nodiscard std::optional<x::app::Elevation> find_elevation(void); // nullopt: no way to ask here. Never SudoNoPrompt
 
 // What is run: the program by its absolute path, after the elevation tool.
 // Throws InvalidArgument: no command, a control character in a word, program not found

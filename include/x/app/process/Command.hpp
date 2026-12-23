@@ -25,11 +25,13 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>  // _nodiscard
     #include <string_view>      // std::string_view
+    #include <filesystem>       // std::filesystem::path
     #include <cstddef>          // std::size_t
     #include <memory>           // std::unique_ptr
     #include <chrono>           // std::chrono::milliseconds
     #include <string>           // std::string
     #include <vector>           // std::vector
+    #include <map>              // std::map
 
 namespace x::app { // namespace start
 
@@ -58,6 +60,13 @@ struct CommandResult {
     std::string output;
     bool timedOut = false;
     bool truncated = false; // more than the limit was written
+};
+
+// Of a program left running on its own
+struct DetachedOptions {
+    std::filesystem::path folder; // where it starts, empty: the one of the caller
+    std::map<std::string, std::string> environment; // variables set over those of the caller
+    bool console = true; // Windows: a console program gets a window of its own, false: it has none
 };
 
 //----------------------------------------------------------------//
@@ -93,6 +102,18 @@ class Command {
 
 // Never throws an error of libutils: a missing program gives the code -1
 _nodiscard x::app::CommandResult run_command(const std::string& program, const std::vector<std::string>& args, const x::app::CommandOptions& options = {});
+
+/*
+ * Left running on its own: not a child of the caller, it outlives it, in its own session, its standard streams
+ * closed. Returns its process id. Throws Process when it cannot be started
+*/
+long long start_detached(const std::string& program, const std::vector<std::string>& args, const x::app::DetachedOptions& options = {});
+/*
+ * On the terminal of the caller (its standard streams, no time limit), its end waited for: an editor, a program
+ * started from a menu. Ctrl+C is for the program meanwhile. Returns its exit code, 128 + the signal that
+ * killed it. Throws Process when it cannot be started
+*/
+_nodiscard int run_attached(const std::string& program, const std::vector<std::string>& args);
 
 } // namespace end
 

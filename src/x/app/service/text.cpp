@@ -104,6 +104,27 @@ std::string x::app::unit_text(const x::app::Unit& unit)
     return text + "\n[Install]\nWantedBy=" + one_line(unit.wantedBy) + "\n";
 }
 
+std::string x::app::timer_text(const x::app::Timer& timer)
+{
+    if (timer.onCalendar.empty()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "timer without time");
+
+    std::string text = "[Unit]\nDescription=" + one_line(timer.description) + "\n\n[Timer]\nOnCalendar=" + one_line(timer.onCalendar) + "\n";
+
+    if (timer.persistent) text += "Persistent=true\n";
+    if (timer.randomDelaySeconds > 0) text += "RandomizedDelaySec=" + std::to_string(timer.randomDelaySeconds) + "\n";
+    return text + "\n[Install]\nWantedBy=timers.target\n";
+}
+
+std::string x::app::timer_service_text(const x::app::Timer& timer)
+{
+    std::string exec;
+
+    if (timer.command.empty()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "timer without command");
+    for (const std::string& word: timer.command)
+        exec += (exec.empty() ? "" : " ") + unit_word(word, true);
+    return "[Unit]\nDescription=" + one_line(timer.description) + "\n\n[Service]\nType=oneshot\nExecStart=" + exec + "\n";
+}
+
 std::string x::app::desktop_entry(const std::string& name, const std::vector<std::string>& command, const std::string& description)
 {
     std::string exec;

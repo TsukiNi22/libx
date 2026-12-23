@@ -22,15 +22,16 @@ File Description:
     //----------------------------------------------------------------//
     /* INCLUDE */
     #define _Attribute
-    #include <utils/utils.hpp>       // _nodiscard
-    #include "x/app/paths/files.hpp" // x::app::Access
-    #include <string_view>           // std::string_view
-    #include <filesystem>            // std::filesystem::path
-    #include <optional>              // std::optional
-    #include <cstdint>               // std::intptr_t
-    #include <chrono>                // std::chrono::milliseconds
-    #include <string>                // std::string
-    #include <ctime>                 // std::tm, std::time_t
+    #include <utils/utils.hpp>           // _nodiscard
+    #include "x/app/process/Command.hpp" // x::app::DetachedOptions
+    #include "x/app/paths/files.hpp"     // x::app::Access
+    #include <string_view>               // std::string_view
+    #include <filesystem>                // std::filesystem::path
+    #include <optional>                  // std::optional
+    #include <cstdint>                   // std::intptr_t
+    #include <chrono>                    // std::chrono::milliseconds
+    #include <string>                    // std::string
+    #include <ctime>                     // std::tm, std::time_t
 
 // Internal: what differs between the systems (platform/linux, platform/windows)
 namespace x::app::platform { // namespace start
@@ -65,6 +66,10 @@ _nodiscard int null_output(void); // descriptor of the null device
 _nodiscard int memory_input(std::string_view content); // a file in memory at its start, -1: the system has none
 _nodiscard bool has_exited(const long long pid); // of a child, which is not reaped
 _nodiscard bool readable(const int fd, const std::chrono::milliseconds wait); // bytes, or the end, before `wait` is over
+_nodiscard long long detach(const std::string& path, const std::vector<std::string>& args, const x::app::DetachedOptions& options); // its pid, throws Process
+void hold_interrupts(const bool held); // Ctrl+C left to the program run, then given back
+/* desktop */
+_nodiscard bool open_with_desktop(const std::string& url); // false: nothing opens one
 
 /* lock */
 _nodiscard std::intptr_t lock_file(const std::filesystem::path& file, std::string_view content); // -1: held by another

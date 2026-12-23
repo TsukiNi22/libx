@@ -20,8 +20,12 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "x/app/process/Command.hpp"
+#include "x/app/paths/files.hpp"
+#include "x/testkit/Sandbox.hpp"
 #include <gtest/gtest.h>
+#include <filesystem>
 #include <chrono>
+#include <thread>
 
 using namespace std::chrono_literals;
 
@@ -114,4 +118,38 @@ TEST_F(CommandTest, Killed)
 
     command.kill();
     EXPECT_EQ(command.wait(), -1);
+}
+
+/* ------------------------------- detached and attached ------------------------------- */
+
+TEST_F(CommandTest, Detached)
+{
+    x::testkit::Sandbox sandbox;
+    const std::filesystem::path result = sandbox.path("result");
+    const x::app::DetachedOptions options = {.folder = sandbox.path(), .environment = {{"XTEST_WORD", "a b;$HOME"}}, .console = false};
+
+    const long long pid = x::app::start_detached("sh", {"-c", "printf '%s|%s' \"$XTEST_WORD\" \"$(pwd -P)\" > part && mv part result"}, options);
+
+    EXPECT_GT(pid, 0);
+    for (int i = 0; i < 500 && !std::filesystem::exists(result); i++)
+        std::this_thread::sleep_for(10ms);
+    EXPECT_EQ(x::app::read_file(result), "a b;$HOME|" + std::filesystem::canonical(sandbox.path()).string());
+}
+
+TEST_F(CommandTest, DetachedRefused)
+{
+    x::testkit::Sandbox sandbox;
+    const std::filesystem::path script = sandbox.path("tool.bat");
+
+    x::app::write_file(script, "#!/bin/sh\n");
+    std::filesystem::permissions(script, std::filesystem::perms::owner_all);
+    EXPECT_THROW((void)x::app::start_detached(script.string(), {"a&calc"}), utils::exception::IException);
+    EXPECT_THROW((void)x::app::start_detached("xtest-no-such-program", {}), utils::exception::IException);
+}
+
+TEST_F(CommandTest, Attached)
+{
+    EXPECT_EQ(x::app::run_attached("sh", {"-c", "exit 3"}), 3);
+    EXPECT_EQ(x::app::run_attached("sh", {"-c", "kill -9 $$"}), 128 + 9);
+    EXPECT_THROW((void)x::app::run_attached("xtest-no-such-program", {}), utils::exception::IException);
 }

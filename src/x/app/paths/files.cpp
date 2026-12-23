@@ -75,7 +75,7 @@ static std::filesystem::path link_target(std::filesystem::path file)
     throw utils::exception::ErrorException(utils::exception::InternalCode::Write, "broken or looping link: " + file.string());
 }
 
-void x::app::move_file(const std::filesystem::path& from, const std::filesystem::path& to) // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::app::move_file(const std::filesystem::path& from, const std::filesystem::path& to) // xstyle: ignore CPP-SINGLE-STATEMENT (platform call of a private header)
 {
     x::app::platform::replace_file(from, to);
 }

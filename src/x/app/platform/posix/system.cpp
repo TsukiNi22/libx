@@ -99,7 +99,7 @@ void x::app::platform::replace_file(const std::filesystem::path& from, const std
         throw utils::exception::ErrorException(utils::exception::InternalCode::Write, failure(to));
 }
 
-long long x::app::process_id(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+long long x::app::process_id(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return static_cast<long long>(::getpid());
 }
@@ -120,12 +120,12 @@ std::tm x::app::local_time(const std::time_t time)
     return result;
 }
 
-void x::app::platform::close_on_exec(const int fd) // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::app::platform::close_on_exec(const int fd) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     (void)::fcntl(fd, F_SETFD, FD_CLOEXEC);
 }
 
-int x::app::platform::null_output(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+int x::app::platform::null_output(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return ::open("/dev/null", O_RDWR | O_CLOEXEC);
 }
@@ -169,7 +169,7 @@ std::intptr_t x::app::platform::lock_file(const std::filesystem::path& file, std
     return fd;
 }
 
-void x::app::platform::unlock_file(const std::intptr_t handle) // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::app::platform::unlock_file(const std::intptr_t handle) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     (void)::close(static_cast<int>(handle)); // closing releases the lock
 }

@@ -39,7 +39,7 @@ bool x::app::platform::elevated(void)
     return known && elevation.TokenIsElevated != 0;
 }
 
-std::optional<x::app::Elevation> x::app::platform::elevation(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+std::optional<x::app::Elevation> x::app::platform::elevation(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return x::app::platform::elevated() ? x::app::Elevation::None : x::app::Elevation::Uac;
 }

@@ -52,37 +52,37 @@ x::app::Paths::Paths(std::string app)
         throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "application name: " + this->_app);
 }
 
-std::filesystem::path x::app::Paths::config(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+std::filesystem::path x::app::Paths::config(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (find_folder is private to this file)
 {
     return find_folder(this->_app, this->_prefix, x::app::platform::Folder::Config, "CONFIG", "config");
 }
 
-std::filesystem::path x::app::Paths::data(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+std::filesystem::path x::app::Paths::data(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (find_folder is private to this file)
 {
     return find_folder(this->_app, this->_prefix, x::app::platform::Folder::Data, "DATA", "data");
 }
 
-std::filesystem::path x::app::Paths::state(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+std::filesystem::path x::app::Paths::state(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (find_folder is private to this file)
 {
     return find_folder(this->_app, this->_prefix, x::app::platform::Folder::State, "STATE", "state");
 }
 
-std::filesystem::path x::app::Paths::cache(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+std::filesystem::path x::app::Paths::cache(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (find_folder is private to this file)
 {
     return find_folder(this->_app, this->_prefix, x::app::platform::Folder::Cache, "CACHE", "cache");
 }
 
-std::filesystem::path x::app::Paths::runtime(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+std::filesystem::path x::app::Paths::runtime(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (find_folder is private to this file)
 {
     return find_folder(this->_app, this->_prefix, x::app::platform::Folder::Runtime, "RUNTIME", "runtime");
 }
 
-std::filesystem::path x::app::home_folder(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+std::filesystem::path x::app::home_folder(void) // xstyle: ignore CPP-SINGLE-STATEMENT (platform call of a private header)
 {
     return x::app::platform::home();
 }
 
-std::filesystem::path x::app::executable_path(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+std::filesystem::path x::app::executable_path(void) // xstyle: ignore CPP-SINGLE-STATEMENT (platform call of a private header)
 {
     return x::app::platform::executable();
 }

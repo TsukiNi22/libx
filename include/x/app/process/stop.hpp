@@ -1,0 +1,46 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file stop.hpp
+
+File Description:
+##  Asked to stop: SIGINT, SIGTERM, Ctrl+C, closing of the console
+\**************************************************************/
+
+#ifndef X_APP_STOP_H
+    #define X_APP_STOP_H
+
+    //----------------------------------------------------------------//
+    /* INCLUDE */
+    #define _Attribute
+    #include <utils/utils.hpp>  // _nodiscard
+    #include <chrono>           // std::chrono::milliseconds
+
+namespace x::app { // namespace start
+
+//----------------------------------------------------------------//
+/* PROTOTYPE */
+
+/*
+ * The request to stop no longer ends the program: wait_stop() tells it, the program ends cleanly. A second
+ * request ends it at once. An earlier request is forgotten. SIGINT and SIGTERM, on Windows Ctrl+C, Ctrl+Break
+ * and the closing of the console or of the session
+*/
+void catch_stop(void);
+void request_stop(void); // the program asks itself (a "quit" command), from any thread
+// Waits at most `timeout`, forever by default. true: asked to stop, and it stays true until catch_stop()
+_nodiscard bool wait_stop(const std::chrono::milliseconds timeout = std::chrono::milliseconds::max());
+
+} // namespace end
+
+#endif /* X_APP_STOP_H */

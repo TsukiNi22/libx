@@ -21,6 +21,8 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "x/app/platform/system.hpp"
+#include "x/app/doctor/Doctor.hpp"
+#include "x/app/open.hpp"
 #include <mach-o/dyld.h>
 #include <system_error>
 #include <unistd.h>
@@ -61,7 +63,27 @@ std::filesystem::path x::app::platform::system_folder(const x::app::platform::Fo
     return std::filesystem::temp_directory_path() / (app + "-" + std::to_string(::getuid()));
 }
 
-int x::app::platform::memory_input(std::string_view) // xstyle: ignore CPP-SINGLE-STATEMENT
+int x::app::platform::memory_input(std::string_view) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return -1; // a pipe holds the input
+}
+
+bool x::app::platform::open_with_desktop(const std::string& url)
+{
+    (void)x::app::start_detached("open", {url});
+    return true;
+}
+
+bool x::app::notify(const std::string& title, const std::string& text, const std::string& application)
+{
+    const x::app::CommandOptions options = {.timeout = std::chrono::seconds(5), .errors = x::app::ErrorOutput::Dropped, .capture = false};
+    // The texts are arguments of the script, never a part of it
+    const std::vector<std::string> args = {
+        "-e", "on run argv",
+        "-e", "display notification (item 2 of argv) with title (item 1 of argv) subtitle (item 3 of argv)",
+        "-e", "end run",
+        "--", title, text, application,
+    };
+
+    return x::app::run_command("osascript", args, options).code == 0;
 }

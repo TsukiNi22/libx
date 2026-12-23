@@ -271,3 +271,26 @@ TEST(Document, FuzzTomlEdit)
         ASSERT_EQ(read, expected) << "round " << round << "\n" << *x::app::read_file(document.file());
     }
 }
+
+/* ------------------------------- parse_toml ------------------------------- */
+
+TEST(parse_toml, TextWithoutFile)
+{
+    const x::app::Value value = x::app::parse_toml(TOML);
+
+    EXPECT_EQ(value["net"]["port"], 4000);
+    EXPECT_EQ(value["peer"][0]["host"], "a");
+    EXPECT_TRUE(x::app::parse_toml("").empty());
+}
+
+TEST(parse_toml, NameInTheError)
+{
+    try {
+        (void)x::app::parse_toml("a = 1\nb = \n", "manifest.toml");
+        FAIL() << "Expected an exception";
+    } catch (const utils::exception::IException& e) {
+        EXPECT_EQ(e.getCode(), utils::exception::InternalCode::Parser);
+        EXPECT_NE(std::string(e.formated()).find("manifest.toml"), std::string::npos);
+    }
+    EXPECT_THROW((void)x::app::parse_toml("a = " + std::string(100000, '[')), utils::exception::IException); // no stack overflow
+}

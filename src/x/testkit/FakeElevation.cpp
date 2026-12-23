@@ -30,7 +30,7 @@ static std::string script(const std::string_view tool, const std::string_view re
 {
     return std::string("#!/bin/sh\nfolder=\"${0%/*}\"\necho \"") + std::string(tool) + " $*\" >> \"$folder/calls\"\n"
         + "if [ -e \"$folder/refuse\" ]; then " + std::string(refusal) + "; fi\n"
-        + "while [ \"$1\" = -A ] || [ \"$1\" = -- ]; do shift; done\nexec \"$@\"\n";
+        + "while [ \"$1\" = -A ] || [ \"$1\" = -n ] || [ \"$1\" = -- ]; do shift; done\nexec \"$@\"\n";
 }
 
 x::testkit::FakeElevation::FakeElevation(x::testkit::Sandbox& sandbox)

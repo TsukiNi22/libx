@@ -40,27 +40,52 @@ std::filesystem::path x::app::Service::file(void) const
     return {};
 }
 
-bool x::app::Service::installed(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+bool x::app::Service::installed(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return false;
 }
 
-void x::app::Service::install(const x::app::Unit&) const // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::app::Service::install(const x::app::Unit&) const // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     throw unsupported();
 }
 
-void x::app::Service::remove(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+void x::app::Service::remove(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     throw unsupported();
 }
 
-bool x::app::Service::control(std::string_view) const // xstyle: ignore CPP-SINGLE-STATEMENT
+bool x::app::Service::control(std::string_view) const // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     throw unsupported();
 }
 
-bool x::app::Service::active(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+bool x::app::Service::active(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
+{
+    throw unsupported();
+}
+
+bool x::app::Service::failed(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
+{
+    throw unsupported();
+}
+
+std::filesystem::path x::app::Service::timerFile(void) const
+{
+    return {};
+}
+
+bool x::app::Service::timerInstalled(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (no systemd here)
+{
+    return false;
+}
+
+bool x::app::Service::installTimer(const x::app::Timer&) const // xstyle: ignore CPP-SINGLE-STATEMENT (no systemd here)
+{
+    throw unsupported();
+}
+
+void x::app::Service::removeTimer(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (no systemd here)
 {
     throw unsupported();
 }

@@ -21,6 +21,8 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "x/app/platform/system.hpp"
+#include "x/app/doctor/Doctor.hpp"
+#include "x/app/open.hpp"
 #include <system_error>
 #include <sys/mman.h>
 #include <unistd.h>
@@ -80,4 +82,28 @@ int x::app::platform::memory_input(std::string_view content)
         return -1;
     }
     return fd;
+}
+
+bool x::app::platform::open_with_desktop(const std::string& url)
+{
+    if (!x::app::find_program("xdg-open").has_value()) return false;
+    (void)x::app::start_detached("xdg-open", {url});
+    return true;
+}
+
+bool x::app::notify(const std::string& title, const std::string& text, const std::string& application)
+{
+    const x::app::CommandOptions options = {.timeout = std::chrono::seconds(5), .errors = x::app::ErrorOutput::Dropped, .capture = false};
+    std::vector<std::string> args;
+    std::string body; // the servers read some markup in it: none of the text is one
+
+    for (const char c: text) {
+        if (c == '&') body += "&amp;";
+        else if (c == '<') body += "&lt;";
+        else if (c == '>') body += "&gt;";
+        else body += c;
+    }
+    if (!application.empty()) args.push_back("--app-name=" + application);
+    args.insert(args.end(), {"--", title, body});
+    return x::app::run_command("notify-send", args, options).code == 0;
 }

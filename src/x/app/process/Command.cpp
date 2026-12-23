@@ -33,6 +33,12 @@ File Description:
 /* DEFINE */
 #define X_COMMAND_INPUT_LIMIT 4096 // fits in the buffer of a pipe: written before the program runs
 
+// The interrupts go to the program run while it lives
+struct InterruptsHeld {
+    InterruptsHeld(void) {x::app::platform::hold_interrupts(true);};
+    ~InterruptsHeld()    {x::app::platform::hold_interrupts(false);};
+};
+
 struct x::app::Command::Impl {
     utils::encapsulation::Process process;
     utils::encapsulation::Pipe output;
@@ -194,4 +200,28 @@ _nodiscard x::app::CommandResult x::app::run_command(const std::string& program,
         result.code = -1;
     }
     return result;
+}
+
+long long x::app::start_detached(const std::string& program, const std::vector<std::string>& args, const x::app::DetachedOptions& options)
+{
+    // Absolute: the folder asked for is entered before the program is run
+    const std::filesystem::path path = std::filesystem::absolute(program_path(program));
+    const std::string extension = path.extension().string();
+
+    // Windows runs them through cmd.exe, which reads the arguments as commands
+    if (extension == ".bat" || extension == ".cmd" || extension == ".BAT" || extension == ".CMD")
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "A script of cmd.exe is not started: " + program);
+    return x::app::platform::detach(path.string(), args, options);
+}
+
+int x::app::run_attached(const std::string& program, const std::vector<std::string>& args)
+{
+    const std::string path = program_path(program);
+    const InterruptsHeld held;
+    utils::encapsulation::Process process;
+
+    (void)process.spawn(path, args);
+    const utils::encapsulation::Status status = process.wait();
+    if (status.exited) return status.code;
+    return status.sig > 0 ? 128 + status.sig : -1;
 }

@@ -88,12 +88,12 @@ static x::app::PrivilegedResult capture(const std::vector<std::string>& command,
     return result;
 }
 
-bool x::app::is_elevated(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+bool x::app::is_elevated(void) // xstyle: ignore CPP-SINGLE-STATEMENT (platform call of a private header)
 {
     return x::app::platform::elevated();
 }
 
-std::optional<x::app::Elevation> x::app::find_elevation(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+std::optional<x::app::Elevation> x::app::find_elevation(void) // xstyle: ignore CPP-SINGLE-STATEMENT (platform call of a private header)
 {
     return x::app::platform::elevation();
 }
@@ -107,6 +107,7 @@ std::vector<std::string> x::app::privileged_command(const std::vector<std::strin
         case x::app::Elevation::Askpass: command = {absolute_program("sudo"), "-A", "--"}; break;
         case x::app::Elevation::Pkexec:  command = {absolute_program("pkexec")}; break;
         case x::app::Elevation::Sudo:    command = {absolute_program("sudo"), "--"}; break;
+        case x::app::Elevation::SudoNoPrompt: command = {absolute_program("sudo"), "-n", "--"}; break;
         default:                         break;
     }
     command.push_back(absolute_program(action.front()));
