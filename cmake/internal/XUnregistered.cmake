@@ -1,5 +1,5 @@
 # cmake -DROOT=<root> -P: list the .cpp of src/x/ and tests/ that no section.cmake / tests.cmake builds
-set(order app security term desktop net web ui suite mcp testkit)
+set(order app design security term desktop net web ui suite mcp testkit)
 
 # x_unregistered(<folder of a section> <list file>): the .cpp under the folder, without those of its own sub-sections
 function(x_unregistered FOLDER LIST_NAME)

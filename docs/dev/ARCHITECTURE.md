@@ -92,10 +92,12 @@ libx/
 | Section | May use |
 | ------- | ------- |
 | `app` | libutils |
-| `security`, `term`, `desktop` | `app` |
+| `design` | `app` |
+| `security`, `desktop` | `app` |
+| `term` | `app`, `design` |
 | `net` | `security`, `app` |
-| `web` | `net`, `app` |
-| `ui` | `app`, `term` (terminal widget) |
+| `web` | `net`, `app`, `design` |
+| `ui` | `app`, `term` (terminal widget), `design` |
 | `suite` | `net`, `security`, `app` |
 | `mcp` | `net`, `security`, `app` |
 | `testkit` | `app`, and the section it fakes or drives |

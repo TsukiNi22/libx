@@ -12,6 +12,9 @@ option(LIBX_STABLE_RELEASE "Channel as stable release" OFF)
 option(LIBX_PACKAGE "Build the global package (metapackage)" OFF)
 option(LIBX_DEV_PACKAGE "Build the headers / CMake package" OFF)
 set(LIBX_SECTION_PACKAGE "" CACHE STRING "Build the libx-<section>-dev of this heavy section")
+if(LIBX_SECTION_PACKAGE) # empty as the global package: it installs nothing
+    set(LIBX_PACKAGE ON)
+endif()
 option(BUILD_TESTS "Build unit tests" OFF)
 
 # =========================
