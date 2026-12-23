@@ -25,6 +25,10 @@ on:
         description: "Fedora packages the Linux build needs, space separated"
         type: string
         default: ""
+      windows-bundle:
+        description: "Arguments of ci/scripts/bundle-windows.sh: program.exe build/name-windows-x64.zip [files...] (the zip in build/); empty: none"
+        type: string
+        default: ""
       windows:
         type: boolean
         default: true
@@ -180,6 +184,15 @@ jobs:
           read -ra packages <<< "$PACKAGES"
           bash .libx/ci/scripts/check-packages.sh build deb "${packages[@]}"
 
+      - name: Bundle the program (zip with its DLLs)
+        if: inputs.windows-bundle != ''
+        env:
+          BUNDLE: ${{ inputs.windows-bundle }}
+        run: |
+          read -ra words <<< "$BUNDLE"
+          command -v zip > /dev/null || dnf install -y zip
+          bash .libx/ci/scripts/bundle-windows.sh "${words[@]}"
+
       - name: Upload compiled packages
         uses: actions/upload-artifact@v6
         with:
@@ -187,6 +200,7 @@ jobs:
           path: |
             build/*.rpm
             build/*.deb
+            build/*.zip
           retention-days: 1
 
   publish:
