@@ -77,9 +77,10 @@ void x::security::KnownHosts::forget(std::string_view key)
 
 _nodiscard std::vector<std::string> x::security::KnownHosts::keys(void) const
 {
+    const x::app::Value hosts = read_hosts(this->_file);
     std::vector<std::string> keys;
 
-    for (const auto &[key, _]: read_hosts(this->_file).items()) keys.push_back(key);
+    for (const auto &[key, _]: hosts.items()) keys.push_back(key);
     return keys;
 }
 
