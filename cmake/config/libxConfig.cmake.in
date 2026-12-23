@@ -1,0 +1,75 @@
+@PACKAGE_INIT@
+
+# find_package(libx 0.1 CONFIG REQUIRED COMPONENTS app testkit) -> x::app, x::testkit
+include(CMakeFindDependencyMacro)
+find_dependency(utils @LIBX_UTILS_VERSION@ CONFIG)
+
+set(libx_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}/modules") # shared CMake modules (XPackaging, XBuildTypes...)
+
+# nlohmann_json (public headers): of the system, else the copy installed with libx (Windows)
+find_path(libx_JSON_INCLUDE nlohmann/json.hpp HINTS "${PACKAGE_PREFIX_DIR}/include/x/thirdparty/json")
+if(NOT libx_JSON_INCLUDE)
+    set(libx_FOUND FALSE)
+    set(libx_NOT_FOUND_MESSAGE "nlohmann/json.hpp not found (json-devel, nlohmann-json3-dev, nlohmann-json)")
+    return()
+endif()
+
+function(_libx_add_section section)
+    if(TARGET x::${section})
+        return()
+    endif()
+
+    set(found FALSE)
+    foreach(entry "DEBUG:_debug" "ASAN:_asan" "OPTIMIZED:")
+        string(REPLACE ":" ";" entry "${entry};")
+        list(GET entry 0 config)
+        list(GET entry 1 suffix)
+        foreach(libdir "@CMAKE_INSTALL_LIBDIR@" "lib") # lib: Arch packages
+            set(library "${PACKAGE_PREFIX_DIR}/${libdir}/libx-${section}${suffix}.a")
+            if(EXISTS "${library}")
+                if(NOT found)
+                    add_library(x::${section} STATIC IMPORTED)
+                    set_target_properties(x::${section} PROPERTIES
+                        INTERFACE_INCLUDE_DIRECTORIES "${PACKAGE_PREFIX_DIR}/include"
+                        IMPORTED_LINK_INTERFACE_LANGUAGES CXX
+                    )
+                    set(found TRUE)
+                endif()
+                set_property(TARGET x::${section} APPEND PROPERTY IMPORTED_CONFIGURATIONS ${config})
+                set_property(TARGET x::${section} PROPERTY IMPORTED_LOCATION_${config} "${library}")
+                break()
+            endif()
+        endforeach()
+    endforeach()
+    if(NOT found)
+        return()
+    endif()
+
+    # Every other build type takes the Optimized library, as libutils does
+    foreach(config RELEASE RELWITHDEBINFO MINSIZEREL)
+        set_property(TARGET x::${section} PROPERTY MAP_IMPORTED_CONFIG_${config} Optimized)
+    endforeach()
+    set_property(TARGET x::${section} APPEND PROPERTY INTERFACE_LINK_OPTIONS "$<$<CONFIG:Asan>:-fsanitize=address>")
+endfunction()
+
+# Dependencies of the sections (order: a section comes after the ones it uses)
+set(_libx_sections app testkit)
+set(_libx_depends_app utils::utils)
+set(_libx_depends_testkit x::app)
+
+set_and_check(libx_INCLUDE_DIR "${PACKAGE_PREFIX_DIR}/include")
+foreach(section ${_libx_sections})
+    _libx_add_section(${section})
+    if(TARGET x::${section})
+        set_property(TARGET x::${section} PROPERTY INTERFACE_LINK_LIBRARIES ${_libx_depends_${section}})
+        if(libx_JSON_INCLUDE MATCHES "thirdparty")
+            set_property(TARGET x::${section} APPEND PROPERTY INTERFACE_INCLUDE_DIRECTORIES "${libx_JSON_INCLUDE}")
+        endif()
+        if(WIN32 AND section STREQUAL "app")
+            set_property(TARGET x::${section} APPEND PROPERTY INTERFACE_LINK_LIBRARIES advapi32)
+        endif()
+        set(libx_${section}_FOUND TRUE)
+    endif()
+endforeach()
+
+check_required_components(libx)

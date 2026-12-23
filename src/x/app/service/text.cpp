@@ -1,0 +1,103 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file text.cpp
+
+File Description:
+##  You know, I don t think there are good or bad descriptions,
+##  for me, life is all about functions...
+\**************************************************************/
+
+#define _Attribute
+#define _Exception
+#include <utils/utils.hpp>
+#include "x/app/service/Service.hpp"
+
+// One line of a unit or desktop file: a line break would add keys
+static const std::string& one_line(const std::string& text)
+{
+    if (text.find_first_of(std::string_view("\n\r\0", 3)) != std::string::npos)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "line break in: " + text);
+    return text;
+}
+
+// systemd: "%" specifiers and, in ExecStart, "$" variables
+static std::string unit_word(const std::string& word, const bool command)
+{
+    std::string result;
+
+    for (const char c: one_line(word)) {
+        if (c == '\\' || c == '"') result += '\\';
+        if (c == '%' || (c == '$' && command)) result += c;
+        result += c;
+    }
+    if (!word.empty() && word.find_first_of(" \t\"'\\;") == std::string::npos) return result;
+    return "\"" + result + "\"";
+}
+
+// Desktop entry specification: quoting of Exec, then the escape of the string values (backslash doubled)
+static std::string exec_word(const std::string& word)
+{
+    std::string quoted;
+    std::string result;
+
+    for (const char c: one_line(word)) {
+        if (std::string_view("\"`$\\").find(c) != std::string_view::npos) quoted += '\\';
+        if (c == '%') quoted += c;
+        quoted += c;
+    }
+    if (word.empty() || word.find_first_of(" \t\"'\\><~|&;$*?#()`") != std::string::npos) quoted = "\"" + quoted + "\"";
+    for (const char c: quoted) {
+        if (c == '\\') result += c;
+        result += c;
+    }
+    return result;
+}
+
+void x::app::check_name(const std::string& name)
+{
+    if (name.empty() || name.starts_with('.') || one_line(name).find_first_of("/\\") != std::string::npos)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "name: " + name);
+}
+
+std::string x::app::unit_text(const x::app::Unit& unit)
+{
+    std::string text = "[Unit]\nDescription=" + one_line(unit.description) + "\n";
+    std::string exec;
+
+    if (unit.command.empty()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "unit without command");
+    for (const std::string& target: unit.after)
+        text += "After=" + one_line(target) + "\n";
+    if (!unit.partOf.empty()) text += "PartOf=" + one_line(unit.partOf) + "\n";
+
+    for (const std::string& word: unit.command)
+        exec += (exec.empty() ? "" : " ") + unit_word(word, true);
+    text += "\n[Service]\nExecStart=" + exec + "\n";
+    for (const auto &[name, value]: unit.environment)
+        text += "Environment=" + unit_word(name + "=" + value, false) + "\n";
+    text += "Restart=" + one_line(unit.restart) + "\nRestartSec=" + std::to_string(unit.restartSeconds) + "\n";
+    if (unit.nice.has_value()) text += "Nice=" + std::to_string(*unit.nice) + "\n";
+
+    return text + "\n[Install]\nWantedBy=" + one_line(unit.wantedBy) + "\n";
+}
+
+std::string x::app::desktop_entry(const std::string& name, const std::vector<std::string>& command, const std::string& description)
+{
+    std::string exec;
+
+    if (command.empty()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "entry without command");
+    for (const std::string& word: command)
+        exec += (exec.empty() ? "" : " ") + exec_word(word);
+    return "[Desktop Entry]\nType=Application\nName=" + one_line(name) + "\nComment=" + one_line(description)
+        + "\nExec=" + exec + "\nTerminal=false\n";
+}

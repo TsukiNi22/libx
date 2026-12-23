@@ -1,0 +1,17 @@
+#ifndef X_VERSION_H
+    #define X_VERSION_H
+    //----------------------------------------------------------------//
+    /* DEFINE */
+    #define LIBX_VERSION "@PROJECT_VERSION@"
+
+    //----------------------------------------------------------------//
+    /* INCLUDE */
+    #include <string_view> // std::string_view
+
+namespace x { // namespace start
+
+inline constexpr std::string_view version = "v" LIBX_VERSION; // of the headers
+
+} // namespace end
+
+#endif /* X_VERSION_H */
