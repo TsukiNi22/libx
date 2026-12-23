@@ -125,8 +125,8 @@ int x::app::Command::wait(void)
 void x::app::Command::kill(void)
 {
     if (!this->_impl || this->_impl->waited) return;
-    this->_impl->process.kill();
-    (void)this->wait(); // no zombie left
+    this->_impl->process.kill(); // waits for the end too: no zombie left
+    this->_impl->waited = true;
     this->_impl->code = -1;
 }
 
