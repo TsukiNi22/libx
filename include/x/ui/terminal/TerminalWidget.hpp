@@ -54,7 +54,7 @@ struct TerminalRelay {
     QWidget* widget = nullptr;
 };
 
-// What the user just typed or pasted, after the terminal sent it
+// What the user just typed or pasted, told before the terminal sends it
 struct Typed {
     std::string bytes;                 // sent to this terminal, encoded for the modes of its screen
     std::string text;                  // composed or pasted text before the encoding, empty for a key
@@ -154,7 +154,8 @@ class TerminalWidget: public QAbstractScrollArea {
         _cold inline void onInput(std::function<void(const std::string&)> input) {this->_input = std::move(input);}; // bytes typed (without a session)
         _cold inline void onResize(std::function<void(x::term::Size)> resized)   {this->_resized = std::move(resized);};
         _cold inline void onTitle(std::function<void(const QString&)> titled)    {this->_titled = std::move(titled);};
-        // Every key, composed text and paste (shortcut, menu, middle click); not the mouse reports
+        // Every key, composed text and paste (shortcut, menu, middle click); not the mouse reports. Called before the
+        // bytes are written: what it draws (a local echo) is there before the real echo
         _cold inline void onTyped(std::function<void(const x::ui::Typed&)> typed) {this->_typed = std::move(typed);};
 
         /* getter */

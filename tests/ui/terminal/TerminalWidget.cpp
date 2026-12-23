@@ -163,9 +163,13 @@ TEST(TerminalWidget, TellsWhatWasTyped)
     x::ui::TerminalWidget terminal;
     std::string sent;
     std::vector<x::ui::Typed> typed;
+    std::vector<std::string> before; // what was already sent at each call
 
     terminal.onInput([&sent](const std::string& bytes) {sent += bytes;});
-    terminal.onTyped([&typed](const x::ui::Typed& value) {typed.push_back(value);});
+    terminal.onTyped([&](const x::ui::Typed& value) {
+        typed.push_back(value);
+        before.push_back(sent);
+    });
 
     x::testkit::UiDriver driver(terminal);
     terminal.setFocus();
@@ -185,6 +189,7 @@ TEST(TerminalWidget, TellsWhatWasTyped)
     EXPECT_TRUE(typed[1].pasted);
     EXPECT_FALSE(typed[1].key);
     EXPECT_EQ(sent, "aone");
+    EXPECT_EQ(before, (std::vector<std::string>{"", "a"})); // told before the write
 
     terminal.feed("\x1b[6n"); // an answer of the terminal is not typed by the user
     EXPECT_EQ(typed.size(), 2u);

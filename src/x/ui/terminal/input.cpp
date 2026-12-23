@@ -84,8 +84,8 @@ void x::ui::TerminalWidget::keyPressEvent(QKeyEvent* event)
     bar->setValue(bar->maximum()); // typing returns to the live view
 
     const std::string bytes = x::term::encode_key(*key, this->_vt.modes());
+    if (this->_typed && !bytes.empty()) this->_typed({bytes, {}, key, false}); // before the write: no echo yet
     this->send_(bytes);
-    if (this->_typed && !bytes.empty()) this->_typed({bytes, {}, key, false});
     this->viewport()->update();
 }
 
@@ -95,8 +95,8 @@ void x::ui::TerminalWidget::inputMethodEvent(QInputMethodEvent* event)
 
     event->accept();
     if (text.empty() || this->_readOnly) return;
-    this->send_(text);
     if (this->_typed) this->_typed({text, text, std::nullopt, false});
+    this->send_(text);
 }
 
 void x::ui::TerminalWidget::sendMouse_(const QPointF& at, const x::term::MouseButton button, const x::term::MouseAction action, const Qt::KeyboardModifiers modifiers)

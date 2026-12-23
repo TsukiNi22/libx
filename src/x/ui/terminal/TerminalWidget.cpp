@@ -244,8 +244,8 @@ void x::ui::TerminalWidget::paste(void)
 
     if (text.empty() || this->_readOnly) return;
     const std::string bytes = x::term::encode_paste(text, this->_vt.modes());
-    this->send_(bytes);
     if (this->_typed) this->_typed({bytes, text, std::nullopt, true});
+    this->send_(bytes);
 }
 
 void x::ui::TerminalWidget::clear(void)
