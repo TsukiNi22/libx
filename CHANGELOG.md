@@ -14,7 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release]
+## v0.1.0 - 2026-12-23
 
-### In Progress
-- Idea document, architecture and roadmap (`docs/dev/`), no code yet
+### Added
+- `x::app`: folders of an application (XDG, Windows), atomic private files; JSON / TOML settings by dotted keys
+  (comments of TOML kept, invalid file never overwritten) with a typed schema and a `QString` adapter; audit log
+  (JSON lines per day) and rotated text log; common command line options and bash / zsh / fish completions; systemd
+  user service, autostart, single instance lock; doctor report
+- `x::testkit`: sandbox of the folders of a test, fuzzing of the parsers
+- CI: reusable workflows (decide, lint, unit tests, packages, release, docs) and their scripts
+- CMake: `find_package(libx COMPONENTS ...)`, packaging modules (`XPackaging`, `XBuildTypes`), MinGW toolchain
+- Packages `libx`, `libx-dev`, `libx-op` / `-db` / `-as` and `mingw64-libx*`; `setup.sh`
+- Documentation: idea, architecture and roadmap (`docs/dev/`), technical page (`docs/index.html`)

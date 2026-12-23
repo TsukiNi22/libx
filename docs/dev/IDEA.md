@@ -43,6 +43,8 @@ the rework session confirms it.
 | `app` | Paths, TOML settings, audit log, service and autostart, single instance, CLI conventions | all | all five |
 | `suite` | App manifest `xsuite.toml`, status report, update check, signature check | new | all five (add manifest) |
 | `ci` | Reusable workflows, CPack and MinGW CMake modules, install scripts | existing repos | all five |
+| `testkit` | Test support and the tools to try a running app: sandbox, fakes, drivers, security checks | tests of the apps | all five |
+| `mcp` | JSON-RPC server, tool registry, permission levels | xcluster, xnote | xcluster, xnote |
 
 ## Forecast per application
 What each app is expected to need, so the library is designed for it from the start.
@@ -69,16 +71,18 @@ Needs known now, to design early:
 | Window placement backends (GNOME, KDE, Hyprland, Sway, X11, Windows) | xscene, xmouse | `desktop` |
 | Parity between a Qt view and a web view | xdraft | `ui` + `web` design tokens |
 
-## Extra ideas (proposed, not validated)
+## Extras (all validated, round 3)
 
-| Idea | Value | Cost |
-| ---- | ----- | ---- |
-| `mcp`: JSON-RPC server, tool registry, permission levels (recommended) | 3 apps need it | M |
-| `testkit`: fake network, fake PTY, end-to-end harness (recommended) | safer extractions | M |
-| `doctor`: common `--doctor` report of dependencies and backends | less support | S |
-| Shared HTML documentation assets | one doc look, less copy | S |
-| Job runner with progress, cancel and resume | xmesh, xdump, xsuite | M |
-| Single CLI convention (`--tty`, `--gui`, `--web`, completions) | consistency | S |
+| Extra | Content | Where | When |
+| ----- | ------- | ----- | ---- |
+| `testkit` | tools an agent or a test uses to try an app by itself: sandbox, fuzz, fake network, fake PTY, end-to-end harness, driver of a real instance (screen read and keys, Qt, web), security checks (parsers, pairing, permissions, TLS, open ports) | `testkit` | grows with each milestone, from what the tests need |
+| `mcp` | JSON-RPC server, tool registry, permission levels | `mcp` | M2 (needs `security` and `net`) |
+| `doctor` | common `--doctor` report of dependencies and backends | `app` | M1 |
+| Command line | one convention (`--tty`, `--gui`, `--web`, `--json`, completions); existing options keep working | `app` | M1 |
+| Job runner | progress, cancel, resume | `app` | first consumer; its API is foreseen in M1 |
+| Shared design | one source of colours, spacing, type and light / dark modes for Qt, web and HTML docs; common components (buttons, forms, popups, tables, toasts, settings page, pairing page) | `design`, `ui`, `web` | survey now, code in M4 |
+
+`testkit` takes the common part of what the apps' own test harnesses already do: no second framework.
 
 ## Platforms
 
@@ -120,8 +124,8 @@ parser (protocol, pairing code, manifest), no custom cryptography (OpenSSL only)
 | 2 | Production starts now, in a dedicated session |
 | 2 | All ten sections kept |
 | after 2 | libx is applied to all existing apps, after each release, by their rework session |
+| 3 | All six extras kept; `testkit` also serves agents trying an app; design tokens and components shared by Qt, web and docs |
 
 ## Open points
 - Which sections are ready before the current rework of the existing apps ends.
-- Extra ideas above: which to add.
 - Name: `libx` also exists on PyPI (unrelated JavaScript / Python space, no Linux package found).

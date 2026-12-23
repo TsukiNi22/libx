@@ -46,11 +46,14 @@ libx/
 ├── include/x/ · src/x/ · tests/
 │   ├── app/                  base of every program
 │   │   ├── paths/            config, data, cache, runtime folders
-│   │   ├── settings/         TOML load, check, save
+│   │   ├── settings/         TOML and JSON load, check, save
 │   │   ├── log/              application and audit log
-│   │   ├── cli/              common options and messages
-│   │   ├── service/          autostart, single instance
-│   │   └── privilege/        one shown action run as root / administrator
+│   │   ├── cli/              common options, completions
+│   │   ├── service/          user service, autostart, single instance
+│   │   ├── doctor/           report of dependencies and backends
+│   │   ├── job/              progress, cancel, resume (with its first consumer)
+│   │   ├── privilege/        one shown action run as root / administrator (with its first consumer)
+│   │   └── platform/         linux/, windows/
 │   ├── security/
 │   │   ├── crypto/           OpenSSL wrappers, secret store
 │   │   ├── tls/              certificates, post-quantum TLS 1.3, pinning
@@ -70,10 +73,12 @@ libx/
 │   │   └── platform/         linux/, windows/, macos/
 │   ├── ui/                   Qt: theme/, widgets/, tray/
 │   ├── web/                  asset embedding and serving
-│   └── suite/
-│       ├── manifest/         xsuite.toml
-│       ├── status/           version, running, service
-│       └── update/           check, signature
+│   ├── suite/
+│   │   ├── manifest/         xsuite.toml
+│   │   ├── status/           version, running, service
+│   │   └── update/           check, signature
+│   ├── mcp/                  JSON-RPC server, tool registry, permission levels
+│   └── testkit/              sandbox, fuzz, fakes, drivers of a running app, security checks
 ├── design/                   colours, spacing, shortcuts, texts (EN / FR): read by ui/ and web/
 ├── web/                      components/, theme/
 ├── android/shell/            webview, camera, QR, self-update
@@ -92,10 +97,16 @@ libx/
 | `web` | `net`, `app` |
 | `ui` | `app`, `term` (terminal widget) |
 | `suite` | `net`, `security`, `app` |
+| `mcp` | `net`, `security`, `app` |
+| `testkit` | `app`, and the section it fakes or drives |
 
-No arrow goes the other way.
+No arrow goes the other way. No section uses `testkit`: only tests and tools link it.
 
 ## Conventions
-- Namespace `x::<section>`; `find_package(libx 0.1 COMPONENTS app security)` `(assumed)`.
-- One CMake target and one package component per section.
+- Namespace `x::<section>`; `find_package(libx 0.1 COMPONENTS app testkit)` `(assumed)`.
+- One CMake target and one `find_package` component per section (`cmake/internal/XSections.cmake`).
+- Packages: `libx-op` / `-db` / `-as` hold every section, `libx-dev` the headers and CMake files; a section gets
+  its own packages only when it brings heavy dependencies (`ui`, `desktop`) `(assumed)`.
+- Errors: `utils::exception::ErrorException` with libutils codes; no external exception header (one per program,
+  left to the application).
 - No C API in the first version `(assumed)`.
