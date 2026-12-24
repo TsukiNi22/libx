@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file Session.cpp
@@ -22,6 +22,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/security/tls/Session.hpp"
 #include "x/security/crypto/hash.hpp"
+#include <openssl/x509v3.h>
 #include <openssl/x509.h>
 #include <openssl/ssl.h>
 #include <openssl/err.h>
@@ -48,10 +49,15 @@ struct x::security::Session::Impl {
         this->closed = true;
         if (reason != SSL_ERROR_ZERO_RETURN) {
             const unsigned long code = ::ERR_get_error();
+            const long verified = ::SSL_get_verify_result(this->ssl);
             char text[256] = "connection refused by TLS";
 
             if (code != 0) ::ERR_error_string_n(code, text, sizeof(text));
             this->error = text;
+            // A client checking the certificate says why it refused it
+            if (!::SSL_is_server(this->ssl) && (::SSL_get_verify_mode(this->ssl) & SSL_VERIFY_PEER) != 0 && verified != X509_V_OK) {
+                this->error = std::string("certificate refused: ") + ::X509_verify_cert_error_string(verified);
+            }
         }
         ::ERR_clear_error();
         return true;
@@ -86,6 +92,31 @@ struct x::security::Session::Impl {
         this->waiting.clear();
     };
 };
+
+/*
+ * The name asked to the server (SNI) and, for a context checking certificates, expected in the one it shows.
+ * An IP address is expected among the addresses of the certificate and never sent (RFC 6066).
+ */
+static void expect_name(SSL* ssl, std::string_view serverName)
+{
+    const bool checked = (::SSL_get_verify_mode(ssl) & SSL_VERIFY_PEER) != 0;
+    const bool address = serverName.find(':') != std::string_view::npos || serverName.find_first_not_of("0123456789.") == std::string_view::npos;
+    std::string name(address ? serverName.substr(0, serverName.find('%')) : serverName); // without the zone
+
+    if (!address && name.ends_with('.')) name.pop_back();
+    if (!name.empty() && !address) (void)SSL_set_tlsext_host_name(ssl, const_cast<char*>(name.c_str()));
+    if (!checked) return;
+
+    bool expected = false;
+
+    if (!name.empty() && address) {
+        expected = ::X509_VERIFY_PARAM_set1_ip_asc(::SSL_get0_param(ssl), name.c_str()) == 1;
+    } else if (!name.empty()) {
+        ::SSL_set_hostflags(ssl, X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS);
+        expected = ::SSL_set1_host(ssl, name.c_str()) == 1;
+    }
+    if (!expected) throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "No server name to check the certificate against");
+}
 
 _hot bool x::security::Session::feed(std::string_view network, std::string& plain)
 {
@@ -221,7 +252,7 @@ x::security::Session::Session(const x::security::Context& context, std::string_v
         return;
     }
     ::SSL_set_connect_state(this->_impl->ssl);
-    if (!serverName.empty()) (void)SSL_set_tlsext_host_name(this->_impl->ssl, const_cast<char*>(std::string(serverName).c_str()));
+    expect_name(this->_impl->ssl, serverName);
     this->_impl->handshake();
 }
 

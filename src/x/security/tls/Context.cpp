@@ -8,19 +8,22 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file Context.cpp
 
 File Description:
-##  Post-quantum TLS 1.3 settings of a server or of a client
+##  Post-quantum TLS 1.3 settings of a server or of a client, TLS settings of a client of any web server
 \**************************************************************/
 
 #define _Exception
 #define _Attribute
 #include <utils/utils.hpp>
+#include "x/security/platform/authorities.hpp"
 #include "x/security/tls/Context.hpp"
+#include "x/security/tls/policy.hpp"
+#include "x/app/paths/files.hpp"
 #include "x/app/text.hpp"
 #include <openssl/crypto.h>
 #include <openssl/x509.h>
@@ -28,8 +31,16 @@ File Description:
 #include <openssl/pem.h>
 #include <openssl/err.h>
 #include <algorithm>
+#include <optional>
 #include <mutex>
 #include <map>
+
+//----------------------------------------------------------------//
+/* DEFINE */
+// Servers of others: larger curves too, a certificate of TLS 1.2 having to use one of the list
+#define X_TLS_GROUPS_WEB "X25519MLKEM768:X25519:secp256r1:secp384r1:secp521r1"
+#define X_TLS_GROUPS_WEB_CLASSIC "X25519:secp256r1:secp384r1:secp521r1"
+#define X_TLS12_CIPHERS "ECDHE+AESGCM:ECDHE+CHACHA20:DHE+AESGCM:DHE+CHACHA20" // forward secrecy and AEAD only
 
 using SslContextPtr = std::shared_ptr<SSL_CTX>;
 
@@ -105,6 +116,35 @@ static void use_identity(SSL_CTX* context, const x::security::Identity& identity
     if (!used) tls_error("Bad TLS private key");
 }
 
+// The authorities of a PEM file, instead of those of the system
+static void trust_file(SSL_CTX* context, const std::filesystem::path& authority)
+{
+    const std::optional<std::string> content = x::app::read_file(authority);
+
+    if (!content) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "No authority file");
+
+    const std::unique_ptr<BIO, decltype(&::BIO_free)> certificates{::BIO_new_mem_buf(content->data(), static_cast<int>(content->size())), &::BIO_free};
+    X509_STORE* store = ::SSL_CTX_get_cert_store(context);
+    std::size_t count = 0;
+
+    if (!certificates) tls_error("Authority file not read");
+    while (X509* certificate = ::PEM_read_bio_X509(certificates.get(), nullptr, nullptr, nullptr)) {
+        const bool added = ::X509_STORE_add_cert(store, certificate) == 1;
+
+        ::X509_free(certificate);
+        if (!added) tls_error("Authority refused");
+        ++count;
+    }
+    ::ERR_clear_error(); // end of the file
+    if (count == 0) throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "No certificate in the authority file");
+}
+
+// A client is known by the fingerprint of its certificate, not by who signed it
+static int accept_certificate(int, X509_STORE_CTX*)
+{
+    return 1;
+}
+
 // SNI of the client: the identity registered for this name, else the default one
 static int select_identity(SSL* ssl, int*, void* argument)
 {
@@ -163,6 +203,41 @@ _cold _nodiscard x::security::Context x::security::Context::client(const bool st
 
     ::SSL_CTX_set_verify(context._state->context.get(), SSL_VERIFY_NONE, nullptr); // pinned by the caller
     return context;
+}
+
+_cold _nodiscard x::security::Context x::security::Context::web(const std::filesystem::path& authority)
+{
+    x::security::Context context(x::security::TlsRole::Client, false);
+    SSL_CTX* handle = context._state->context.get();
+    const char* groups = x::security::pq_available() ? X_TLS_GROUPS_WEB : X_TLS_GROUPS_WEB_CLASSIC;
+
+    // Servers of others: TLS 1.2 still answers
+    if (::SSL_CTX_set_min_proto_version(handle, TLS1_2_VERSION) != 1
+        || ::SSL_CTX_set_max_proto_version(handle, 0) != 1
+        || SSL_CTX_set1_groups_list(handle, const_cast<char*>(groups)) != 1
+        || ::SSL_CTX_set_cipher_list(handle, X_TLS12_CIPHERS) != 1) {
+        tls_error("TLS settings refused");
+    }
+    (void)::SSL_CTX_set_options(handle, SSL_OP_NO_RENEGOTIATION);
+    ::SSL_CTX_set_verify(handle, SSL_VERIFY_PEER, nullptr); // the Session checks the name too
+    if (authority.empty()) x::security::platform::load_authorities(handle);
+    else trust_file(handle, authority);
+    return context;
+}
+
+void x::security::detail::ignore_authorities(const x::security::Context& context) // xstyle: ignore CPP-SINGLE-STATEMENT (keeps OpenSSL out of the header)
+{
+    ::SSL_CTX_set_verify(static_cast<SSL_CTX*>(context.handle()), SSL_VERIFY_NONE, nullptr);
+}
+
+void x::security::detail::require_peer_certificate(const x::security::Context& context) // xstyle: ignore CPP-SINGLE-STATEMENT (keeps OpenSSL out of the header)
+{
+    ::SSL_CTX_set_verify(static_cast<SSL_CTX*>(context.handle()), SSL_VERIFY_PEER | SSL_VERIFY_FAIL_IF_NO_PEER_CERT, &accept_certificate);
+}
+
+void x::security::detail::present_identity(const x::security::Context& context, const x::security::Identity& identity) // xstyle: ignore CPP-SINGLE-STATEMENT (use_identity is private to this file)
+{
+    use_identity(static_cast<SSL_CTX*>(context.handle()), identity);
 }
 
 x::security::Context& x::security::Context::operator=(Context&& other) noexcept = default;

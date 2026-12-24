@@ -7,6 +7,7 @@ libx is under the MIT license (see `LICENSE`). It also holds or uses the followi
 | [JSON for Modern C++](https://github.com/nlohmann/json) | 3.x | MIT | public headers of libx |
 | [toml++](https://github.com/marzer/tomlplusplus) | 3.x | MIT | built inside `x::app` |
 | [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) | 1.x | MIT | built inside `x::security` (`src/x/security/pairing/qrcodegen/`) |
+| [BIP-39 English word list](https://github.com/trezor/python-mnemonic) | - | MIT, Copyright (c) 2013-2016 Pavol Rusnak | built inside `x::security` (`src/x/security/tls/words.cpp`, full notice there) |
 | [jsQR](https://github.com/cozmo/jsQR) | 1.x | Apache 2.0 | QR code reader of the Android shell (`android/shell/vendor/`) |
 
 The Windows (`mingw64-`) packages hold a copy of the JSON for Modern C++ headers (`include/x/thirdparty/`).

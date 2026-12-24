@@ -44,7 +44,7 @@ _cold _nodiscard std::string x::security::normalize_code(std::string_view code)
     for (const char c: code) {
         const char upper = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
 
-        if (upper == '-' || upper == ' ') continue;
+        if (upper == '-' || std::isspace(static_cast<unsigned char>(upper))) continue; // a pasted code may end its line
         if (upper == 'O') result += '0';
         else if (upper == 'I' || upper == 'L') result += '1';
         else result += upper;

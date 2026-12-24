@@ -84,6 +84,8 @@ _nodiscard bool certificate_covers(std::string_view pem, std::string_view name);
 /* fingerprint */
 _nodiscard std::string fingerprint_text(std::string_view fingerprint); // "AB:CD:..."
 _nodiscard std::string fingerprint_short(std::string_view fingerprint); // first 8 bytes "ABCD EF01 ...", shown next to the code
+// Words of a fixed list of 2048, joined by '-', 11 bits each, to be read aloud and compared. count <= 23
+_nodiscard std::string fingerprint_words(std::string_view fingerprint, const std::size_t count = 6);
 
 } // namespace end
 

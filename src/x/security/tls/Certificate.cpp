@@ -25,6 +25,7 @@ File Description:
 #include "x/security/crypto/hash.hpp"
 #include "x/app/paths/files.hpp"
 #include "x/app/system.hpp"
+#include "words.hpp"
 #include <openssl/x509v3.h>
 #include <openssl/x509.h>
 #include <openssl/pem.h>
@@ -32,6 +33,7 @@ File Description:
 #include <openssl/ec.h>
 #include <functional>
 #include <algorithm>
+#include <cstdint>
 #include <cstring>
 #include <cctype>
 #include <memory>
@@ -40,6 +42,8 @@ File Description:
 //----------------------------------------------------------------//
 /* DEFINE */
 #define X_CERTIFICATE_RENEWAL std::chrono::days(7) // regenerated when it expires before
+#define X_FINGERPRINT_WORD_BITS 11 // a list of 2048 words
+#define X_FINGERPRINT_WORDS 23 // 253 of the 256 bits of a fingerprint
 
 using CertificatePtr = std::unique_ptr<X509, decltype(&::X509_free)>;
 using KeyPtr = std::unique_ptr<EVP_PKEY, decltype(&::EVP_PKEY_free)>;
@@ -224,6 +228,31 @@ _nodiscard std::string x::security::fingerprint_short(std::string_view fingerpri
         if (i != 0 && i % 2 == 0) text += ' ';
         text += digits[static_cast<unsigned char>(head[i]) >> 4];
         text += digits[static_cast<unsigned char>(head[i]) & 0x0F];
+    }
+    return text;
+}
+
+_nodiscard std::string x::security::fingerprint_words(std::string_view fingerprint, const std::size_t count)
+{
+    if (fingerprint.empty()) return {}; // not a certificate, as the other texts of it
+    if (count > X_FINGERPRINT_WORDS || count * X_FINGERPRINT_WORD_BITS > fingerprint.size() * 8) _unlikely {
+        // Fewer words than asked would be compared as if they were as strong
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "Not enough of a fingerprint for these words");
+    }
+
+    std::string text;
+    std::uint32_t pending = 0; // bits read, the low ones not yet in a word
+    std::size_t bits = 0;
+    std::size_t at = 0;
+
+    for (std::size_t word = 0; word < count; ++word) {
+        while (bits < X_FINGERPRINT_WORD_BITS) {
+            pending = (pending << 8) | static_cast<unsigned char>(fingerprint[at++]);
+            bits += 8;
+        }
+        bits -= X_FINGERPRINT_WORD_BITS;
+        if (!text.empty()) text += '-';
+        text += x::security::detail::fingerprint_word(pending >> bits);
     }
     return text;
 }

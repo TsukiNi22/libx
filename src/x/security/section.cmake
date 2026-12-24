@@ -18,6 +18,7 @@ x_section(security
         tls/Certificate.cpp
         tls/Context.cpp
         tls/Session.cpp
+        tls/words.cpp
 
         ## pairing
         pairing/code.cpp
@@ -35,6 +36,7 @@ x_section(security
 
         ## platform
         platform/${X_PLATFORM}/system.cpp
+        platform/${X_PLATFORM}/authorities.cpp
 
     DEPENDS
         x::app

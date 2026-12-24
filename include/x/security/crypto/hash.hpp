@@ -29,6 +29,7 @@ File Description:
     #include <cstdint>          // std::uint32_t
     #include <cstddef>          // std::size_t
     #include <memory>           // std::unique_ptr
+    #include <span>             // std::span
 
 struct evp_md_ctx_st; // the digest of OpenSSL, its headers stay out of this one
 
@@ -74,6 +75,12 @@ _hot _nodiscard bool constant_equal(std::string_view a, std::string_view b); // 
 /* derivation */
 _cold _nodiscard x::security::Bytes argon2id(std::string_view password, std::string_view salt, const x::security::Argon2Cost& cost = {}, const std::size_t length = 32); // throws Encryption
 _cold _nodiscard bool argon2id_available(void); // OpenSSL >= 3.2
+
+/* into the bytes of the caller */
+_hot void sha256(std::span<const std::byte> data, std::span<std::byte, 32> out); // throws Encryption
+_hot void hmac_sha256(std::span<const std::byte> key, std::span<const std::byte> message, std::span<std::byte, 32> out);
+_cold void argon2id(std::span<const std::byte> password, std::span<const std::byte> salt, std::span<std::byte> out,
+    const x::security::Argon2Cost& cost = {}); // the length is that of `out`, throws Encryption
 
 } // namespace end
 

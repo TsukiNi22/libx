@@ -22,9 +22,13 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/security/tls/Certificate.hpp"
 #include "x/testkit/security/checks.hpp"
+#include "x/security/crypto/bytes.hpp"
+#include "x/security/crypto/hash.hpp"
 #include "x/testkit/Sandbox.hpp"
 #include <gtest/gtest.h>
+#include <algorithm>
 #include <fstream>
+#include <string>
 
 /* ------------------------------- Certificate ------------------------------- */
 
@@ -98,4 +102,38 @@ TEST(Certificate, BrokenKeyReplaced)
     certificate.load(options());
     EXPECT_NE(certificate.fingerprint(), first);
     EXPECT_NE(certificate.identity().key.find("PRIVATE KEY"), std::string::npos);
+}
+
+TEST(Certificate, FingerprintWordsKnownVectors)
+{
+    // The vectors of BIP-39, the same bytes without their checksum
+    EXPECT_EQ(x::security::fingerprint_words(std::string(32, '\0')), "abandon-abandon-abandon-abandon-abandon-abandon");
+    EXPECT_EQ(x::security::fingerprint_words(std::string(32, '\x7F')), "legal-winner-thank-year-wave-sausage");
+    EXPECT_EQ(x::security::fingerprint_words(std::string(32, '\x80')), "letter-advice-cage-absurd-amount-doctor");
+    EXPECT_EQ(x::security::fingerprint_words(std::string(32, '\xFF'), 2), "zoo-zoo");
+}
+
+TEST(Certificate, FingerprintWordsListIsBip39)
+{
+    std::string list;
+
+    for (unsigned int index = 0; index < 2048; ++index) {
+        const std::string bits = {static_cast<char>(index >> 3), static_cast<char>((index << 5) & 0xFF)};
+
+        list += x::security::fingerprint_words(bits, 1) + '\n';
+    }
+    // english.txt of BIP-39
+    EXPECT_EQ(x::security::to_hex(x::security::sha256(list)), "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda");
+}
+
+TEST(Certificate, FingerprintWordsCount)
+{
+    const std::string fingerprint(32, '\x2A');
+    const std::string most = x::security::fingerprint_words(fingerprint, 23);
+
+    EXPECT_EQ(std::count(most.begin(), most.end(), '-'), 22);
+    EXPECT_TRUE(x::security::fingerprint_words(fingerprint, 0).empty());
+    EXPECT_TRUE(x::security::fingerprint_words("").empty());
+    EXPECT_THROW((void)x::security::fingerprint_words(fingerprint, 24), utils::exception::ErrorException);
+    EXPECT_THROW((void)x::security::fingerprint_words("abcd", 3), utils::exception::ErrorException);
 }

@@ -12,6 +12,7 @@ x_tests(security
         tls/Certificate.cpp
         tls/Context.cpp
         tls/Session.cpp
+        tls/web.cpp
 
         ## pairing
         pairing/code.cpp

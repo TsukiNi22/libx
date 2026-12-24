@@ -64,6 +64,7 @@ class Session {
 
         // ---------- Constructor --------- //
         // A client starts its handshake at once: take() holds the ClientHello. serverName: SNI sent ("" = none)
+        // With a web() context it is also checked against the certificate; an IP address is not sent as SNI
         explicit Session(const x::security::Context& context, std::string_view serverName = "");
         Session(Session&& other) noexcept;
 

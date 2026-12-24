@@ -39,6 +39,7 @@ TEST(code, Normalize)
 {
     EXPECT_EQ(x::security::normalize_code("o-i l"), "011");
     EXPECT_EQ(x::security::normalize_code("k7f-29q-xm4"), "K7F29QXM4");
+    EXPECT_EQ(x::security::normalize_code("\tK7F-29Q-XM4\r\n"), "K7F29QXM4");
     EXPECT_EQ(x::security::normalize_code(""), "");
 }
 

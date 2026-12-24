@@ -28,10 +28,22 @@ File Description:
 #include <openssl/kdf.h>
 #include <openssl/sha.h>
 #include <fstream>
-#define _Exception
-#define _Attribute
+#include <climits>
 #include <vector>
 #include <memory>
+
+// Never null: some calls of OpenSSL refuse a null pointer even for no byte
+_nodiscard static const unsigned char* input(std::span<const std::byte> data)
+{
+    static constexpr unsigned char nothing = 0;
+
+    return data.empty() ? &nothing : reinterpret_cast<const unsigned char*>(data.data());
+}
+
+_nodiscard static std::span<const std::byte> view(std::string_view data)
+{
+    return std::as_bytes(std::span(data));
+}
 
 _cold _nodiscard x::security::Bytes x::security::sha1(std::string_view data)
 {
@@ -45,8 +57,15 @@ _hot _nodiscard x::security::Bytes x::security::sha256(std::string_view data)
 {
     x::security::Bytes digest(SHA256_DIGEST_LENGTH, '\0');
 
-    ::SHA256(reinterpret_cast<const unsigned char*>(data.data()), data.size(), reinterpret_cast<unsigned char*>(digest.data()));
+    x::security::sha256(view(data), std::as_writable_bytes(std::span(digest)).first<SHA256_DIGEST_LENGTH>());
     return digest;
+}
+
+_hot void x::security::sha256(std::span<const std::byte> data, std::span<std::byte, 32> out)
+{
+    if (!::SHA256(input(data), data.size(), reinterpret_cast<unsigned char*>(out.data()))) _unlikely {
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "SHA256 failed");
+    }
 }
 
 _hot void x::security::Sha256::update(std::string_view data)
@@ -95,14 +114,19 @@ _cold _nodiscard x::security::Bytes x::security::sha256_file(const std::filesyst
 
 _hot _nodiscard x::security::Bytes x::security::hmac_sha256(std::string_view key, std::string_view message)
 {
-    x::security::Bytes mac(EVP_MAX_MD_SIZE, '\0');
+    x::security::Bytes mac(SHA256_DIGEST_LENGTH, '\0');
+
+    x::security::hmac_sha256(view(key), view(message), std::as_writable_bytes(std::span(mac)).first<SHA256_DIGEST_LENGTH>());
+    return mac;
+}
+
+_hot void x::security::hmac_sha256(std::span<const std::byte> key, std::span<const std::byte> message, std::span<std::byte, 32> out)
+{
     unsigned int size = 0;
 
-    if (!::HMAC(::EVP_sha256(), key.data(), static_cast<int>(key.size()), reinterpret_cast<const unsigned char*>(message.data()), message.size(), reinterpret_cast<unsigned char*>(mac.data()), &size)) _unlikely {
+    if (key.size() > INT_MAX || !::HMAC(::EVP_sha256(), input(key), static_cast<int>(key.size()), input(message), message.size(), reinterpret_cast<unsigned char*>(out.data()), &size)) _unlikely {
         throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "HMAC-SHA256 failed");
     }
-    mac.resize(size);
-    return mac;
 }
 
 _hot _nodiscard bool x::security::constant_equal(std::string_view a, std::string_view b)
@@ -118,32 +142,39 @@ _nodiscard static std::unique_ptr<EVP_KDF, decltype(&::EVP_KDF_free)> argon2_kdf
 
 _cold _nodiscard x::security::Bytes x::security::argon2id(std::string_view password, std::string_view salt, const x::security::Argon2Cost& cost, const std::size_t length)
 {
+    x::security::Bytes key(length, '\0');
+
+    x::security::argon2id(view(password), view(salt), std::as_writable_bytes(std::span(key)), cost);
+    return key;
+}
+
+_cold void x::security::argon2id(std::span<const std::byte> password, std::span<const std::byte> salt, std::span<std::byte> out,
+    const x::security::Argon2Cost& cost)
+{
     const std::unique_ptr<EVP_KDF, decltype(&::EVP_KDF_free)> kdf = argon2_kdf();
 
     if (!kdf) _unlikely {throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "Argon2id needs OpenSSL 3.2 or later");}
 
     const std::unique_ptr<EVP_KDF_CTX, decltype(&::EVP_KDF_CTX_free)> context{::EVP_KDF_CTX_new(kdf.get()), &::EVP_KDF_CTX_free};
-    std::string secret(password); // the parameters are not const
-    std::string nonce(salt);
-    x::security::Bytes key(length, '\0');
     std::uint32_t memory = cost.memory;
     std::uint32_t iterations = cost.iterations;
     std::uint32_t lanes = cost.lanes;
     std::uint32_t threads = 1;
+    // The parameters are not const but only read: no copy of the password here, OpenSSL wipes its own
     OSSL_PARAM params[] = {
-        ::OSSL_PARAM_construct_octet_string("pass", secret.data(), secret.size()),
-        ::OSSL_PARAM_construct_octet_string("salt", nonce.data(), nonce.size()),
+        ::OSSL_PARAM_construct_octet_string("pass", const_cast<unsigned char*>(input(password)), password.size()),
+        ::OSSL_PARAM_construct_octet_string("salt", const_cast<unsigned char*>(input(salt)), salt.size()),
         ::OSSL_PARAM_construct_uint32("memcost", &memory),
         ::OSSL_PARAM_construct_uint32("iter", &iterations),
         ::OSSL_PARAM_construct_uint32("lanes", &lanes),
         ::OSSL_PARAM_construct_uint32("threads", &threads),
         ::OSSL_PARAM_construct_end(),
     };
-    const bool derived = context && ::EVP_KDF_derive(context.get(), reinterpret_cast<unsigned char*>(key.data()), key.size(), params) > 0;
 
-    ::OPENSSL_cleanse(secret.data(), secret.size());
-    if (!derived) _unlikely {throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "Argon2id derivation failed");}
-    return key;
+    if (!context || ::EVP_KDF_derive(context.get(), reinterpret_cast<unsigned char*>(out.data()), out.size(), params) <= 0) _unlikely {
+        ::OPENSSL_cleanse(out.data(), out.size());
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "Argon2id derivation failed");
+    }
 }
 
 _cold _nodiscard bool x::security::argon2id_available(void) // xstyle: ignore CPP-SINGLE-STATEMENT (argon2_kdf is private to this file)

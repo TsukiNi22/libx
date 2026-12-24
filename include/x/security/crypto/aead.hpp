@@ -26,6 +26,8 @@ File Description:
     #include "bytes.hpp"        // x::security::Bytes
     #include <string_view>      // std::string_view
     #include <optional>         // std::optional
+    #include <cstddef>          // std::byte
+    #include <span>             // std::span
 
     //----------------------------------------------------------------//
     /* DEFINE */
@@ -39,6 +41,14 @@ namespace x::security { // namespace start
 /* PROTOTYPE */
 _hot _nodiscard x::security::Bytes aead_seal(std::string_view key, std::string_view nonce, std::string_view aad, std::string_view plain); // throws Encryption
 _hot _nodiscard std::optional<x::security::Bytes> aead_open(std::string_view key, std::string_view nonce, std::string_view aad, std::string_view sealed); // nullopt: forged or another key
+/*
+ * The same with the bytes of the caller: no copy of a secret is left behind (x::app::Secret). `sealed` is
+ * X_AEAD_TAG_SIZE longer than `plain`. Throws InvalidArgument: a size is wrong
+*/
+_hot void aead_seal(std::span<const std::byte> key, std::span<const std::byte> nonce, std::span<const std::byte> aad,
+    std::span<const std::byte> plain, std::span<std::byte> sealed); // throws Encryption
+_hot _nodiscard bool aead_open(std::span<const std::byte> key, std::span<const std::byte> nonce, std::span<const std::byte> aad,
+    std::span<const std::byte> sealed, std::span<std::byte> plain); // false: forged or another key, `plain` is zeros
 
 } // namespace end
 

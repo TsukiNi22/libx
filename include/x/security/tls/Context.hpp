@@ -25,6 +25,7 @@ File Description:
     #include <utils/utils.hpp>  // _cold, _nodiscard
     #include "Certificate.hpp"  // x::security::Identity
     #include <string_view>      // std::string_view
+    #include <filesystem>       // std::filesystem::path
     #include <memory>           // std::unique_ptr
     #include <string>           // std::string
 
@@ -68,6 +69,11 @@ class Context {
         /* factory */
         _cold _nodiscard static x::security::Context server(const x::security::Identity& identity, const bool strictPq = false); // throws Encryption
         _cold _nodiscard static x::security::Context client(const bool strictPq = false); // throws Encryption
+        /*
+         * For any web server (x::net::fetch): TLS 1.2 or newer, the certificate checked against the authorities of
+         * the system (Windows: its certificate store), or against those of the PEM file `authority`
+        */
+        _cold _nodiscard static x::security::Context web(const std::filesystem::path& authority = {}); // throws Encryption, Read
 
         // ------------ Operator ---------- //
         Context& operator=(Context&& other) noexcept;
