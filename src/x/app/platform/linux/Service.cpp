@@ -49,11 +49,13 @@ bool x::app::Service::installed(void) const
 {
     std::error_code error;
 
-    return std::filesystem::exists(this->file(), error);
+    // Beside a timer, the .service is the job of the timer
+    return std::filesystem::exists(this->file(), error) && !this->timerInstalled();
 }
 
 void x::app::Service::install(const x::app::Unit& unit) const
 {
+    this->removeTimer(); // one <name>.service: the timer would run the new unit
     x::app::write_file(this->file(), x::app::unit_text(unit), x::app::Access::Shared);
     (void)run(this->_systemctl, {"--user", "daemon-reload"});
 }

@@ -73,7 +73,7 @@ class Service {
 
     public:
         // ---------- Pre-Function -------- //
-        void install(const x::app::Unit& unit) const; // written and reloaded, not enabled
+        void install(const x::app::Unit& unit) const; // written and reloaded, not enabled, replaces the timer of this name
         void remove(void) const; // disabled, stopped, deleted
         bool control(std::string_view verb) const; // start, stop, restart, enable, disable; false: refused by systemctl
         _nodiscard bool active(void) const;

@@ -171,6 +171,17 @@ TEST(text, NoInjectedLine)
         service.removeTimer();
     }
 
+    TEST(Service, InstallReplacesTheTimer)
+    {
+        x::testkit::Sandbox sandbox;
+        const x::app::Service service("demo", "true");
+
+        EXPECT_TRUE(service.installTimer(daily()));
+        service.install(demo());
+        EXPECT_TRUE(service.installed());
+        EXPECT_FALSE(service.timerInstalled());
+    }
+
     TEST(Service, TimerRefused)
     {
         x::testkit::Sandbox sandbox;
