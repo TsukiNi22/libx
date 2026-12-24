@@ -87,7 +87,8 @@ _nodiscard x::app::PrivilegedResult run_privileged(const std::vector<std::string
 // The same with the tools of `tools` (its password is not used)
 _nodiscard x::app::PrivilegedResult run_privileged(const std::vector<std::string>& action, const x::app::Elevation elevation,
     const x::app::ElevationOptions& tools, const x::app::OutputLine& line);
-// With sudo and the password given by the application (Linux; Windows: the window of UAC asks, password unused)
+// With sudo and the password given by the application (Linux; Windows: the window of UAC asks, password unused).
+// `line` also gets what sudo says of a refused password, `output` is of the last attempt
 _nodiscard x::app::PrivilegedResult run_privileged(const std::vector<std::string>& action, const x::app::ElevationOptions& options, const x::app::OutputLine& line = {});
 
 } // namespace end

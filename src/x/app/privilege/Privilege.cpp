@@ -157,6 +157,7 @@ static SudoRun sudo_run(const std::vector<std::string>& command, const std::stri
 {
     utils::encapsulation::Pipe input = x::app::platform::new_pipe(); // its read end held until answered: no SIGPIPE
     utils::encapsulation::Pipe output = x::app::platform::new_pipe();
+    const x::app::OutputLine silent; // once refused: what sudo says of the closed input is not of the action
     Running running = {x::app::platform::start_child(command.front(), {command.begin() + 1, command.end()},
         {input.getRead(), output.getWrite(), output.getWrite()}, {})};
     const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + PROMPT_WAIT;
@@ -175,7 +176,12 @@ static SudoRun sudo_run(const std::vector<std::string>& command, const std::stri
         pending.append(buffer.data(), static_cast<std::size_t>(size));
         for (std::size_t found = pending.find(marker); found != std::string::npos; found = pending.find(marker)) {
             pending.erase(found, marker.size());
-            if (++run.prompts > 1 || input.getWrite() < 0) continue;
+            if (++run.prompts == 2) { // what was said before this second prompt is told, however it was read
+                std::string before = pending.substr(0, found);
+                pending.erase(0, found);
+                keep(run.result.output, before, line, true);
+            }
+            if (run.prompts > 1 || input.getWrite() < 0) continue;
 
             const std::optional<x::app::Secret> password = options.password(attempt);
             run.given = password.has_value();
@@ -186,9 +192,9 @@ static SudoRun sudo_run(const std::vector<std::string>& command, const std::stri
             }
             input.close();
         }
-        keep(run.result.output, pending, line, false);
+        keep(run.result.output, pending, run.prompts > 1 ? silent : line, false);
     }
-    keep(run.result.output, pending, line, true);
+    keep(run.result.output, pending, run.prompts > 1 ? silent : line, true);
 
     const utils::encapsulation::Status status = x::app::platform::wait_child(running.child);
     running.reaped = true;

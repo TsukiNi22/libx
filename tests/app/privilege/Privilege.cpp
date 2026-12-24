@@ -192,8 +192,8 @@ TEST(Privilege, RefusedCommands)
         EXPECT_EQ(result.code, 3);
         EXPECT_FALSE(result.refused);
         EXPECT_EQ(asked, (std::vector<int>{0, 1}));
-        EXPECT_EQ(result.output, "done\n");
-        EXPECT_EQ(lines, std::vector<std::string>{"done"});
+        EXPECT_EQ(result.output, "done\n"); // of the last attempt
+        EXPECT_EQ(lines, (std::vector<std::string>{"Sorry, try again.", "done"}));
     }
 
     TEST(PrivilegePassword, Refused)
