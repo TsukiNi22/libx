@@ -3,6 +3,8 @@ name: x - Packages (CI/CD)
 # Packages of the calling project (target package_release): RPM, DEB and Arch, plus the mingw64- ones,
 # checked, uploaded as artifacts, their RPM signed (the artifacts are what x-release.yml attaches), then
 # published on its gh-pages (fedora/, debian/, arch/).
+# Windows: windows-bundle gives the zip, windows-setup its installer, which is installed, run and uninstalled on a
+# Windows runner before anything is signed, published or released.
 # Secrets: GPG_PRIVATE_KEY (base64), GPG_KEY_ID, GPG_PASSPHRASE; without them the RPM stay unsigned.
 on:
   workflow_call:
@@ -30,6 +32,22 @@ on:
         description: "Arguments of ci/scripts/bundle-windows.sh: program.exe build/name-windows-x64.zip [files...] (the zip in build/); empty: none"
         type: string
         default: ""
+      windows-setup:
+        description: "Installer of the windows-bundle zip: one option of ci/scripts/make-setup.sh by line (name, icon, license, shortcut, autostart, firewall, path, extra...); empty: none"
+        type: string
+        default: ""
+      windows-smoke:
+        description: "PowerShell run on the program installed by the setup (SMOKE_EXE, SMOKE_FOLDER); empty: only --version and --help"
+        type: string
+        default: ""
+      windows-gui:
+        description: "Arguments of the windows of the installed program which must stay open, one run by line ('\"\"': no argument); empty: none"
+        type: string
+        default: ""
+      windows-gui-seconds:
+        description: "Seconds each window of windows-gui must stay open"
+        type: number
+        default: 8
       windows:
         type: boolean
         default: true
@@ -130,6 +148,11 @@ jobs:
   windows:
     if: inputs.windows
     runs-on: ${{ inputs.runner }}
+    outputs:
+      app: ${{ steps.setup.outputs.app }}
+      exe: ${{ steps.setup.outputs.exe }}
+      path: ${{ steps.setup.outputs.path }}
+      setup: ${{ steps.setup.outputs.setup }}
     defaults:
       run:
         shell: bash
@@ -194,6 +217,23 @@ jobs:
           command -v zip > /dev/null || dnf install -y zip
           bash .libx/ci/scripts/bundle-windows.sh "${words[@]}"
 
+      - name: Make the setup.exe
+        id: setup
+        if: inputs.windows-setup != ''
+        env:
+          BUNDLE: ${{ inputs.windows-bundle }}
+          SETUP: ${{ inputs.windows-setup }}
+        run: |
+          read -ra words <<< "$BUNDLE"
+          if [[ ${#words[@]} -lt 2 ]]; then
+            echo "::error::windows-setup needs windows-bundle"
+            exit 1
+          fi
+          command -v makensis > /dev/null || dnf install -y mingw32-nsis
+          command -v unzip > /dev/null || dnf install -y unzip
+          printf '%s\n' "$SETUP" > "$RUNNER_TEMP/setup.conf"
+          bash .libx/ci/scripts/make-setup.sh --config "$RUNNER_TEMP/setup.conf" "${words[1]}"
+
       - name: Upload compiled packages
         uses: actions/upload-artifact@v6
         with:
@@ -202,14 +242,56 @@ jobs:
             build/*.rpm
             build/*.deb
             build/*.zip
+            build/*-setup.exe
           retention-days: 1
+
+  # The setup.exe on a real Windows: nothing is signed, published nor released when it fails
+  windows-smoke:
+    needs: windows
+    if: inputs.windows && inputs.windows-setup != ''
+    runs-on: windows-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Checkout the CI scripts
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .libx
+
+      - name: Download the Windows packages
+        uses: actions/download-artifact@v7
+        with:
+          name: compiled-packages-windows
+          path: windows
+
+      - name: Install, run and uninstall the program
+        shell: pwsh
+        env:
+          SETUP_FILE: ${{ needs.windows.outputs.setup }}
+          SETUP_APP: ${{ needs.windows.outputs.app }}
+          SETUP_EXE: ${{ needs.windows.outputs.exe }}
+          SETUP_PATH: ${{ needs.windows.outputs.path }}
+          APP_COMMAND: ${{ inputs.windows-smoke }}
+          APP_WINDOW: ${{ inputs.windows-gui }}
+          APP_SECONDS: ${{ inputs.windows-gui-seconds }}
+        run: |
+          .libx/ci/scripts/smoke-setup.ps1 -Setup "windows/$env:SETUP_FILE" -App $env:SETUP_APP -Exe $env:SETUP_EXE `
+            -PathEntry $env:SETUP_PATH -AppCommand $env:APP_COMMAND -Window $env:APP_WINDOW -Seconds $env:APP_SECONDS
 
   # A job of its own: the secrets never reach the one running the build of the project
   sign:
-    needs: [linux, windows]
+    needs: [linux, windows, windows-smoke]
     if: >-
       !cancelled() && needs.linux.result == 'success'
       && (needs.windows.result == 'success' || needs.windows.result == 'skipped')
+      && (needs.windows-smoke.result == 'success' || needs.windows-smoke.result == 'skipped')
     runs-on: ${{ inputs.runner }}
     defaults:
       run:
@@ -268,10 +350,11 @@ jobs:
           retention-days: 1
 
   publish:
-    needs: [linux, windows, sign]
+    needs: [linux, windows, windows-smoke, sign]
     if: >-
       !cancelled() && inputs.publish && needs.linux.result == 'success' && needs.sign.result == 'success'
       && (needs.windows.result == 'success' || needs.windows.result == 'skipped')
+      && (needs.windows-smoke.result == 'success' || needs.windows-smoke.result == 'skipped')
     runs-on: ${{ inputs.runner }}
     defaults:
       run:

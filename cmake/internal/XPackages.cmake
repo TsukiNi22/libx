@@ -50,7 +50,7 @@ elseif(LIBX_DEV_PACKAGE)
     set(x_json_deb "nlohmann-json3-dev")
     set(x_json_arch "nlohmann-json")
     if(WIN32) # the headers come with libx
-        set(x_requires_RPM mingw64-openssl) # Debian and Arch have no MinGW package of OpenSSL
+        set(x_requires_RPM mingw64-openssl mingw64-libpng mingw64-libjpeg-turbo) # Debian and Arch have no MinGW package of OpenSSL
         set(x_json_rpm "")
         set(x_json_deb "")
         set(x_json_arch "")

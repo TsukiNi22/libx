@@ -71,6 +71,10 @@ install(DIRECTORY ${CMAKE_SOURCE_DIR}/cmake/modules/
     DESTINATION ${X_CONFIG_DIR}/modules
     COMPONENT headers
 )
+install(DIRECTORY ${CMAKE_SOURCE_DIR}/cmake/templates/
+    DESTINATION ${X_CONFIG_DIR}/templates
+    COMPONENT headers
+)
 install(FILES ${CMAKE_SOURCE_DIR}/LICENSE ${CMAKE_SOURCE_DIR}/THIRD_PARTY_NOTICES.md
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/libx
     COMPONENT headers

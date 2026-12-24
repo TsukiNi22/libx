@@ -106,19 +106,156 @@ expect 1 grep -q secret-word "$STUB_LOG" # the passphrase goes by a file
 expect 0 sign a2V5 ID secret-word rpms # already signed: left as it is
 expect 1 test -s "$STUB_LOG"
 
-# bundle-windows.sh, when the cross compiler and zip are there
-if command -v x86_64-w64-mingw32-g++ > /dev/null && command -v zip > /dev/null && command -v unzip > /dev/null; then
+# bundle-windows.sh, against stand-ins of the sysroot, objdump and rpm: a binary says what it imports
+if command -v zip > /dev/null && command -v unzip > /dev/null; then
+    plugins="$work/sysroot/lib/qt6/plugins"
+    mkdir -p tools sysroot/bin "$plugins/platforms" "$plugins/iconengines" built
+    printf '#!/bin/bash\nsed -n "s/^IMPORT /\\tDLL Name: /p" "${@: -1}"\n' > tools/objdump
+    printf '#!/bin/bash\nexit 0\n' > tools/strip
+    cat > tools/rpm << 'EOF'
+#!/bin/bash
+case "$1" in
+    -qf) name="$(basename "${@: -1}" .dll)"; echo "mingw64-${name,,}" ;;
+    -qL) [[ "$2" == mingw64-libdemo ]] && echo "$STUB_LICENCE" ;;
+    -q) echo "${@: -1} 1.0: MIT (https://example.org)" ;;
+esac
+exit 0
+EOF
+    chmod +x tools/*
+    printf 'the licence\n' > LICENCE
+    export STUB_LICENCE="$work/LICENCE"
+    : > sysroot/lib/libkernel32.a
+    printf 'IMPORT libdeep.dll\nIMPORT KERNEL32.dll\n' > sysroot/bin/libdemo.dll
+    printf 'IMPORT KERNEL32.dll\n' > sysroot/bin/libdeep.dll
+    : > sysroot/bin/Qt6Gui.dll
+    : > sysroot/bin/Qt6Svg.dll
+    : > "$plugins/platforms/qwindows.dll"
+    printf 'IMPORT Qt6Svg.dll\n' > "$plugins/iconengines/qsvgicon.dll"
+
+    bundled() { # <arguments of bundle-windows.sh>
+        PATH="$work/tools:$PATH" MINGW_SYSROOT="$work/sysroot" OBJDUMP="$work/tools/objdump" \
+            STRIP="$work/tools/strip" bash "$scripts/bundle-windows.sh" "$@"
+    }
+
+    # A program without Qt, the case of an import differs from the one of its file
+    printf 'IMPORT LIBDEMO.dll\nIMPORT KERNEL32.dll\nIMPORT api-ms-win-crt-runtime-l1-1-0.dll\n' > cli.exe
+    expect 0 bundled cli.exe dist/cli-windows-x64.zip
+    unzip -Z1 dist/cli-windows-x64.zip > content
+    for file in cli.exe libdemo.dll libdeep.dll licenses/mingw64-libdemo/LICENCE licenses/mingw64-libdeep/NOTICE.txt \
+        licenses/THIRD_PARTY.txt; do
+        expect 0 grep -qxF -- "cli-windows-x64/$file" content
+    done
+    expect 1 grep -q -e platforms -e qt.conf content
+
+    # A Qt program: its plugins, and what they import
+    printf 'IMPORT Qt6Gui.dll\n' > gui.exe
+    expect 0 bundled gui.exe dist/gui-windows-x64.zip
+    unzip -Z1 dist/gui-windows-x64.zip > content
+    for file in qt.conf platforms/qwindows.dll iconengines/qsvgicon.dll Qt6Svg.dll; do
+        expect 0 grep -qxF -- "gui-windows-x64/$file" content
+    done
+
+    # Neither in the sysroot nor of Windows: an error which names it, unless its folder is given
+    printf 'IMPORT vcruntime140.dll\nIMPORT libown.dll\n' > own.exe
+    expect 1 bundled own.exe dist/own-windows-x64.zip
+    cp output refused
+    expect 0 grep -q 'libown.dll, imported by own.exe' refused
+    expect 0 grep -q 'vcruntime140.dll' refused
+    expect 1 test -e dist/own-windows-x64.zip
+    : > built/libown.dll
+    : > built/vcruntime140.dll
+    BUNDLE_DLL_PATH="$work/built" expect 0 bundled own.exe dist/own-windows-x64.zip
+else
+    echo "skipped: bundle-windows.sh (no zip)"
+fi
+
+# make-setup.sh, against a stand-in of makensis which keeps the settings it is given
+mkdir -p tools bundle/sub
+cat > tools/makensis << 'EOF'
+#!/bin/bash
+for argument in "$@"; do
+    [[ "$argument" == -DCONFIG=* ]] && cp "${argument#-DCONFIG=}" "$STUB_CONFIG"
+done
+: > "$(sed -n 's/^!define OUTFILE "\(.*\)"$/\1/p' "$STUB_CONFIG")"
+EOF
+chmod +x tools/makensis
+export STUB_CONFIG="$work/config.nsh"
+: > bundle/demo.exe
+: > bundle/sub/helper.dll
+printf '# the program\nname demo\nshortcut demo|--gui\nshortcut demo host|host --gui\nautostart --gui\n' > setup.conf
+printf 'firewall TCP:4000\npath\npublisher A $name\n' >> setup.conf
+
+MAKENSIS="$work/tools/makensis" GITHUB_OUTPUT="$work/setup-outputs" \
+    expect 0 bash "$scripts/make-setup.sh" --config setup.conf bundle
+expect 0 test -f demo-windows-x64-setup.exe
+for line in '!define VERSION "1.2.3"' '!define VERSION_4 "1.2.3.0"' '!define PUBLISHER "A $$name"' \
+    '!define ADD_PATH' '!define APP_RUN "demo"' '!define HAS_FIREWALL' '!define APP_AUTOSTART' \
+    'CreateShortcut "$SMPROGRAMS\demo\demo host.lnk" "$INSTDIR\demo.exe" "host --gui"' \
+    'program="$INSTDIR\demo.exe" protocol=TCP localport=4000' 'Delete "$INSTDIR\sub\helper.dll"' \
+    'RMDir "$INSTDIR\sub"' 'Push "demo.exe"' '!define APP_EXE "$INSTDIR\demo.exe"'; do
+    expect 0 grep -qF -- "$line" config.nsh
+done
+for line in exe=demo.exe path=true setup=demo-windows-x64-setup.exe; do
+    expect 0 grep -qxF -- "$line" setup-outputs
+done
+
+MAKENSIS="$work/tools/makensis" expect 1 bash "$scripts/make-setup.sh" bundle # no name
+MAKENSIS="$work/tools/makensis" expect 1 bash "$scripts/make-setup.sh" --name demo --exe other.exe bundle
+MAKENSIS="$work/tools/makensis" expect 1 bash "$scripts/make-setup.sh" --name demo --firewall TCP bundle
+MAKENSIS="$work/tools/makensis" expect 1 bash "$scripts/make-setup.sh" --name demo --shortcut 'a/b' bundle
+MAKENSIS="$work/tools/makensis" expect 1 bash "$scripts/make-setup.sh" --name demo --unknown value bundle
+
+# The template never removes a folder with what it holds, never stops a program and reads the 64-bit registry
+expect 1 grep -E '^[^;]*(RMDir /r|InstallDirRegKey|taskkill)' "$scripts/../windows/setup.nsi"
+expect 1 grep -E '^[^;]*RMDir /r' config.nsh
+for line in 'SetRegView 64' 'SetErrorLevel 2' 'ReadRegStr $0 HKLM "${APP_KEY}" "ListUninstall"'; do
+    expect 0 grep -qF -- "$line" "$scripts/../windows/setup.nsi"
+done
+
+# smoke-windows.sh, against stand-ins of wine: no prefix is left, only its own server is stopped
+if command -v zip > /dev/null && command -v unzip > /dev/null; then
+    mkdir -p tools smoked/demo-windows-x64
+    printf '#!/bin/bash\n[[ "$1" == wineboot ]] && mkdir -p "$WINEPREFIX"\necho "$*" >> "$STUB_WINE_LOG"\n' > tools/wine
+    printf '[[ "$*" != *broken* ]]\n' >> tools/wine
+    printf '#!/bin/bash\necho "$WINEPREFIX $*" >> "$STUB_SERVER_LOG"\n' > tools/wineserver
+    chmod +x tools/wine tools/wineserver
+    export STUB_WINE_LOG="$work/wine.log" STUB_SERVER_LOG="$work/server.log"
+    : > smoked/demo-windows-x64/demo.exe
+    (cd smoked && zip -qr ../demo-windows-x64.zip demo-windows-x64)
+
+    smoke() { # <arguments of smoke-windows.sh>
+        WINE="$work/tools/wine" WINESERVER="$work/tools/wineserver" SMOKE_DIR="$work/prefixes" \
+            bash "$scripts/smoke-windows.sh" "$@"
+    }
+    expect 0 smoke --run 'status --all' demo-windows-x64.zip -- bash -c 'test -f "$SMOKE_EXE"'
+    for argument in --version --help 'status --all'; do
+        expect 0 grep -qF -- "demo.exe $argument" wine.log
+    done
+    expect 0 grep -q "^$work/prefixes/.*/prefix -k\$" server.log
+    expect 1 smoke --run broken demo-windows-x64.zip
+    expect 1 smoke demo-windows-x64.zip -- false
+    expect 0 test -z "$(command ls -A prefixes)"
+else
+    echo "skipped: smoke-windows.sh (no zip)"
+fi
+
+# The real cross compiler, when there with its sysroot, zip and rpm; wine only with X_TEST_WINE=1
+if command -v x86_64-w64-mingw32-g++ > /dev/null && command -v zip > /dev/null && command -v unzip > /dev/null \
+    && command -v rpm > /dev/null && [[ -d /usr/x86_64-w64-mingw32/sys-root/mingw/bin ]]; then
     printf '#include <iostream>\nint main(void) {std::cout << "demo";}\n' > main.cpp
     printf 'notes\n' > NOTES
     x86_64-w64-mingw32-g++ main.cpp -o demo.exe
     expect 0 bash "$scripts/bundle-windows.sh" demo.exe dist/demo-windows-x64.zip NOTES
     unzip -Z1 dist/demo-windows-x64.zip > content
-    for file in demo.exe NOTES libstdc++-6.dll; do
+    for file in demo.exe NOTES libstdc++-6.dll licenses/THIRD_PARTY.txt; do
         expect 0 grep -qxF -- "demo-windows-x64/$file" content
     done
     expect 1 bash "$scripts/bundle-windows.sh" missing.exe dist/missing.zip
+    if [[ "${X_TEST_WINE:-}" == 1 ]]; then
+        expect 0 bash "$scripts/smoke-windows.sh" dist/demo-windows-x64.zip
+    fi
 else
-    echo "skipped: bundle-windows.sh (no cross compiler or zip)"
+    echo "skipped: bundle-windows.sh with the cross compiler (no compiler, sysroot, zip or rpm)"
 fi
 
 [[ "$failures" -eq 0 ]] && echo "CI scripts: ok"
