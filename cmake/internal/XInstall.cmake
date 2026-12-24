@@ -3,7 +3,8 @@ include(CMakePackageConfigHelpers)
 include(GNUInstallDirs)
 
 set(X_CONFIG_DIR ${CMAKE_INSTALL_DATADIR}/cmake/libx) # found on every distribution, lib64 or not
-set(LIBX_UTILS_VERSION 5.0.0)
+# 5.3.0: the first libutils with the observer mode symbol the libraries of libx link against
+set(LIBX_UTILS_VERSION 5.3.0)
 
 # the sections for the config of the installed package
 set(X_CONFIG_SECTIONS "")

@@ -28,7 +28,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # =========================
 # Requirement
 # =========================
-find_package(utils 5.0.0 CONFIG REQUIRED) # exceptions, arguments, attributes
+find_package(utils 5.3.0 CONFIG REQUIRED) # exceptions, arguments, attributes
 include(XThirdParty) # nlohmann_json (public headers) & toml++ (private)
 
 find_program(CCACHE_PROGRAM ccache)

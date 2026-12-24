@@ -44,6 +44,8 @@ a computer, and Windows installers.
   `x-packages.yml`
 
 ### Changed
+- The packages and `find_package(libx)` require libutils 5.3.0 or newer (the `-pre` packages for now): the libraries
+  do not link with an older one. Arch packages depend on the `-pre` ones
 - `desktop` needs libpng, and uses libjpeg when it is there; screen pictures of GNOME need the PipeWire headers at build
 - The manifest of `x_windows_resources` declares per monitor DPI awareness
 - The Windows installer never removes a folder: it refuses a non empty folder of something else, uninstalls the files of

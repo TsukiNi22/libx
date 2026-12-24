@@ -25,7 +25,7 @@ Documentation: <https://tsukini22.github.io/libx/docs/> · [CHANGELOG](CHANGELOG
 [Roadmap](docs/dev/ROADMAP.md) · [known limits](docs/dev/LIMITS.md).
 
 ## Dependencies
-- libutils 5 and [nlohmann/json](https://github.com/nlohmann/json) (public headers)
+- libutils 5.3.0 or newer (the `-pre` packages for now) and [nlohmann/json](https://github.com/nlohmann/json) (public headers)
 - OpenSSL 3 (`security`, `net`, `mcp`, `suite`), libX11 and libXfixes (`desktop`, Linux)
 - libpng (`desktop`), optional libjpeg (JPEG pictures) and PipeWire headers (screen pictures of GNOME)
 - Qt 6.5 (`ui`, its own packages), Python 3 (`web`: `x_web_pack()`)
@@ -58,7 +58,7 @@ sudo cmake --build build --target install_release
 
 ## Usage
 ```cmake
-find_package(utils 5.0.0 CONFIG REQUIRED)
+find_package(utils 5.3.0 CONFIG REQUIRED)
 find_package(libx 0.8 CONFIG REQUIRED COMPONENTS app web OPTIONAL_COMPONENTS ui)
 target_link_libraries(my_app PRIVATE x::app x::web utils::utils)
 x_web_pack(my_app FOLDER web NAME assets) # x::web::app::assets()

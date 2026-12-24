@@ -2,12 +2,12 @@ include_guard(GLOBAL)
 include(XPackaging)
 
 # libx-dev (headers, CMake), libx-db / -as / -op (libraries), libx (-dev + -op); mingw64-* without Asan
-# libutils: the stable or the -pre packages (Arch: no alternative in pacman, the stable one)
+# libutils: the stable or the -pre packages (Arch: no alternative in pacman, -pre while no stable one has the version)
 macro(x_libutils_requires OUT_RPM OUT_DEB OUT_ARCH PART)
     set(x_base "${X_PKG_PREFIX}libutils${PART}")
     set(${OUT_RPM} "(${x_base} >= ${LIBX_UTILS_VERSION} or ${x_base}-pre >= ${LIBX_UTILS_VERSION})")
     set(${OUT_DEB} "${x_base} (>= ${LIBX_UTILS_VERSION}) | ${x_base}-pre (>= ${LIBX_UTILS_VERSION})")
-    set(${OUT_ARCH} "${x_base}>=${LIBX_UTILS_VERSION}")
+    set(${OUT_ARCH} "${x_base}-pre>=${LIBX_UTILS_VERSION}")
 endmacro()
 
 x_packaging_begin(
