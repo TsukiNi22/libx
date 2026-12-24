@@ -22,8 +22,10 @@ File Description:
 #include "x/ui/widgets/basics.hpp"
 #include "x/ui/theme/Theme.hpp"
 #include <QStyledItemDelegate>
+#include <QHeaderView>
 #include <QHBoxLayout>
 #include <QScrollArea>
+#include <QTableView>
 #include <functional>
 #include <QPainter>
 #include <QStyle>
@@ -201,4 +203,8 @@ void x::ui::decorate_view(QAbstractItemView* view)
     view->setItemDelegate(new RowDelegate(view));
     view->setFocusPolicy(Qt::StrongFocus);
     view->setMouseTracking(true); // hover of the rows
+    if (QTableView* table = qobject_cast<QTableView*>(view)) { // room for the buttons and check boxes of the cells
+        table->verticalHeader()->setMinimumSectionSize(40);
+        table->verticalHeader()->setDefaultSectionSize(40);
+    }
 }

@@ -42,6 +42,10 @@ static QString value_of(const QString& token, const x::design::Scheme scheme)
     if (color) return x::ui::color(scheme, *color).name();
     for (const auto &[name, size]: SIZES)
         if (token == name) return QString::number(size) + "px";
+    if (token == QLatin1StringView("danger-hover")) {
+        const QColor danger = x::ui::color(scheme, x::design::Color::Danger);
+        return (scheme == x::design::Scheme::Dark ? danger.lighter(110) : danger.darker(112)).name();
+    }
     if (token == QLatin1StringView("info")) {
         const x::design::Rgb blue = x::design::terminal_color(scheme, 4); // the one of the terminal interfaces
         return QColor(blue.r, blue.g, blue.b).name();

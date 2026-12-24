@@ -52,6 +52,62 @@ static std::pair<QColor, QColor> colors_of(const x::term::Style& style)
     return {fg, bg};
 }
 
+// The font of a cell of this style, from the one of the view
+static QFont font_of(const QFont& base, const x::term::Style& style)
+{
+    QFont font = base;
+
+    font.setBold(style.has(x::term::Attribute::Bold));
+    font.setItalic(style.has(x::term::Attribute::Italic));
+    font.setUnderline(style.has(x::term::Attribute::Underline));
+    font.setStrikeOut(style.has(x::term::Attribute::Strike));
+    return font;
+}
+
+/*
+ * The text of the cells [from, to) of one style. A wide or combined character starts its own text: the grid
+ * stays aligned. `origin`: the baseline of the first column of the row
+*/
+static void draw_text(QPainter& p, const std::span<const x::term::Cell> row, const int from, const int to, const int cols,
+    const QPoint origin, const int cellWidth)
+{
+    const bool lined = p.font().underline() || p.font().strikeOut(); // drawn under spaces too
+    std::string text;
+    int start = from;
+    const std::function<void(const int)> flush = [&](const int next) {
+        if (text.find_first_not_of(' ') != std::string::npos || lined)
+            p.drawText(origin.x() + start * cellWidth, origin.y(), QString::fromStdString(text));
+        text.clear();
+        start = next;
+    };
+
+    for (int i = from; i < to; ++i) {
+        const x::term::Cell& cell = row[static_cast<std::size_t>(i)];
+        const bool wide = i + 1 < cols && row[static_cast<std::size_t>(i + 1)].ch == 0;
+
+        x::term::append_cell(cell, text);
+        // ch 0: the right half of a wide one, nothing to draw there
+        if (cell.ch == 0 || cell.ch >= 0x2E80 || wide) flush(i + 1);
+    }
+    (void)flush(to);
+}
+
+// A hollow one when the widget doesn't take the keys, else of the shape asked (DECSCUSR)
+static void draw_cursor(QPainter& p, QRect cell, const int shape, const bool hollow)
+{
+    QColor color = x::ui::Theme::color(x::design::Color::Accent);
+
+    if (hollow) {
+        p.setPen(color);
+        p.drawRect(cell.adjusted(0, 0, -1, -1));
+        return;
+    }
+    if (shape >= 5) cell.setWidth(2); // bar
+    else if (shape >= 3) cell.setTop(cell.bottom() - 2); // underline
+    else color.setAlphaF(0.6F);
+    p.fillRect(cell, color);
+}
+
 void x::ui::TerminalWidget::paintEvent(QPaintEvent* event)
 {
     (void)event;
@@ -92,32 +148,9 @@ void x::ui::TerminalWidget::paintEvent(QPaintEvent* event)
             const QRect area(padding + x * this->_cellWidth, at, (end - x) * this->_cellWidth, this->_cellHeight);
             if (bg != background) p.fillRect(area, bg);
 
-            QFont font = this->viewport()->font();
-            font.setBold(style.has(x::term::Attribute::Bold));
-            font.setItalic(style.has(x::term::Attribute::Italic));
-            font.setUnderline(style.has(x::term::Attribute::Underline));
-            font.setStrikeOut(style.has(x::term::Attribute::Strike));
-            p.setFont(font);
+            p.setFont(font_of(this->viewport()->font(), style));
             p.setPen(fg);
-
-            // A wide or combined character starts its own text: the grid stays aligned
-            std::string text;
-            int start = x;
-            const std::function<void(const int)> flush = [&](const int next) {
-                if (text.find_first_not_of(' ') != std::string::npos || font.underline() || font.strikeOut())
-                    p.drawText(padding + start * this->_cellWidth, at + this->_ascent, QString::fromStdString(text));
-                text.clear();
-                start = next;
-            };
-            for (int i = x; i < end; ++i) {
-                const x::term::Cell& cell = row[static_cast<std::size_t>(i)];
-                const bool wide = i + 1 < cols && row[static_cast<std::size_t>(i + 1)].ch == 0;
-
-                x::term::append_cell(cell, text);
-                // ch 0: the right half of a wide one, nothing to draw there
-                if (cell.ch == 0 || cell.ch >= 0x2E80 || wide) flush(i + 1);
-            }
-            (void)flush(end);
+            draw_text(p, row, x, end, cols, QPoint(padding, at + this->_ascent), this->_cellWidth);
             x = end;
         }
     }
@@ -140,18 +173,8 @@ void x::ui::TerminalWidget::paintEvent(QPaintEvent* event)
     const x::term::Point point = this->_overlayCursor.value_or(cursor.at);
     if (point.x < 0 || point.y < 0 || point.x >= this->_vt.size().cols || point.y >= this->_vt.size().rows) return;
 
-    QRect cell(padding + point.x * this->_cellWidth, padding + point.y * this->_cellHeight, this->_cellWidth, this->_cellHeight);
-    QColor color = x::ui::Theme::color(x::design::Color::Accent);
-
-    if (!this->hasFocus() || this->_readOnly) {
-        p.setPen(color);
-        p.drawRect(cell.adjusted(0, 0, -1, -1));
-        return;
-    }
-    if (cursor.shape >= 5) cell.setWidth(2); // bar
-    else if (cursor.shape >= 3) cell.setTop(cell.bottom() - 2); // underline
-    else color.setAlphaF(0.6F);
-    p.fillRect(cell, color);
+    const QRect cell(padding + point.x * this->_cellWidth, padding + point.y * this->_cellHeight, this->_cellWidth, this->_cellHeight);
+    draw_cursor(p, cell, cursor.shape, !this->hasFocus() || this->_readOnly);
 }
 
 void x::ui::TerminalWidget::paintOverlay_(QPainter& p, const int padding) const

@@ -37,6 +37,7 @@ QTableCornerButton::section { background: @surface; border: none; }
 
 QTabWidget::pane { border: 1px solid @border; top: -1px; background: @surface; }
 QTabBar { qproperty-drawBase: 0; }
+QTabBar:focus { outline: none; }
 QTabBar::tab { background: transparent; color: @muted; padding: 7px 16px; border: none; border-bottom: 2px solid transparent; font-weight: 600; }
 QTabBar::tab:selected { color: @text; border-bottom: 2px solid @accent; }
 QTabBar::tab:hover { color: @text; }
@@ -62,6 +63,7 @@ QScrollBar::handle:horizontal:hover { background: @muted; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
 QSplitter::handle { background: @border; }
+QSplitter#gap::handle { background: transparent; }
 QSplitter::handle:horizontal { width: 1px; }
 QSplitter::handle:vertical { height: 1px; }
 )");

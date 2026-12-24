@@ -22,6 +22,11 @@ x_section(ui
         widgets/SettingsForm.cpp
         widgets/PairingView.cpp
 
+        ## overlay
+        overlay/layout.cpp
+        overlay/Overlay.cpp
+        platform/${X_PLATFORM}/capture.cpp
+
         ## tray
         tray/Tray.cpp
         doctor.cpp

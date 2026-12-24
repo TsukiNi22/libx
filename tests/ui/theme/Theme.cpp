@@ -21,7 +21,9 @@ File Description:
 #include "x/ui/theme/Theme.hpp"
 #include "x/ui/theme/icons.hpp"
 #include <gtest/gtest.h>
+#include <algorithm>
 #include <QPalette>
+#include <QImage>
 #include <memory>
 
 TEST(Theme, TokensAreReplaced)
@@ -88,4 +90,24 @@ TEST(Theme, Icons)
     EXPECT_FALSE(x::ui::make_icon(x::ui::Icon::Close).isNull());
     EXPECT_EQ(x::ui::dot_pixmap(Qt::green, 12).width(), 12);
     EXPECT_FALSE(x::ui::monospace_family().isEmpty());
+}
+
+TEST(Theme, IconsByName)
+{
+    (void)x::testkit::test_application();
+
+    EXPECT_EQ(x::ui::find_icon("refresh"), x::ui::Icon::Refresh);
+    EXPECT_EQ(x::ui::find_icon("theme-dark"), x::ui::Icon::ThemeDark);
+    EXPECT_FALSE(x::ui::find_icon("nope").has_value());
+    EXPECT_FALSE(x::ui::find_icon("").has_value());
+
+    // Every one draws something
+    for (const char* name: {"overview", "screen", "logs", "refresh", "shield", "terminal", "power", "control",
+        "fullscreen", "fit", "keyboard", "clipboard", "lock", "qr", "scan", "phone"}) {
+        const std::optional<x::ui::Icon> icon = x::ui::find_icon(name);
+
+        ASSERT_TRUE(icon.has_value()) << name;
+        const QImage image = x::ui::icon_pixmap(*icon, Qt::red, 32).toImage().convertToFormat(QImage::Format_Alpha8);
+        EXPECT_NE(std::count(image.constBits(), image.constBits() + image.sizeInBytes(), 0), image.sizeInBytes()) << name;
+    }
 }

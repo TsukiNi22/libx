@@ -6,6 +6,7 @@ if(TARGET x_testkit_ui AND TARGET x_testkit_term)
             widgets/keyboard.cpp
             widgets/SettingsForm.cpp
             widgets/PairingView.cpp
+            overlay/Overlay.cpp
             terminal/TerminalWidget.cpp
             tray/Tray.cpp
             lsan.cpp

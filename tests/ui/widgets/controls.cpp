@@ -20,8 +20,11 @@ File Description:
 #include "x/testkit/ui/UiDriver.hpp"
 #include "x/ui/widgets/controls.hpp"
 #include "x/ui/widgets/keyboard.hpp"
+#include "x/ui/widgets/basics.hpp"
 #include "x/ui/theme/Theme.hpp"
 #include <gtest/gtest.h>
+#include <QTableWidget>
+#include <QHeaderView>
 #include <QHBoxLayout>
 #include <functional>
 #include <QTimer>
@@ -129,4 +132,14 @@ TEST(Confirm, DangerIsCancelledByReturn)
 
     EXPECT_FALSE(answered([&texts](void) {return x::ui::confirm(nullptr, texts, "Delete", "Sure?", true);},
         [](x::testkit::UiDriver& dialog) {dialog.press("Return");}));
+}
+
+TEST(View, RowsOfATableAreTall)
+{
+    (void)x::testkit::test_application();
+    QTableWidget table(2, 1);
+
+    x::ui::decorate_view(&table);
+    EXPECT_EQ(table.verticalHeader()->defaultSectionSize(), 40);
+    EXPECT_EQ(table.verticalHeader()->minimumSectionSize(), 40);
 }

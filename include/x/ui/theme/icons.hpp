@@ -23,6 +23,8 @@ File Description:
     /* INCLUDE */
     #define _Attribute
     #include <utils/utils.hpp>  // _nodiscard
+    #include <string_view>      // std::string_view
+    #include <optional>         // std::optional
     #include <QPixmap>          // QPixmap
     #include <QColor>           // QColor
     #include <QIcon>            // QIcon
@@ -45,6 +47,22 @@ enum class Icon {
     Devices,
     Warning,
     Help,
+    Overview,
+    Screen,
+    Logs,
+    Refresh,
+    Shield,
+    Terminal,
+    Power,
+    Control,
+    Fullscreen,
+    Fit,
+    Keyboard,
+    Clipboard,
+    Lock,
+    Qr,
+    Scan,
+    Phone,
 };
 
 //----------------------------------------------------------------//
@@ -53,6 +71,7 @@ enum class Icon {
 _nodiscard QPixmap icon_pixmap(const x::ui::Icon icon, const QColor& color = QColor(), const int size = 16, const double ratio = 1.0);
 _nodiscard QIcon make_icon(const x::ui::Icon icon, const QColor& color = QColor()); // 16 and 32 px
 _nodiscard QPixmap dot_pixmap(const QColor& color, const int size = 12); // status dot
+_nodiscard std::optional<x::ui::Icon> find_icon(std::string_view name); // "refresh", "theme-dark", nullopt: unknown
 
 } // namespace end
 
