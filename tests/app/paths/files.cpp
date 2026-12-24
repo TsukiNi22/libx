@@ -89,3 +89,31 @@ TEST(files, ReadLimitAndFolder)
     }
 
 #endif
+
+TEST(files, DeviceNames)
+{
+    for (const std::string_view name: {"con", "CON.txt", "nul ", "Aux.tar.gz", "com1", "lpt9.log", "folder/prn", "conin$"})
+        EXPECT_TRUE(x::app::device_name(name)) << name;
+    for (const std::string_view name: {"", "console", "com", "com10", "lpt", "file.con", "con/file", ".nul"})
+        EXPECT_FALSE(x::app::device_name(name)) << name;
+}
+
+#ifndef _WIN32
+
+    TEST(files, LinksRefused)
+    {
+        x::testkit::Sandbox sandbox;
+        const std::filesystem::path real = sandbox.path("real");
+
+        x::app::make_private_folder(real, x::app::Links::Refused);
+        x::app::write_file(real / "file", "old", x::app::Access::Private, x::app::Links::Refused);
+        std::filesystem::create_directory_symlink(real, sandbox.path("folder"));
+        std::filesystem::create_symlink(real / "file", sandbox.path("link"));
+
+        EXPECT_THROW(x::app::make_private_folder(sandbox.path("folder"), x::app::Links::Refused), utils::exception::IException);
+        EXPECT_THROW(x::app::write_file(sandbox.path("link"), "new", x::app::Access::Private, x::app::Links::Refused), utils::exception::IException);
+        EXPECT_EQ(x::app::read_file(real / "file"), "old");
+        EXPECT_NO_THROW(x::app::make_private_folder(sandbox.path("folder"))); // followed by default
+    }
+
+#endif

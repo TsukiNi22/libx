@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file Command.cpp
@@ -23,9 +23,12 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/app/process/Command.hpp"
 #include "x/app/platform/system.hpp"
+#include "x/app/platform/child.hpp"
 #include "x/app/doctor/Doctor.hpp"
+#include "x/app/process/list.hpp"
 #include <filesystem>
 #include <algorithm>
+#include <cctype>
 #include <thread>
 #include <array>
 
@@ -40,10 +43,12 @@ struct InterruptsHeld {
 };
 
 struct x::app::Command::Impl {
-    utils::encapsulation::Process process;
+    x::app::platform::Child child;
     utils::encapsulation::Pipe output;
     int code = -1;
     bool waited = false;
+
+    ~Impl() {x::app::platform::release_child(this->child);};
 };
 
 //----------------------------------------------------------------//
@@ -60,7 +65,7 @@ _nodiscard static std::string program_path(const std::string& program)
     throw utils::exception::ErrorException(utils::exception::InternalCode::Process, "Program not found: " + program);
 }
 
-_nodiscard static utils::encapsulation::Pipe new_pipe(void)
+utils::encapsulation::Pipe x::app::platform::new_pipe(void)
 {
     int fds[2] = {-1, -1};
 
@@ -68,6 +73,18 @@ _nodiscard static utils::encapsulation::Pipe new_pipe(void)
     x::app::platform::close_on_exec(fds[0]);
     x::app::platform::close_on_exec(fds[1]);
     return utils::encapsulation::Pipe(fds[0], fds[1]);
+}
+
+// Windows drops the dots and spaces at the end of a name, and has no case
+bool x::app::platform::cmd_script(std::string_view program)
+{
+    while (!program.empty() && (program.back() == '.' || program.back() == ' '))
+        program.remove_suffix(1);
+    if (program.size() < 4) return false;
+
+    std::string end(program.substr(program.size() - 4));
+    std::ranges::transform(end, end.begin(), [](const unsigned char c) {return static_cast<char>(std::tolower(c));});
+    return end == ".bat" || end == ".cmd";
 }
 
 // The standard input holding `input`: a file in memory where the system has one, else a pipe
@@ -79,7 +96,7 @@ _nodiscard static utils::encapsulation::Pipe input_of(const std::string& program
     }
     if (input.size() > X_COMMAND_INPUT_LIMIT) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "Input of a program over 4096 bytes");
 
-    utils::encapsulation::Pipe in = new_pipe();
+    utils::encapsulation::Pipe in = x::app::platform::new_pipe();
     // Written first, then closed: the program reads it and reaches the end
     if (!input.empty() && utils::platform::write(in.getWrite(), input.data(), input.size()) != static_cast<long>(input.size())) {
         throw utils::exception::ErrorException(utils::exception::InternalCode::Write, "Input of " + program);
@@ -112,14 +129,19 @@ bool x::app::Command::read(std::string& into, const std::chrono::milliseconds wa
 bool x::app::Command::running(void)
 {
     if (!this->_impl || this->_impl->waited) return false;
-    return !x::app::platform::has_exited(this->_impl->process.getPid());
+    return !x::app::platform::has_exited(this->_impl->child.pid);
+}
+
+long long x::app::Command::pid(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (pimpl: Impl is private to this file)
+{
+    return this->_impl ? this->_impl->child.pid : -1;
 }
 
 int x::app::Command::wait(void)
 {
     if (!this->_impl || this->_impl->waited) return this->_impl ? this->_impl->code : -1;
 
-    const utils::encapsulation::Status status = this->_impl->process.wait();
+    const utils::encapsulation::Status status = x::app::platform::wait_child(this->_impl->child);
     this->_impl->code = status.exited ? status.code : -1;
     this->_impl->waited = true;
     return this->_impl->code;
@@ -128,15 +150,53 @@ int x::app::Command::wait(void)
 void x::app::Command::kill(void)
 {
     if (!this->_impl || this->_impl->waited) return;
-    this->_impl->process.kill(); // waits for the end too: no zombie left
+    x::app::platform::kill_child(this->_impl->child); // waits for the end too: no zombie left
     this->_impl->waited = true;
     this->_impl->code = -1;
+}
+
+void x::app::Command::killTree(void)
+{
+    if (!this->_impl) return;
+    if (this->_impl->waited) {
+        (void)x::app::platform::order_group(this->_impl->child, x::app::platform::Order::Kill); // what it left
+        return;
+    }
+
+    // Listed first: once a parent ends, its children are given to another
+    const std::vector<x::app::ProcessInfo> found = x::app::process_tree(this->_impl->child.pid);
+
+    (void)x::app::platform::order_group(this->_impl->child, x::app::platform::Order::Kill);
+    for (const x::app::ProcessInfo& process: found)
+        if (process.pid != this->_impl->child.pid) (void)x::app::platform::order_process(process.pid, x::app::platform::Order::Kill);
+    this->kill();
+}
+
+bool x::app::Command::pause(void)
+{
+    if (!this->_impl || this->_impl->waited) return false;
+    if (!x::app::platform::order_group(this->_impl->child, x::app::platform::Order::Pause))
+        return x::app::platform::order_process(this->_impl->child.pid, x::app::platform::Order::Pause);
+    (void)x::app::pause_tree(this->_impl->child.pid); // those that left the group
+    return true;
+}
+
+bool x::app::Command::resume(void)
+{
+    if (!this->_impl || this->_impl->waited) return false;
+    if (!x::app::platform::order_group(this->_impl->child, x::app::platform::Order::Resume))
+        return x::app::platform::order_process(this->_impl->child.pid, x::app::platform::Order::Resume);
+    (void)x::app::resume_tree(this->_impl->child.pid);
+    return true;
 }
 
 x::app::Command& x::app::Command::operator=(Command&& other) noexcept
 {
     if (this == &other) return *this;
-    try {this->kill();} catch (...) {}
+    try {
+        if (this->_impl && this->_impl->child.tree && !this->_impl->waited) this->killTree();
+        this->kill();
+    } catch (...) {}
     this->_impl = std::move(other._impl);
     return *this;
 }
@@ -144,23 +204,22 @@ x::app::Command& x::app::Command::operator=(Command&& other) noexcept
 x::app::Command::Command(const std::string& program, const std::vector<std::string>& args, const x::app::CommandOptions& options)
 : _impl{std::make_unique<Impl>()}
 {
-    const std::string path = program_path(program);
+    std::string path = program_path(program);
+    // The folder asked for is entered before the program is run
+    if (!options.folder.empty()) path = std::filesystem::absolute(path).string();
+
     const utils::encapsulation::Pipe in = input_of(program, options.input);
     const bool dropped = !options.capture || options.errors == x::app::ErrorOutput::Dropped;
     const utils::encapsulation::Pipe null = utils::encapsulation::Pipe(dropped ? x::app::platform::null_output() : -1, -1);
+    std::array<int, 3> streams = {in.getRead(), null.getRead(), -1};
 
-    this->_impl->process.dup(in.getRead(), 0);
     if (options.capture) {
-        this->_impl->output = new_pipe();
-        this->_impl->process.dup(this->_impl->output.getWrite(), 1);
-    } else {
-        this->_impl->process.dup(null.getRead(), 1);
+        this->_impl->output = x::app::platform::new_pipe();
+        streams[1] = this->_impl->output.getWrite();
     }
-    if (options.errors == x::app::ErrorOutput::Merged)
-        this->_impl->process.dup(options.capture ? this->_impl->output.getWrite() : null.getRead(), 2);
-    else if (options.errors == x::app::ErrorOutput::Dropped)
-        this->_impl->process.dup(null.getRead(), 2);
-    (void)this->_impl->process.spawn(path, args);
+    if (options.errors == x::app::ErrorOutput::Merged) streams[2] = streams[1];
+    else if (options.errors == x::app::ErrorOutput::Dropped) streams[2] = null.getRead();
+    this->_impl->child = x::app::platform::start_child(path, args, streams, options);
     if (options.capture) this->_impl->output.closeWrite(); // only the program writes: its exit ends the output
 }
 
@@ -168,7 +227,10 @@ x::app::Command::Command(Command&& other) noexcept = default;
 
 x::app::Command::~Command()
 {
-    try {this->kill();} catch (...) {}
+    try {
+        if (this->_impl && this->_impl->child.tree && !this->_impl->waited) this->killTree();
+        this->kill();
+    } catch (...) {}
 }
 
 _nodiscard x::app::CommandResult x::app::run_command(const std::string& program, const std::vector<std::string>& args, const x::app::CommandOptions& options)
@@ -185,7 +247,8 @@ _nodiscard x::app::CommandResult x::app::run_command(const std::string& program,
         while (open || command.running()) {
             const std::chrono::milliseconds left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
             if (left.count() <= 0) {
-                command.kill();
+                if (options.tree || options.memoryMax > 0 || options.cpuShare > 0) command.killTree();
+                else command.kill();
                 result.timedOut = true;
                 return result;
             }
@@ -206,10 +269,8 @@ long long x::app::start_detached(const std::string& program, const std::vector<s
 {
     // Absolute: the folder asked for is entered before the program is run
     const std::filesystem::path path = std::filesystem::absolute(program_path(program));
-    const std::string extension = path.extension().string();
-
     // Windows runs them through cmd.exe, which reads the arguments as commands
-    if (extension == ".bat" || extension == ".cmd" || extension == ".BAT" || extension == ".CMD")
+    if (x::app::platform::cmd_script(path.string()))
         throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "A script of cmd.exe is not started: " + program);
     return x::app::platform::detach(path.string(), args, options);
 }
@@ -218,10 +279,10 @@ int x::app::run_attached(const std::string& program, const std::vector<std::stri
 {
     const std::string path = program_path(program);
     const InterruptsHeld held;
-    utils::encapsulation::Process process;
+    x::app::platform::Child child = x::app::platform::start_child(path, args, {-1, -1, -1}, {});
+    const utils::encapsulation::Status status = x::app::platform::wait_child(child);
 
-    (void)process.spawn(path, args);
-    const utils::encapsulation::Status status = process.wait();
+    x::app::platform::release_child(child);
     if (status.exited) return status.code;
     return status.sig > 0 ? 128 + status.sig : -1;
 }

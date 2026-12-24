@@ -14,13 +14,15 @@ File Name:
 ##  @file spawn.cpp
 
 File Description:
-##  Programs left running on their own, and the interrupts of an attached one
+##  Programs started (run, left on their own, ordered), and the interrupts of an attached one
 \**************************************************************/
 
 #define _Attribute
 #define _Exception
+#define _Encapsulation
 #include <utils/utils.hpp>
 #include "x/app/platform/system.hpp"
+#include "x/app/platform/child.hpp"
 #include <sys/wait.h>
 #include <unistd.h>
 #include <signal.h>
@@ -30,6 +32,22 @@ File Description:
 #include <array>
 
 extern char** environ;
+
+//----------------------------------------------------------------//
+/* STRUCT */
+
+// What the forked child needs, all made before the fork
+struct Prepared {
+    const char* path = nullptr;
+    char* const* argv = nullptr;
+    char* const* script = nullptr; // for a script without its "#!" line, run by /bin/sh as execvp does
+    char* const* envp = nullptr;
+    const char* folder = nullptr; // nullptr: the one of the caller
+    std::array<int, 3> streams = {-1, -1, -1};
+    int report = -1; // errno of a folder not entered, closed by exec
+    bool tree = false;
+    bool background = false;
+};
 
 //----------------------------------------------------------------//
 /* FUNCTION */
@@ -156,4 +174,142 @@ long long x::app::platform::detach(const std::string& path, const std::vector<st
     if (pid <= 0)
         throw utils::exception::ErrorException(utils::exception::InternalCode::Process, "Cannot start " + path + " (not executable, or no folder " + folder + ")");
     return pid;
+}
+
+/* ------------------------------- programs run ------------------------------- */
+
+// Only async signal safe calls from here: the caller may have threads
+[[noreturn]] static void run_child(const Prepared& prepared)
+{
+    std::array<int, 3> streams = prepared.streams;
+
+    if (prepared.tree) (void)::setpgid(0, 0);
+    // A stream given among 0, 1 and 2 would be overwritten by the one set before it
+    for (int target = 0; target < 3; ++target)
+        if (streams[target] >= 0 && streams[target] < 3 && streams[target] != target) streams[target] = ::fcntl(streams[target], F_DUPFD_CLOEXEC, 3);
+    for (int target = 0; target < 3; ++target) {
+        if (streams[target] == target) (void)::fcntl(target, F_SETFD, 0);
+        else if (streams[target] >= 0 && ::dup2(streams[target], target) < 0) ::_exit(127); // xstyle: ignore LU-SYSCALL (in the forked child)
+    }
+    if (prepared.folder != nullptr && ::chdir(prepared.folder) != 0) {
+        const int reason = errno;
+        (void)!::write(prepared.report, &reason, sizeof(reason));
+        ::_exit(127);
+    }
+    if (prepared.background) x::app::platform::lower_priority();
+    (void)::execve(prepared.path, prepared.argv, prepared.envp);
+    if (errno == ENOEXEC) (void)::execve("/bin/sh", prepared.script, prepared.envp);
+    ::_exit(127); // the code of a program that could not be run
+}
+
+// The errno the child wrote before its exec, 0: none
+static int reported(const int from)
+{
+    int reason = 0;
+    ssize_t count = -1;
+
+    do
+        count = ::read(from, &reason, sizeof(reason));
+    while (count < 0 && errno == EINTR);
+    return count == static_cast<ssize_t>(sizeof(reason)) ? reason : 0;
+}
+
+x::app::platform::Child x::app::platform::start_child(const std::string& path, const std::vector<std::string>& args, const std::array<int, 3>& streams, const x::app::CommandOptions& options)
+{
+    const bool limited = options.memoryMax > 0 || options.cpuShare > 0;
+    std::vector<std::string> words = limited ? x::app::platform::limit_words(options.memoryMax, options.cpuShare) : std::vector<std::string>();
+    words.push_back(path);
+    words.insert(words.end(), args.begin(), args.end());
+    std::vector<std::string> script = {"/bin/sh"};
+    script.insert(script.end(), words.begin(), words.end());
+    std::vector<std::string> variables = options.environment.empty() ? std::vector<std::string>() : environment_of(options.environment);
+    const std::vector<char*> argv = pointers(words);
+    const std::vector<char*> shell = pointers(script);
+    const std::vector<char*> envp = pointers(variables);
+    const std::string folder = options.folder.string();
+    std::array<int, 2> ends = {-1, -1};
+    x::app::platform::Child child;
+
+    child.tree = options.tree || limited;
+    if (::pipe(ends.data()) != 0) // xstyle: ignore LU-SYSCALL (opens the ends, libutils only holds them)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Process, "No pipe");
+
+    const int report = ::fcntl(ends[1], F_DUPFD_CLOEXEC, 3); // never one of the standard streams
+    (void)::close(ends[1]);
+    (void)::fcntl(ends[0], F_SETFD, FD_CLOEXEC);
+
+    const Prepared prepared = {.path = words.front().c_str(), .argv = argv.data(), .script = shell.data(),
+        .envp = options.environment.empty() ? environ : envp.data(), .folder = folder.empty() ? nullptr : folder.c_str(),
+        .streams = streams, .report = report, .tree = child.tree, .background = options.background};
+    const pid_t pid = report < 0 ? -1 : ::fork(); // xstyle: ignore LU-SYSCALL (utils::encapsulation::Process has no folder, environment or group)
+
+    if (pid == 0) run_child(prepared);
+    (void)::close(report);
+    if (pid > 0 && child.tree) (void)::setpgid(pid, pid); // on both sides: set whoever runs first
+
+    const int reason = pid > 0 ? reported(ends[0]) : errno;
+    (void)::close(ends[0]);
+    if (pid <= 0 || reason != 0) {
+        if (pid > 0) (void)::waitpid(pid, nullptr, 0);
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Process,
+            "Cannot start " + path + (folder.empty() ? "" : " in " + folder) + ": " + std::strerror(reason));
+    }
+    child.pid = static_cast<long long>(pid);
+    return child;
+}
+
+utils::encapsulation::Status x::app::platform::wait_child(x::app::platform::Child& child)
+{
+    utils::encapsulation::Status result;
+    int status = 0;
+
+    while (::waitpid(static_cast<pid_t>(child.pid), &status, 0) < 0) {
+        if (errno == EINTR) continue;
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Waitpid, std::strerror(errno));
+    }
+    if (WIFEXITED(status)) {
+        result.exited = true;
+        result.code = WEXITSTATUS(status);
+    } else if (WIFSIGNALED(status)) {
+        result.sig = WTERMSIG(status);
+    } else {
+        result.unknown = true;
+    }
+    return result;
+}
+
+void x::app::platform::kill_child(x::app::platform::Child& child)
+{
+    const pid_t pid = static_cast<pid_t>(child.pid);
+
+    if (pid <= 0) return; // -1 would reach every process
+    (void)::kill(pid, SIGKILL);
+    while (::waitpid(pid, nullptr, 0) < 0 && errno == EINTR);
+}
+
+void x::app::platform::release_child(x::app::platform::Child&) {} // nothing is held beside the group
+
+// The signal of an order
+static int signal_of(const x::app::platform::Order order)
+{
+    switch (order) {
+        case x::app::platform::Order::Ask:    return SIGTERM;
+        case x::app::platform::Order::Kill:   return SIGKILL;
+        case x::app::platform::Order::Pause:  return SIGSTOP;
+        case x::app::platform::Order::Resume: return SIGCONT;
+    }
+    return 0;
+}
+
+bool x::app::platform::order_group(const x::app::platform::Child& child, const x::app::platform::Order order)
+{
+    if (!child.tree || child.pid <= 1) return false;
+    return ::killpg(static_cast<pid_t>(child.pid), signal_of(order)) == 0;
+}
+
+bool x::app::platform::order_process(const long long pid, const x::app::platform::Order order)
+{
+    if (pid <= 1 || ::kill(static_cast<pid_t>(pid), signal_of(order)) != 0) return false; // never every process, nor init
+    if (order == x::app::platform::Order::Ask) (void)::kill(static_cast<pid_t>(pid), SIGCONT); // a frozen one reads it
+    return true;
 }

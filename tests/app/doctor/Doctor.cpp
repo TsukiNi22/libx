@@ -59,3 +59,19 @@ TEST(Doctor, FindProgram)
     EXPECT_EQ(x::app::find_program("tool"), sandbox.path("bin") / file);
     EXPECT_EQ(x::app::find_program("no-such-program-of-libx"), std::nullopt);
 }
+
+#ifdef _WIN32
+
+    TEST(Doctor, FindScript)
+    {
+        x::testkit::Sandbox sandbox;
+
+        x::app::write_file(sandbox.path("bin/batch.cmd"), "");
+        sandbox.set("PATH", sandbox.path("bin").string());
+        sandbox.set("PATHEXT", ".EXE;.CMD");
+        EXPECT_EQ(x::app::find_program("batch"), sandbox.path("bin") / "batch.cmd");
+        sandbox.set("PATHEXT", ".EXE");
+        EXPECT_EQ(x::app::find_program("batch"), std::nullopt);
+    }
+
+#endif

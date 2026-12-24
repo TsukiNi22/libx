@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file system.cpp
@@ -29,9 +29,14 @@ File Description:
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shellapi.h>
+#include <aclapi.h>
+#include <sddl.h>
 #include <stdlib.h>
 #include <fcntl.h>
 #include <io.h>
+#include <cstdlib>
+#include <cwctype>
+#include <array>
 
 _cold static std::string failure(const std::filesystem::path& file)
 {
@@ -105,10 +110,97 @@ std::filesystem::path x::app::platform::system_folder(const x::app::platform::Fo
     return local / app;
 }
 
-void x::app::platform::write_new_file(const std::filesystem::path& file, std::string_view content, const x::app::Access)
+// The account of the token (TokenUser) or the one it gives to what it creates (TokenOwner)
+static std::vector<std::uint64_t> token_account(const TOKEN_INFORMATION_CLASS kind)
 {
-    // Access: the rights of the user folder
-    HANDLE handle = ::CreateFileW(file.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+    std::vector<std::uint64_t> information;
+    HANDLE token = nullptr;
+    DWORD size = 0;
+
+    if (!::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token)) return information;
+    (void)::GetTokenInformation(token, kind, nullptr, 0, &size);
+    information.resize(size / sizeof(std::uint64_t) + 1);
+    if (size == 0 || !::GetTokenInformation(token, kind, information.data(), size, &size)) information.clear();
+    (void)::CloseHandle(token);
+    return information;
+}
+
+// An access list that allows the user only, not inherited from the folder above. Freed with LocalFree
+static PSECURITY_DESCRIPTOR user_only(const bool folder)
+{
+    const std::vector<std::uint64_t> user = token_account(TokenUser);
+    PSECURITY_DESCRIPTOR descriptor = nullptr;
+    wchar_t* sid = nullptr;
+
+    if (user.empty() || !::ConvertSidToStringSidW(reinterpret_cast<const TOKEN_USER*>(user.data())->User.Sid, &sid)) return nullptr;
+
+    // Full access, of a folder given to what is made inside
+    const std::wstring text = std::wstring(folder ? L"D:P(A;OICI;FA;;;" : L"D:P(A;;FA;;;") + sid + L")";
+    (void)::LocalFree(sid);
+    if (!::ConvertStringSecurityDescriptorToSecurityDescriptorW(text.c_str(), SDDL_REVISION_1, &descriptor, nullptr)) return nullptr;
+    return descriptor;
+}
+
+static bool owned(const std::filesystem::path& file)
+{
+    PSECURITY_DESCRIPTOR descriptor = nullptr;
+    PSID owner = nullptr;
+    const std::vector<std::uint64_t> user = token_account(TokenUser);
+    const std::vector<std::uint64_t> given = token_account(TokenOwner); // Administrators when elevated
+
+    if (user.empty() || given.empty()) return false;
+    if (::GetNamedSecurityInfoW(file.c_str(), SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION, &owner, nullptr, nullptr, nullptr, &descriptor) != ERROR_SUCCESS)
+        return false;
+
+    const bool mine = ::EqualSid(owner, reinterpret_cast<const TOKEN_USER*>(user.data())->User.Sid)
+        || ::EqualSid(owner, reinterpret_cast<const TOKEN_OWNER*>(given.data())->Owner);
+    (void)::LocalFree(descriptor);
+    return mine;
+}
+
+void x::app::platform::refuse_link(const std::filesystem::path& file)
+{
+    const DWORD attributes = ::GetFileAttributesW(file.c_str());
+
+    if (attributes == INVALID_FILE_ATTRIBUTES) {
+        const DWORD reason = ::GetLastError();
+        if (reason == ERROR_FILE_NOT_FOUND || reason == ERROR_PATH_NOT_FOUND) return;
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Write, failure(file));
+    }
+    if ((attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0 || !owned(file))
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Write, "a link, or a file of another account: " + file.string());
+}
+
+void x::app::platform::private_folder(const std::filesystem::path& folder, const x::app::Links links)
+{
+    const bool strict = links == x::app::Links::Refused;
+
+    if (strict) x::app::platform::refuse_link(folder);
+
+    const PSECURITY_DESCRIPTOR descriptor = user_only(true);
+    const bool closed = descriptor != nullptr && ::SetFileSecurityW(folder.c_str(), DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION, descriptor);
+
+    if (descriptor != nullptr) (void)::LocalFree(descriptor);
+    // A file system without access lists (FAT) keeps the folder as it is, unless the caller counts on it
+    if (strict && !closed) throw utils::exception::ErrorException(utils::exception::InternalCode::Write, "folder left open: " + folder.string());
+}
+
+void x::app::platform::write_new_file(const std::filesystem::path& file, std::string_view content, const x::app::Access access)
+{
+    SECURITY_ATTRIBUTES rights = {sizeof(rights), nullptr, FALSE};
+
+    // Shared: the rights of the folder
+    if (access == x::app::Access::Private) {
+        rights.lpSecurityDescriptor = user_only(false);
+        if (rights.lpSecurityDescriptor == nullptr)
+            throw utils::exception::ErrorException(utils::exception::InternalCode::Write, "no access list for " + file.string());
+    }
+
+    HANDLE handle = ::CreateFileW(file.c_str(), GENERIC_WRITE, 0, &rights, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+    const DWORD openError = ::GetLastError();
+
+    if (rights.lpSecurityDescriptor != nullptr) (void)::LocalFree(rights.lpSecurityDescriptor);
+    ::SetLastError(openError);
 
     if (handle == INVALID_HANDLE_VALUE) throw utils::exception::ErrorException(utils::exception::InternalCode::Write, failure(file));
 
@@ -120,6 +212,23 @@ void x::app::platform::write_new_file(const std::filesystem::path& file, std::st
         (void)::DeleteFileW(file.c_str());
         throw utils::exception::ErrorException(utils::exception::InternalCode::Write, reason);
     }
+}
+
+std::byte* x::app::platform::secret_pages(const std::size_t size, std::size_t& room)
+{
+    SYSTEM_INFO machine = {};
+
+    ::GetSystemInfo(&machine);
+    room = (size + machine.dwPageSize - 1) / machine.dwPageSize * machine.dwPageSize;
+
+    void* data = room >= size ? ::VirtualAlloc(nullptr, room, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE) : nullptr;
+    if (data != nullptr) (void)::VirtualLock(data, room); // refused over the working set: it may then reach the swap
+    return static_cast<std::byte*>(data);
+}
+
+void x::app::platform::free_secret_pages(std::byte* data, const std::size_t) noexcept // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
+{
+    (void)::VirtualFree(data, 0, MEM_RELEASE); // unlocked with them
 }
 
 void x::app::platform::replace_file(const std::filesystem::path& from, const std::filesystem::path& to)
@@ -204,27 +313,94 @@ std::intptr_t x::app::platform::lock_file(const std::filesystem::path& file, std
     return reinterpret_cast<std::intptr_t>(handle);
 }
 
+std::tm x::app::utc_time(const std::time_t time)
+{
+    std::tm result = {};
+
+    (void)::gmtime_s(&result, &time);
+    return result;
+}
+
+static UINT consoleInput = 0; // code pages found, given back at the end
+static UINT consoleOutput = 0;
+
+static void restore_console(void)
+{
+    (void)::SetConsoleCP(consoleInput);
+    (void)::SetConsoleOutputCP(consoleOutput);
+}
+
+void x::app::utf8_console(void)
+{
+    static const bool kept = [] {
+        consoleInput = ::GetConsoleCP();
+        consoleOutput = ::GetConsoleOutputCP();
+        return std::atexit(restore_console) == 0;
+    }();
+
+    (void)kept;
+    (void)::SetConsoleCP(CP_UTF8);
+    (void)::SetConsoleOutputCP(CP_UTF8);
+}
+
+void x::app::release_console(void)
+{
+    std::array<DWORD, 2> attached = {};
+
+    // Alone on it: made by the system for this program (double click, shortcut)
+    if (::GetConsoleProcessList(attached.data(), static_cast<DWORD>(attached.size())) == 1) (void)::FreeConsole();
+}
+
 void x::app::platform::unlock_file(const std::intptr_t handle) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     (void)::CloseHandle(reinterpret_cast<HANDLE>(handle));
+}
+
+// Those of PATHEXT that start a program or a script here, in its order, lower case
+static std::vector<std::wstring> program_extensions(void)
+{
+    const wchar_t* variable = ::_wgetenv(L"PATHEXT");
+    std::wstring_view rest = variable == nullptr || *variable == L'\0' ? L".COM;.EXE;.BAT;.CMD" : variable;
+    std::vector<std::wstring> extensions;
+
+    while (!rest.empty()) {
+        const std::size_t end = rest.find(L';');
+        std::wstring extension(rest.substr(0, end));
+        rest.remove_prefix(end == std::wstring_view::npos ? rest.size() : end + 1);
+        for (wchar_t& c: extension)
+            c = static_cast<wchar_t>(std::towlower(c));
+        if (extension == L".com" || extension == L".exe" || extension == L".bat" || extension == L".cmd") extensions.push_back(extension);
+    }
+    return extensions;
 }
 
 std::optional<std::filesystem::path> x::app::find_program(std::string_view name)
 {
     const wchar_t* path = ::_wgetenv(L"PATH");
     std::wstring_view folders = path == nullptr ? L"" : path;
-    std::filesystem::path file(name);
+    const std::filesystem::path file = wide(std::string(name));
+    std::wstring given = file.extension().wstring();
+    const std::vector<std::wstring> extensions = program_extensions();
+    std::vector<std::filesystem::path> names;
 
-    if (!file.has_extension()) file += ".exe";
+    for (wchar_t& c: given)
+        c = static_cast<wchar_t>(std::towlower(c));
+    // With an extension: as given. Without one of a program ("python3.11"), those of PATHEXT added too
+    if (!given.empty()) names.push_back(file);
+    if (given != L".com" && given != L".exe" && given != L".bat" && given != L".cmd")
+        for (const std::wstring& extension: extensions)
+            names.emplace_back(file.wstring() + extension);
     while (!folders.empty()) {
         const std::size_t end = folders.find(L';');
         const std::wstring_view folder = folders.substr(0, end);
         folders.remove_prefix(end == std::wstring_view::npos ? folders.size() : end + 1);
         if (folder.empty()) continue;
 
-        const std::filesystem::path candidate = std::filesystem::path(folder) / file;
-        std::error_code error;
-        if (std::filesystem::is_regular_file(candidate, error)) return candidate;
+        for (const std::filesystem::path& candidate_name: names) {
+            const std::filesystem::path candidate = std::filesystem::path(folder) / candidate_name;
+            std::error_code error;
+            if (std::filesystem::is_regular_file(candidate, error)) return candidate;
+        }
     }
     return std::nullopt;
 }

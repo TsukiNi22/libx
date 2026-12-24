@@ -14,15 +14,17 @@ File Name:
 ##  @file system.cpp
 
 File Description:
-##  Folders of macOS
+##  Folders and priorities of macOS
 \**************************************************************/
 
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
 #include "x/app/platform/system.hpp"
+#include "x/app/platform/child.hpp"
 #include "x/app/doctor/Doctor.hpp"
 #include "x/app/open.hpp"
+#include <sys/resource.h>
 #include <mach-o/dyld.h>
 #include <system_error>
 #include <unistd.h>
@@ -61,6 +63,17 @@ std::filesystem::path x::app::platform::system_folder(const x::app::platform::Fo
     }
     // The temporary folder of macOS is already the one of the user
     return std::filesystem::temp_directory_path() / (app + "-" + std::to_string(::getuid()));
+}
+
+void x::app::platform::lower_priority(void)
+{
+    (void)::setpriority(PRIO_PROCESS, 0, 19);
+    (void)::setpriority(PRIO_DARWIN_PROCESS, 0, PRIO_DARWIN_BG); // the disk too
+}
+
+std::vector<std::string> x::app::platform::limit_words(const std::uint64_t, const unsigned)
+{
+    return {}; // no scope to put a program in
 }
 
 int x::app::platform::memory_input(std::string_view) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)

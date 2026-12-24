@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file stop.cpp
@@ -22,7 +22,14 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/app/process/stop.hpp"
 #include <algorithm>
+#define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <atomic>
+
+//----------------------------------------------------------------//
+/* GLOBAL */
+
+static std::atomic<bool> repeatIgnored = false; // read by the thread of the console events
 
 //----------------------------------------------------------------//
 /* FUNCTION */
@@ -38,15 +45,16 @@ static HANDLE stop_event(void)
 
 static BOOL WINAPI console_event(const DWORD event)
 {
-    if (::WaitForSingleObject(stop_event(), 0) == WAIT_OBJECT_0) return FALSE; // the second one ends the program
+    if (!repeatIgnored && ::WaitForSingleObject(stop_event(), 0) == WAIT_OBJECT_0) return FALSE; // the second one ends the program
     (void)::SetEvent(stop_event());
     // The system kills the program as soon as this returns: the time given to end is left to the main thread
     if (event == CTRL_CLOSE_EVENT || event == CTRL_LOGOFF_EVENT || event == CTRL_SHUTDOWN_EVENT) ::Sleep(10000);
     return TRUE;
 }
 
-void x::app::catch_stop(void)
+void x::app::catch_stop(const x::app::Repeat second)
 {
+    repeatIgnored = second == x::app::Repeat::Ignored;
     (void)::ResetEvent(stop_event());
     (void)::SetConsoleCtrlHandler(console_event, FALSE); // never twice
     (void)::SetConsoleCtrlHandler(console_event, TRUE);

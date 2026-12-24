@@ -4,6 +4,9 @@ if(WIN32)
 else()
     set(x_app_system platform/posix/system.cpp platform/posix/privilege.cpp platform/posix/spawn.cpp platform/posix/stop.cpp)
 endif()
+if(NOT X_PLATFORM STREQUAL "linux")
+    list(APPEND x_app_system service/unsupported.cpp)
+endif()
 
 x_section(app
     SOURCES
@@ -13,6 +16,8 @@ x_section(app
 
         ## text
         text.cpp
+        environment.cpp
+        run.cpp
 
         ## settings
         settings/Document.cpp
@@ -34,6 +39,11 @@ x_section(app
         ## process
         process/Command.cpp
         process/open.cpp
+        process/list.cpp
+
+        ## machine and watches
+        machine/Machine.cpp
+        watch/FileWatch.cpp
 
         ## service
         service/InstanceLock.cpp
@@ -41,6 +51,7 @@ x_section(app
 
         ## privilege
         privilege/Privilege.cpp
+        privilege/Secret.cpp
 
         ## doctor
         doctor/Doctor.cpp
@@ -49,8 +60,12 @@ x_section(app
         platform/${X_PLATFORM}/system.cpp
         platform/${X_PLATFORM}/Service.cpp
         platform/${X_PLATFORM}/Autostart.cpp
+        platform/${X_PLATFORM}/list.cpp
+        platform/${X_PLATFORM}/machine.cpp
+        platform/${X_PLATFORM}/watch.cpp
+        platform/${X_PLATFORM}/lock.cpp
         ${x_app_system}
-    DEPENDS utils::utils x_json Threads::Threads $<$<PLATFORM_ID:Windows>:advapi32> $<$<PLATFORM_ID:Windows>:shell32>
+    DEPENDS utils::utils x_json Threads::Threads $<$<PLATFORM_ID:Windows>:advapi32> $<$<PLATFORM_ID:Windows>:shell32> $<$<PLATFORM_ID:Windows>:iphlpapi> $<$<PLATFORM_ID:Windows>:wtsapi32>
     FIND "Threads"
     PRIVATE_INCLUDES ${X_TOML_INCLUDE}
 )

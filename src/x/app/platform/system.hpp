@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file system.hpp
@@ -28,6 +28,7 @@ File Description:
     #include <string_view>               // std::string_view
     #include <filesystem>                // std::filesystem::path
     #include <optional>                  // std::optional
+    #include <cstddef>                   // std::byte, std::size_t
     #include <cstdint>                   // std::intptr_t
     #include <chrono>                    // std::chrono::milliseconds
     #include <string>                    // std::string
@@ -59,6 +60,8 @@ _nodiscard std::filesystem::path system_folder(const x::app::platform::Folder fo
 /* files */
 void write_new_file(const std::filesystem::path& file, std::string_view content, const x::app::Access access); // flushed to disk, fails if it exists
 void replace_file(const std::filesystem::path& from, const std::filesystem::path& to);
+void private_folder(const std::filesystem::path& folder, const x::app::Links links); // rights of an existing one, throws Write
+void refuse_link(const std::filesystem::path& file); // throws Write: a link, or a file of another account. Missing: nothing
 
 /* programs run */
 void close_on_exec(const int fd); // not given to a child, beside what is duplicated for it
@@ -68,6 +71,12 @@ _nodiscard bool has_exited(const long long pid); // of a child, which is not rea
 _nodiscard bool readable(const int fd, const std::chrono::milliseconds wait); // bytes, or the end, before `wait` is over
 _nodiscard long long detach(const std::string& path, const std::vector<std::string>& args, const x::app::DetachedOptions& options); // its pid, throws Process
 void hold_interrupts(const bool held); // Ctrl+C left to the program run, then given back
+/* secrets */
+// Zeros, `room` gets the bytes of the pages; kept out of the swap and of a core dump when allowed. nullptr: no memory
+_nodiscard std::byte* secret_pages(const std::size_t size, std::size_t& room);
+void free_secret_pages(std::byte* data, const std::size_t room) noexcept; // wiped by the caller
+/* services */
+_nodiscard std::string_view service_absent(void); // why there is none, on the systems without systemd
 /* desktop */
 _nodiscard bool open_with_desktop(const std::string& url); // false: nothing opens one
 

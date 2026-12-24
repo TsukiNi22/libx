@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file stop.cpp
@@ -60,7 +60,7 @@ static void open_ends(void)
     }
 }
 
-void x::app::catch_stop(void)
+void x::app::catch_stop(const x::app::Repeat second)
 {
     struct sigaction action = {};
     struct sigaction hangup = {};
@@ -69,7 +69,8 @@ void x::app::catch_stop(void)
     open_ends();
     while (::read(ends[0], &byte, 1) == 1); // an earlier request
     action.sa_handler = asked;
-    action.sa_flags = SA_RESETHAND | SA_RESTART; // the second one ends the program
+    // The handler reset by the first one: the second ends the program
+    action.sa_flags = SA_RESTART | (second == x::app::Repeat::Kills ? SA_RESETHAND : 0);
     (void)::sigaction(SIGINT, &action, nullptr);
     (void)::sigaction(SIGTERM, &action, nullptr);
     // Ignored (nohup, a detached start): stays ignored. A closed terminal can send it twice: never the last one

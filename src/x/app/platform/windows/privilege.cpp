@@ -19,9 +19,11 @@ File Description:
 
 // xstyle: ignore-next 1 CPP-INCLUDE-ORDER (windows.h first)
 #define _Attribute
+#define _Exception
 #include <utils/utils.hpp>
 #include "x/app/platform/windows/command_line.hpp"
 #include "x/app/platform/privilege.hpp"
+#include "x/app/platform/child.hpp"
 #include <filesystem>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -53,6 +55,9 @@ x::app::PrivilegedResult x::app::platform::run_uac(const std::vector<std::string
     SHELLEXECUTEINFOW info{};
     DWORD code = 0;
 
+    // cmd.exe would read the arguments of a script as commands, as administrator
+    if (x::app::platform::cmd_script(command.front()))
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "A script of cmd.exe is not elevated: " + command.front());
     info.cbSize = sizeof(info);
     info.fMask = SEE_MASK_NOCLOSEPROCESS;
     info.lpVerb = L"runas";

@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file system.cpp
@@ -25,6 +25,8 @@ File Description:
 #include "x/app/system.hpp"
 #include <system_error>
 #include <sys/file.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <fcntl.h>
@@ -93,10 +95,66 @@ void x::app::platform::write_new_file(const std::filesystem::path& file, std::st
     }
 }
 
+std::byte* x::app::platform::secret_pages(const std::size_t size, std::size_t& room)
+{
+    const std::size_t page = static_cast<std::size_t>(::sysconf(_SC_PAGESIZE));
+
+    room = (size + page - 1) / page * page;
+
+    void* data = room >= size ? ::mmap(nullptr, room, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0) : MAP_FAILED;
+    if (data == MAP_FAILED) return nullptr;
+    (void)::mlock(data, room); // refused over the limit of the user: it may then reach the swap
+    #ifdef MADV_DONTDUMP
+        (void)::madvise(data, room, MADV_DONTDUMP);
+    #endif
+    return static_cast<std::byte*>(data);
+}
+
+void x::app::platform::free_secret_pages(std::byte* data, const std::size_t room) noexcept // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
+{
+    (void)::munmap(data, room); // unlocked with them
+}
+
 void x::app::platform::replace_file(const std::filesystem::path& from, const std::filesystem::path& to)
 {
     if (::rename(from.c_str(), to.c_str()) != 0)
         throw utils::exception::ErrorException(utils::exception::InternalCode::Write, failure(to));
+}
+
+void x::app::platform::private_folder(const std::filesystem::path& folder, const x::app::Links links)
+{
+    if (links == x::app::Links::Followed) {
+        std::error_code error;
+        std::filesystem::permissions(folder, std::filesystem::perms::owner_all, error);
+        if (error) throw utils::exception::ErrorException(utils::exception::InternalCode::Write, folder.string() + ": " + error.message());
+        return;
+    }
+
+    std::string name = folder.string();
+    while (name.size() > 1 && name.back() == '/') // "link/" would be followed
+        name.pop_back();
+
+    // Checked and changed through one descriptor: nothing can be put in its place between
+    const int fd = ::open(name.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0) throw utils::exception::ErrorException(utils::exception::InternalCode::Write, failure(folder));
+
+    struct stat status = {};
+    const bool closed = ::fstat(fd, &status) == 0 && status.st_uid == ::geteuid() && ::fchmod(fd, 0700) == 0;
+
+    (void)::close(fd);
+    if (!closed) throw utils::exception::ErrorException(utils::exception::InternalCode::Write, "folder of another account: " + folder.string());
+}
+
+void x::app::platform::refuse_link(const std::filesystem::path& file)
+{
+    struct stat status = {};
+
+    if (::lstat(file.c_str(), &status) != 0) {
+        if (errno == ENOENT) return;
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Write, failure(file));
+    }
+    if (S_ISLNK(status.st_mode) || status.st_uid != ::geteuid())
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Write, "a link, or a file of another account: " + file.string());
 }
 
 long long x::app::process_id(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
@@ -119,6 +177,18 @@ std::tm x::app::local_time(const std::time_t time)
     (void)::localtime_r(&time, &result);
     return result;
 }
+
+std::tm x::app::utc_time(const std::time_t time)
+{
+    std::tm result = {};
+
+    (void)::gmtime_r(&time, &result);
+    return result;
+}
+
+void x::app::utf8_console(void) {} // a terminal takes the bytes as they are
+
+void x::app::release_console(void) {} // no console is made for a program
 
 void x::app::platform::close_on_exec(const int fd) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {

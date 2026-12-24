@@ -14,15 +14,18 @@ File Name:
 ##  @file system.cpp
 
 File Description:
-##  Folders and files in memory of Linux
+##  Folders, files in memory, priorities and limits of Linux
 \**************************************************************/
 
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
 #include "x/app/platform/system.hpp"
+#include "x/app/platform/child.hpp"
 #include "x/app/doctor/Doctor.hpp"
 #include "x/app/open.hpp"
+#include <sys/resource.h>
+#include <sys/syscall.h>
 #include <system_error>
 #include <sys/mman.h>
 #include <unistd.h>
@@ -63,6 +66,44 @@ std::filesystem::path x::app::platform::system_folder(const x::app::platform::Fo
 
     if (runtime.has_value() && runtime->is_absolute()) return *runtime / app;
     return std::filesystem::temp_directory_path() / (app + "-" + std::to_string(::getuid()));
+}
+
+void x::app::platform::lower_priority(void)
+{
+    (void)::setpriority(PRIO_PROCESS, 0, 19);
+    // ioprio_set has no function of the C library: the process (1), in the idle class (3)
+    (void)::syscall(SYS_ioprio_set, 1, 0, 3 << 13);
+}
+
+// The words of "systemd-run" in front of a program: it becomes the program, in a scope of the user's systemd
+static std::vector<std::string> scope_words(void)
+{
+    const std::optional<std::filesystem::path> program = x::app::find_program("systemd-run");
+
+    if (!program.has_value()) return {};
+    // Since systemd 254 variables of the arguments can be expanded: refused, older versions don't know the option
+    for (const std::string_view expansion: {"--expand-environment=no", ""}) {
+        std::vector<std::string> words = {std::filesystem::absolute(*program).string(), "--user", "--scope", "--quiet", "--collect"};
+        if (!expansion.empty()) words.emplace_back(expansion);
+
+        std::vector<std::string> args(words.begin() + 1, words.end());
+        args.insert(args.end(), {"--", "true"});
+        if (x::app::run_command(words.front(), args, {.timeout = std::chrono::seconds(5), .errors = x::app::ErrorOutput::Dropped}).code == 0) return words;
+    }
+    return {};
+}
+
+std::vector<std::string> x::app::platform::limit_words(const std::uint64_t memoryMax, const unsigned cpuShare)
+{
+    static const std::vector<std::string> scope = scope_words(); // looked at once: the same for the whole session
+    std::vector<std::string> words = scope;
+
+    if (words.empty()) return words;
+    // No swap: the limit would only move the memory there
+    if (memoryMax > 0) words.insert(words.end(), {"--property=MemoryMax=" + std::to_string(memoryMax), "--property=MemorySwapMax=0"});
+    if (cpuShare > 0) words.push_back("--property=CPUQuota=" + std::to_string(cpuShare) + "%");
+    words.push_back("--");
+    return words;
 }
 
 int x::app::platform::memory_input(std::string_view content)

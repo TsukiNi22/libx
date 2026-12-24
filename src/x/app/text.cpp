@@ -14,16 +14,33 @@ File Name:
 ##  @file text.cpp
 
 File Description:
-##  ASCII case and UTF-8
+##  ASCII case, words of a text, quoting for a shell and UTF-8
 \**************************************************************/
 
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/app/text.hpp"
+#include <algorithm>
 
 //----------------------------------------------------------------//
 /* DEFINE */
 static constexpr char32_t REPLACEMENT = 0xFFFD;
+static constexpr std::string_view BLANKS = " \t\n\r\f\v";
+// Read as itself by a shell wherever it is: no '=' (an assignment) nor '~' (a home)
+static constexpr std::string_view SHELL_PLAIN = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./:,+@%";
+
+// Parts of a std::string or of a std::string_view, the same way
+template<typename Part>
+_nodiscard static std::string joined(std::span<const Part> parts, std::string_view separator)
+{
+    std::string text;
+
+    for (std::size_t i = 0; i < parts.size(); ++i) {
+        if (i != 0) text += separator;
+        text += parts[i];
+    }
+    return text;
+}
 
 //----------------------------------------------------------------//
 /* FUNCTION */
@@ -35,6 +52,66 @@ std::string x::app::lower(std::string_view text)
         if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
     }
     return result;
+}
+
+std::string_view x::app::trim(std::string_view text)
+{
+    const std::size_t first = text.find_first_not_of(BLANKS);
+
+    if (first == std::string_view::npos) return {};
+    return text.substr(first, text.find_last_not_of(BLANKS) - first + 1);
+}
+
+std::vector<std::string_view> x::app::split(std::string_view text, const char separator, const bool empty)
+{
+    std::vector<std::string_view> parts;
+    std::size_t start = 0;
+
+    if (text.empty()) return parts;
+    while (start <= text.size()) {
+        const std::size_t end = std::min(text.find(separator, start), text.size());
+
+        if (empty || end != start) parts.push_back(text.substr(start, end - start));
+        start = end + 1;
+    }
+    return parts;
+}
+
+std::string x::app::join(std::span<const std::string> parts, std::string_view separator) // xstyle: ignore CPP-SINGLE-STATEMENT (joined is private to this file)
+{
+    return joined(parts, separator);
+}
+
+std::string x::app::join(std::span<const std::string_view> parts, std::string_view separator) // xstyle: ignore CPP-SINGLE-STATEMENT (joined is private to this file)
+{
+    return joined(parts, separator);
+}
+
+std::string x::app::shell_quote(std::string_view word)
+{
+    if (!word.empty() && word.find_first_not_of(SHELL_PLAIN) == std::string_view::npos) return std::string(word);
+
+    std::string quoted = "'";
+
+    for (const char c: word) {
+        if (c == '\'') quoted += "'\\''"; // closed, a quote alone, opened again
+        else quoted += c;
+    }
+    quoted += '\'';
+    return quoted;
+}
+
+bool x::app::is_reserved_name(std::string_view name)
+{
+    std::string stem = x::app::lower(name.substr(0, name.find_first_of(".:")));
+
+    while (stem.ends_with(' ')) stem.pop_back(); // "con .txt" is the console too
+    if (stem == "con" || stem == "prn" || stem == "aux" || stem == "nul" || stem == "conin$" || stem == "conout$") return true;
+    if (!stem.starts_with("com") && !stem.starts_with("lpt")) return false;
+
+    const std::string_view number = std::string_view(stem).substr(3);
+    if (number.size() == 1) return number.front() >= '0' && number.front() <= '9';
+    return number == "\u00b9" || number == "\u00b2" || number == "\u00b3"; // superscript digits
 }
 
 std::size_t x::app::utf8_length(const char first)

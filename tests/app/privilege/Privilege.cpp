@@ -21,6 +21,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/app/privilege/Privilege.hpp"
 #include "x/testkit/FakeElevation.hpp"
+#include "x/app/paths/files.hpp"
 #include "x/testkit/Sandbox.hpp"
 #include <gtest/gtest.h>
 #include <filesystem>
@@ -114,6 +115,92 @@ TEST(Privilege, RefusedCommands)
         sandbox.unset("SUDO_ASKPASS");
         sandbox.set("DISPLAY", ":0");
         EXPECT_EQ(x::app::find_elevation(), x::app::Elevation::Pkexec);
+    }
+
+#endif
+
+/* ------------------------- password given -------------------------- */
+
+#ifndef _WIN32
+
+    // A "sudo -S -k -p <prompt> --" that wants "open sesame", three times at most
+    static void fake_sudo(x::testkit::Sandbox& sandbox)
+    {
+        const std::filesystem::path file = sandbox.path("bin/sudo");
+
+        x::app::write_file(file,
+            "#!/bin/sh\n"
+            "[ \"$1 $2 $3\" = '-S -k -p' ] || exit 2\n"
+            "prompt=$4\n"
+            "shift 5\n"
+            "for try in 1 2 3; do\n"
+            "    printf '%s' \"$prompt\" >&2\n"
+            "    IFS= read -r word || { echo 'sudo: no password was provided' >&2; exit 1; }\n"
+            "    [ \"$word\" = 'open sesame' ] && exec \"$@\"\n"
+            "    echo 'Sorry, try again.' >&2\n"
+            "done\n"
+            "exit 1\n");
+        std::filesystem::permissions(file, std::filesystem::perms::owner_exec, std::filesystem::perm_options::add);
+        sandbox.set("PATH", sandbox.path("bin").string() + ":/usr/bin:/bin");
+    }
+
+    // The words given one after the other, then given up
+    static x::app::ElevationOptions giving(std::vector<std::string> words, std::vector<int>& asked)
+    {
+        x::app::ElevationOptions options;
+
+        options.password = [words, &asked](const int attempt) -> std::optional<x::app::Secret> {
+            asked.push_back(attempt);
+            if (static_cast<std::size_t>(attempt) >= words.size()) return std::nullopt;
+            std::string word = words[static_cast<std::size_t>(attempt)];
+            return x::app::Secret::take(word);
+        };
+        return options;
+    }
+
+    TEST(PrivilegePassword, Accepted)
+    {
+        if (x::app::is_elevated()) GTEST_SKIP() << "already root";
+        x::testkit::Sandbox sandbox;
+        std::vector<int> asked;
+        std::vector<std::string> lines;
+
+        fake_sudo(sandbox);
+        const x::app::PrivilegedResult result = x::app::run_privileged({"sh", "-c", "echo done; exit 3"}, giving({"wrong", "open sesame"}, asked),
+            [&lines](std::string_view line) {lines.emplace_back(line);});
+        EXPECT_EQ(result.code, 3);
+        EXPECT_FALSE(result.refused);
+        EXPECT_EQ(asked, (std::vector<int>{0, 1}));
+        EXPECT_EQ(result.output, "done\n");
+        EXPECT_EQ(lines, std::vector<std::string>{"done"});
+    }
+
+    TEST(PrivilegePassword, Refused)
+    {
+        if (x::app::is_elevated()) GTEST_SKIP() << "already root";
+        x::testkit::Sandbox sandbox;
+        std::vector<int> asked;
+
+        fake_sudo(sandbox);
+        x::app::ElevationOptions options = giving({"one", "two", "three"}, asked);
+        options.attempts = 2;
+        EXPECT_TRUE(x::app::run_privileged({"sh", "-c", "true"}, options).refused);
+        EXPECT_EQ(asked, (std::vector<int>{0, 1}));
+
+        asked.clear();
+        EXPECT_TRUE(x::app::run_privileged({"sh", "-c", "true"}, giving({}, asked)).refused); // given up
+        EXPECT_EQ(asked, std::vector<int>{0});
+    }
+
+    TEST(PrivilegePassword, NotReadable)
+    {
+        if (x::app::is_elevated()) GTEST_SKIP() << "already root";
+        x::testkit::Sandbox sandbox;
+        std::vector<int> asked;
+
+        fake_sudo(sandbox);
+        EXPECT_THROW((void)x::app::run_privileged({"sh", "-c", "true"}, giving({"two\nlines"}, asked)), utils::exception::IException);
+        EXPECT_THROW((void)x::app::run_privileged({"sh", "-c", "true"}, x::app::ElevationOptions{}), utils::exception::IException);
     }
 
 #endif

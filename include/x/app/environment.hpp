@@ -39,6 +39,10 @@ using Environment = std::function<std::optional<std::string>(std::string_view)>;
 //----------------------------------------------------------------//
 /* PROTOTYPE */
 
+// A window can be shown: DISPLAY or WAYLAND_DISPLAY on Linux, always on Windows
+_nodiscard bool has_display(const x::app::Environment& environment);
+_nodiscard bool has_display(void); // of the process
+
 // The one of the process
 _nodiscard inline x::app::Environment process_environment(void)
 {

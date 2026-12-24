@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file files.cpp
@@ -24,18 +24,19 @@ File Description:
 #include "x/app/paths/files.hpp"
 #include "x/app/system.hpp"
 #include <system_error>
+#include <algorithm>
 #include <fstream>
 #include <atomic>
+#include <array>
 
-void x::app::make_private_folder(const std::filesystem::path& folder)
+void x::app::make_private_folder(const std::filesystem::path& folder, const x::app::Links links)
 {
     std::error_code error;
 
     (void)std::filesystem::create_directories(folder, error);
     if (error || !std::filesystem::is_directory(folder, error))
         throw utils::exception::ErrorException(utils::exception::InternalCode::Write, "folder " + folder.string());
-    std::filesystem::permissions(folder, std::filesystem::perms::owner_all, error);
-    if (error) throw utils::exception::ErrorException(utils::exception::InternalCode::Write, folder.string() + ": " + error.message());
+    x::app::platform::private_folder(folder, links);
 }
 
 std::optional<std::string> x::app::read_file(const std::filesystem::path& file, const std::size_t limit)
@@ -80,10 +81,14 @@ void x::app::move_file(const std::filesystem::path& from, const std::filesystem:
     x::app::platform::replace_file(from, to);
 }
 
-void x::app::write_file(const std::filesystem::path& file, std::string_view content, const x::app::Access access)
+void x::app::write_file(const std::filesystem::path& file, std::string_view content, const x::app::Access access, const x::app::Links links)
 {
     static std::atomic<unsigned int> counter = 0;
-    const std::filesystem::path target = link_target(file);
+
+    // A link set after this is replaced by the rename, never followed
+    if (links == x::app::Links::Refused) x::app::platform::refuse_link(file);
+
+    const std::filesystem::path target = links == x::app::Links::Refused ? file : link_target(file);
     std::filesystem::path temporary = target;
     std::error_code error;
 
@@ -97,4 +102,26 @@ void x::app::write_file(const std::filesystem::path& file, std::string_view cont
         (void)std::filesystem::remove(temporary, error);
         throw;
     }
+}
+
+bool x::app::device_name(std::string_view name)
+{
+    static constexpr std::array<std::string_view, 7> devices = {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$", "CLOCK$"};
+    static constexpr std::array<std::string_view, 3> raised = {"\xC2\xB9", "\xC2\xB2", "\xC2\xB3"}; // "¹²³" count as digits
+    const std::size_t folder = name.find_last_of("/\\");
+
+    if (folder != std::string_view::npos) name.remove_prefix(folder + 1);
+
+    // "con.txt", "con:" and "con .log" name the console too
+    std::string stem(name.substr(0, name.find_first_of(".:")));
+    while (!stem.empty() && stem.back() == ' ')
+        stem.pop_back();
+    for (char& c: stem)
+        if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+    if (std::ranges::find(devices, stem) != devices.end()) return true;
+    if (!stem.starts_with("COM") && !stem.starts_with("LPT")) return false;
+
+    const std::string_view number = std::string_view(stem).substr(3);
+    if (number.size() == 1) return number.front() >= '0' && number.front() <= '9';
+    return std::ranges::find(raised, number) != raised.end();
 }

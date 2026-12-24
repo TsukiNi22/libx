@@ -86,3 +86,19 @@ TEST(Stop, TerminalClosed)
         x::app::catch_stop();
     #endif
 }
+
+TEST(Stop, SecondIgnored)
+{
+    #ifdef _WIN32
+        GTEST_SKIP() << "POSIX signals";
+    #else
+        x::app::catch_stop(x::app::Repeat::Ignored);
+        ASSERT_EQ(std::raise(SIGTERM), 0);
+        ASSERT_EQ(std::raise(SIGTERM), 0); // the program goes on
+        ASSERT_EQ(std::raise(SIGINT), 0);
+        EXPECT_TRUE(x::app::wait_stop(1s));
+        std::signal(SIGINT, SIG_DFL);
+        std::signal(SIGTERM, SIG_DFL);
+        x::app::catch_stop();
+    #endif
+}

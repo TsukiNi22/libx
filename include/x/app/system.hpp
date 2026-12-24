@@ -35,6 +35,11 @@ namespace x::app { // namespace start
 _nodiscard long long process_id(void);
 _nodiscard std::string host_name(void);
 _nodiscard std::tm local_time(const std::time_t time); // thread safe
+_nodiscard std::tm utc_time(const std::time_t time); // thread safe
+// Windows: the console reads and writes UTF-8, for a command line program (restored at its end). Linux: nothing
+void utf8_console(void);
+// Windows: the console made for this program alone is closed, before a window is shown. Linux: nothing
+void release_console(void);
 void set_environment(const std::string& name, const std::optional<std::string>& value); // of the process, nullopt: removed
 
 } // namespace end
