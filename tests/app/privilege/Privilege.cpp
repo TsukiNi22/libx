@@ -25,6 +25,7 @@ File Description:
 #include "x/testkit/Sandbox.hpp"
 #include <gtest/gtest.h>
 #include <filesystem>
+#include <functional>
 
 TEST(Privilege, ShownCommand)
 {
@@ -99,6 +100,26 @@ TEST(Privilege, RefusedCommands)
         EXPECT_EQ(fake.calls().size(), 2U);
         sandbox.set("SUDO_ASKPASS", "/bin/false");
         EXPECT_NE(x::app::find_elevation(), x::app::Elevation::SudoNoPrompt);
+    }
+
+    TEST(Privilege, FixedTools)
+    {
+        x::testkit::Sandbox sandbox;
+        x::testkit::FakeElevation fake(sandbox);
+        const std::function<std::vector<std::string>(const std::filesystem::path&)> with = [](const std::filesystem::path& sudo) {
+            x::app::ElevationOptions options;
+
+            options.sudo = sudo;
+            return x::app::privileged_command({"sh", "-c", "true"}, x::app::Elevation::Askpass, options);
+        };
+
+        // Of root and writable by it alone: used, whatever the PATH holds
+        EXPECT_EQ(with("/usr/bin/env").front(), std::filesystem::canonical("/usr/bin/env").string());
+        EXPECT_THROW((void)with("usr/bin/env"), utils::exception::ErrorException);
+        EXPECT_THROW((void)with("/tmp"), utils::exception::ErrorException);
+        EXPECT_THROW((void)with("/nonexistent/sudo"), utils::exception::ErrorException);
+        if (!x::app::is_elevated())
+            EXPECT_THROW((void)with(sandbox.path("elevation") / "sudo"), utils::exception::ErrorException);
     }
 
     TEST(Privilege, Elevation)

@@ -23,11 +23,39 @@ File Description:
 #include "x/app/platform/privilege.hpp"
 #include "x/app/platform/system.hpp"
 #include "x/app/doctor/Doctor.hpp"
+#include <system_error>
+#include <sys/stat.h>
 #include <unistd.h>
 
 bool x::app::platform::elevated(void) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return ::geteuid() == 0;
+}
+
+// The path and all its folders: of root, writable by no group nor other
+static void check_kept_by_root(const std::filesystem::path& path)
+{
+    struct stat info = {};
+
+    for (std::filesystem::path part = path;; part = part.parent_path()) {
+        if (::stat(part.c_str(), &info) != 0 || info.st_uid != 0 || (info.st_mode & (S_IWGRP | S_IWOTH)) != 0)
+            throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "not kept by root alone: " + part.string());
+        if (part == part.root_path()) return;
+    }
+}
+
+std::filesystem::path x::app::platform::trusted_program(const std::filesystem::path& program)
+{
+    std::error_code error;
+    struct stat info = {};
+    const std::filesystem::path real = program.is_absolute() ? std::filesystem::canonical(program, error) : std::filesystem::path();
+
+    if (real.empty() || error || ::stat(real.c_str(), &info) != 0 || !S_ISREG(info.st_mode) || (info.st_mode & S_IXUSR) == 0)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument,
+            "not the absolute path of a program: " + program.string());
+    check_kept_by_root(program); // where a link is
+    check_kept_by_root(real); // and where it leads: that one is run
+    return real;
 }
 
 // A password window when the session has one, else the terminal

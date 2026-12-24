@@ -46,6 +46,12 @@ std::optional<x::app::Elevation> x::app::platform::elevation(void) // xstyle: ig
     return x::app::platform::elevated() ? x::app::Elevation::None : x::app::Elevation::Uac;
 }
 
+// No owner nor mode bits to check: a path given is refused rather than trusted
+std::filesystem::path x::app::platform::trusted_program(const std::filesystem::path& program) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
+{
+    throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction, "cannot be checked here: " + program.string());
+}
+
 // UAC gives no output of the program it starts
 x::app::PrivilegedResult x::app::platform::run_uac(const std::vector<std::string>& command)
 {

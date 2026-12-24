@@ -74,6 +74,12 @@ static std::string absolute_program(const std::string& program)
     return std::filesystem::absolute(*found).string();
 }
 
+// The tool of elevation: the one the application gave, checked, else the one of the PATH
+static std::string elevation_tool(const std::string& name, const std::filesystem::path& given)
+{
+    return given.empty() ? absolute_program(name) : x::app::platform::trusted_program(given).string();
+}
+
 // A hidden line break or escape sequence would show another command than the one run
 static void check_words(const std::vector<std::string>& words)
 {
@@ -209,16 +215,17 @@ std::optional<x::app::Elevation> x::app::find_elevation(void) // xstyle: ignore 
     return x::app::platform::elevation();
 }
 
-std::vector<std::string> x::app::privileged_command(const std::vector<std::string>& action, const x::app::Elevation elevation)
+std::vector<std::string> x::app::privileged_command(const std::vector<std::string>& action, const x::app::Elevation elevation,
+    const x::app::ElevationOptions& tools)
 {
     std::vector<std::string> command;
 
     check_words(action);
     switch (elevation) {
-        case x::app::Elevation::Askpass: command = {absolute_program("sudo"), "-A", "--"}; break;
-        case x::app::Elevation::Pkexec:  command = {absolute_program("pkexec")}; break;
-        case x::app::Elevation::Sudo:    command = {absolute_program("sudo"), "--"}; break;
-        case x::app::Elevation::SudoNoPrompt: command = {absolute_program("sudo"), "-n", "--"}; break;
+        case x::app::Elevation::Askpass: command = {elevation_tool("sudo", tools.sudo), "-A", "--"}; break;
+        case x::app::Elevation::Pkexec:  command = {elevation_tool("pkexec", tools.pkexec)}; break;
+        case x::app::Elevation::Sudo:    command = {elevation_tool("sudo", tools.sudo), "--"}; break;
+        case x::app::Elevation::SudoNoPrompt: command = {elevation_tool("sudo", tools.sudo), "-n", "--"}; break;
         default:                         break;
     }
     command.push_back(absolute_program(action.front()));
@@ -249,7 +256,13 @@ std::string x::app::shown_command(const std::vector<std::string>& command)
 
 x::app::PrivilegedResult x::app::run_privileged(const std::vector<std::string>& action, const x::app::Elevation elevation, const x::app::OutputLine& line)
 {
-    const std::vector<std::string> command = x::app::privileged_command(action, elevation);
+    return x::app::run_privileged(action, elevation, x::app::ElevationOptions{}, line);
+}
+
+x::app::PrivilegedResult x::app::run_privileged(const std::vector<std::string>& action, const x::app::Elevation elevation,
+    const x::app::ElevationOptions& tools, const x::app::OutputLine& line)
+{
+    const std::vector<std::string> command = x::app::privileged_command(action, elevation, tools);
 
     if (elevation == x::app::Elevation::Uac) return x::app::platform::run_uac(command);
 
@@ -268,7 +281,7 @@ x::app::PrivilegedResult x::app::run_privileged(const std::vector<std::string>& 
     if (!options.password)
         throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "no password to give to sudo");
 
-    std::vector<std::string> command = x::app::privileged_command(action, x::app::Elevation::Sudo);
+    std::vector<std::string> command = x::app::privileged_command(action, x::app::Elevation::Sudo, options);
     // A prompt no program writes by chance
     const std::string marker = "x-password:" + std::to_string(x::app::process_id()) + ":" + std::to_string(std::random_device{}()) + ":";
     x::app::PrivilegedResult result;

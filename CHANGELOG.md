@@ -29,6 +29,8 @@ a computer, and Windows installers.
   event streams of `Server` (`events`, `EventStream`), `TlsStream` / `TlsListener` with a certificate on both sides,
   `LocalStream::peer`, several `Exposure` modes at once, `Ssh` and `Relay` modes, `.local` names
 - `x::security`: `Context::web`, span forms of AEAD, SHA-256, HMAC and Argon2id, `fingerprint_words`
+- `x::app`: strict memory of a secret (`SecretMode::Strict`: refused rather than left unlocked, not given to a forked
+  process), fixed paths of `sudo` and `pkexec` checked to be of root alone (`ElevationOptions::sudo` / `pkexec`)
 - `x::app`: processes (list, tree, pause, stop), `Command` with a folder, an environment, limits, a killed tree and
   two private pipes to the program (`CommandOptions::channel`, `send`, `receive`),
   `Machine` (CPU, memory, disks, GPU, battery), `FileWatch`, `LockWatch`, `Secret`, `run_privileged` with a password,
@@ -49,6 +51,8 @@ a computer, and Windows installers.
 - `run_attached` and `Command` start the `.cmd` and `.bat` files found in the PATH on Windows
 
 ### Fixed
+- `x::net`: a program started while a connection was accepted could inherit it: every socket is closed to the programs
+  started from its creation
 - Exception header generator and clipboard text on Windows, pairing codes typed with blanks, tables too low in `x::ui`
 
 ---
