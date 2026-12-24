@@ -21,6 +21,7 @@ x_tests(security
         pairing/transcript.cpp
         pairing/HostAuth.cpp
         pairing/ClientAuth.cpp
+        pairing/Pake.cpp
         pairing/KnownHosts.cpp
         pairing/Qr.cpp
 

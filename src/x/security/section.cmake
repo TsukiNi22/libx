@@ -27,6 +27,8 @@ x_section(security
         pairing/transcript.cpp
         pairing/HostAuth.cpp
         pairing/ClientAuth.cpp
+        pairing/Pake.cpp
+        pairing/botan/botan_all_${X_PLATFORM}.cpp # vendored Botan: botan_all_linux.cpp, botan_all_windows.cpp
         pairing/KnownHosts.cpp
         pairing/Qr.cpp
         pairing/qrcodegen/qrcodegen.cpp
@@ -55,3 +57,8 @@ x_section(security
     REQUIRES_ARCH
         openssl
 )
+
+# vendored code: not the warnings of libx
+if(TARGET x_security)
+    set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/pairing/botan/botan_all_${X_PLATFORM}.cpp" PROPERTIES COMPILE_OPTIONS -w)
+endif()

@@ -77,7 +77,9 @@ struct HostPolicy {
     bool ban = true; // and the address is banned
     std::chrono::seconds banDuration{3600};
     x::security::Approval approval = x::security::Approval::Untrusted;
-    int codeFailures = 0; // wrong tries of one code, from every address, then it is replaced (0 = no limit)
+    // From every address, 0 = no limit: wrong codes before the code is replaced, and runs of a PAKE (tryCode)
+    // before it is dead until PairingCode::rotate()
+    int codeFailures = 5;
 };
 
 //----------------------------------------------------------------//
@@ -99,6 +101,8 @@ class HostAuth {
         std::unordered_map<std::string, int> _failures; // <address, count>
         x::security::Bytes _triedSalt; // of the code _codeTries counts
         int _codeTries = 0;
+        std::uint64_t _window = 0; // of the code, which _pakeTries counts
+        int _pakeTries = 0;
         std::mutex _lock;
         std::mutex _codeLock; // one code checked at a time, taken before _lock
 
@@ -111,6 +115,12 @@ class HostAuth {
         _nodiscard std::optional<std::string> refusal(std::string_view address, std::string_view device) const; // banned address or device, nullopt: may go on
         _nodiscard x::app::Value challenge(const x::security::AuthAttempt& attempt, const int version) const; // the application adds "host", "version"
         _nodiscard x::security::AuthDecision verify(const x::security::AuthAttempt& attempt, const x::app::Value& message); // a used code is replaced
+        // The code of a PAKE run (Pake.hpp): counted as a try of the address and of the code before it is given, as
+        // the answer of the host tells whether the guess was right. nullopt: refusal() tells a ban, otherwise the
+        // tries are spent: the user has to ask for a code (PairingCode::rotate)
+        _nodiscard std::optional<x::security::CodeTry> tryCode(const x::security::AuthAttempt& attempt);
+        // After PakeHost::confirm: the code is used. Not accepted when another client used it, or it expired
+        _nodiscard x::security::AuthDecision useCode(const x::security::AuthAttempt& attempt, const x::security::CodeTry& tried, const bool remember);
         // The device is recorded (id given when new, secret when asked): the "device" key of the welcome, null when unchanged
         _nodiscard x::app::Value admit(const x::security::AuthDecision& decision, x::security::Device& device);
         _nodiscard bool needsApproval(const x::security::AuthDecision& decision) const;

@@ -19,7 +19,7 @@ jobs:
     if: needs.decide.outputs.ignore == 'false' && github.ref_type == 'branch'
     uses: ./.github/workflows/x-lint.yml
     with:
-      exclude: build,_deps,android/shell/vendor,src/x/security/pairing/qrcodegen # vendored code
+      exclude: build,_deps,android/shell/vendor,src/x/security/pairing/qrcodegen,src/x/security/pairing/botan # vendored code
 
   tests:
     needs: decide

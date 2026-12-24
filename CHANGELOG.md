@@ -14,6 +14,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## v0.9.0 - unreleased
+
+### Added
+- `x::security`: pairing with a short code (`PakeClient`, `PakeHost`: SPAKE2+ of RFC 9383 from a vendored part of Botan),
+  codes of digits (`CodeKind::Digits`), `HostAuth::tryCode` / `useCode`
+- `PairingCode::replace`: a new code which gives no try of a PAKE back
+
+### Changed
+- `HostPolicy::codeFailures` is 5 by default: a pairing code tried wrongly five times is replaced, and after five runs
+  of a PAKE it is dead until the user asks for another one (`PairingCode::rotate`)
+- `ClientAuth::answer` refuses a code of 6 digits, which a false host could find from its proof
+
+---
+
 ## v0.8.1 - 2026-12-29
 
 Fixes of the X11 backends, of `setup.sh` and of the shared workflows. No API change.

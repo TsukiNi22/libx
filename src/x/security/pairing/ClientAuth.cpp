@@ -34,12 +34,17 @@ _cold _nodiscard std::optional<x::app::Value> x::security::ClientAuth::answer(co
     this->_expected.clear();
     if (!serverNonce || serverNonce->size() != X_NONCE_SIZE) return std::nullopt;
 
+    // A proof of 6 digits lets a false host find them offline: such a code goes through a PAKE (Pake.hpp)
+    const std::string typed = x::security::normalize_code(code);
+
+    if (typed.size() == 6 && typed.find_first_not_of("0123456789") == std::string::npos) return std::nullopt;
+
     x::security::Bytes key;
     std::string method;
 
     if (!code.empty()) {
         if (!salt || salt->size() < 8 || salt->size() > 64) return std::nullopt;
-        key = x::security::argon2id(x::security::normalize_code(code), *salt, this->_cost);
+        key = x::security::argon2id(typed, *salt, this->_cost);
         method = "proof";
     } else if (known) {
         key = x::security::from_hex(secretHex).value_or("");

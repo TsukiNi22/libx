@@ -23,6 +23,7 @@ File Description:
 #include "x/security/pairing/ClientAuth.hpp"
 #include "x/security/pairing/HostAuth.hpp"
 #include "x/testkit/security/checks.hpp"
+#include "x/security/pairing/code.hpp"
 #include "x/security/crypto/hash.hpp"
 #include "x/testkit/Sandbox.hpp"
 #include <gtest/gtest.h>
@@ -275,15 +276,106 @@ TEST_F(HostAuthTest, TriesOfACodeStartAgainWithTheNextOne)
     EXPECT_EQ(this->_code->display(), shown);
 }
 
-TEST_F(HostAuthTest, NoCodeLimitByDefault)
+TEST_F(HostAuthTest, CodeLimitByDefault)
 {
     const x::security::ClientAuth client = this->client();
     x::security::AuthAttempt attempt = this->attempt(client);
     const std::string shown = this->_code->display();
 
-    for (int i = 0; i < 20; ++i) {
+    for (int i = 0; i < 5; ++i) {
+        EXPECT_EQ(this->_code->display(), shown);
         attempt.address = "10.0.0." + std::to_string(i);
         EXPECT_FALSE(this->_host->verify(attempt, {{"method", "code"}, {"code", "000"}}).accepted);
     }
-    EXPECT_EQ(this->_code->display(), shown);
+    EXPECT_NE(this->_code->display(), shown);
+}
+
+TEST_F(HostAuthTest, TryCodeCountsBeforeTheAnswer)
+{
+    const x::security::ClientAuth client = this->client();
+    x::security::AuthAttempt attempt = this->attempt(client);
+    const std::string shown = this->_code->display();
+
+    for (int i = 0; i < 5; ++i) {
+        attempt.address = "10.0.0." + std::to_string(i);
+
+        const std::optional<x::security::CodeTry> tried = this->_host->tryCode(attempt);
+
+        ASSERT_TRUE(tried);
+        EXPECT_EQ(tried->code, shown);
+    }
+    attempt.address = "10.0.0.9";
+    EXPECT_FALSE(this->_host->tryCode(attempt)); // five tries, then the code is dead
+    EXPECT_FALSE(this->_host->refusal(attempt.address, ""));
+    this->_code->rotate();
+    EXPECT_TRUE(this->_host->tryCode(attempt));
+}
+
+// A new code which the user did not ask for gives no try back
+TEST_F(HostAuthTest, TryCodeStaysSpentUntilTheUserAsks)
+{
+    const x::security::ClientAuth client = this->client();
+    x::security::AuthAttempt attempt = this->attempt(client);
+
+    this->_code->configure(6, std::chrono::seconds(120), x::security::CodeKind::Digits);
+    for (int i = 0; i < 5; ++i) {
+        attempt.address = "10.0.0." + std::to_string(i);
+        EXPECT_TRUE(this->_host->tryCode(attempt));
+    }
+
+    const std::string shown = this->_code->display();
+
+    attempt.address = "10.0.1.1";
+    for (int i = 0; i < 5; ++i)
+        EXPECT_FALSE(this->_host->verify(attempt, {{"method", "device"}, {"proof", "00"}}).accepted);
+    EXPECT_NE(this->_code->display(), shown); // too many failures of one address
+    attempt.address = "10.0.1.2";
+    EXPECT_FALSE(this->_host->tryCode(attempt));
+    for (int i = 0; i < 5; ++i) {
+        attempt.address = "10.0.2." + std::to_string(i);
+        EXPECT_FALSE(this->_host->verify(attempt, {{"method", "code"}, {"code", "000000"}}).accepted);
+    }
+    attempt.address = "10.0.1.3";
+    EXPECT_FALSE(this->_host->tryCode(attempt));
+}
+
+TEST_F(HostAuthTest, TryCodeBansTheAddress)
+{
+    const x::security::ClientAuth client = this->client();
+    const x::security::AuthAttempt attempt = this->attempt(client);
+
+    for (int i = 0; i < 5; ++i)
+        EXPECT_TRUE(this->_host->tryCode(attempt));
+    EXPECT_FALSE(this->_host->tryCode(attempt));
+    ASSERT_TRUE(this->_host->refusal(attempt.address, ""));
+}
+
+TEST_F(HostAuthTest, UseCodeAdmitsOneClient)
+{
+    const x::security::ClientAuth client = this->client();
+    const x::security::AuthAttempt attempt = this->attempt(client);
+    const std::optional<x::security::CodeTry> tried = this->_host->tryCode(attempt);
+
+    ASSERT_TRUE(tried);
+
+    const x::security::AuthDecision decision = this->_host->useCode(attempt, *tried, true);
+
+    EXPECT_TRUE(decision.accepted) << decision.reason;
+    EXPECT_TRUE(decision.remember);
+    EXPECT_NE(this->_code->display(), tried->code);
+    EXPECT_FALSE(this->_host->useCode(attempt, *tried, false).accepted);
+}
+
+TEST_F(HostAuthTest, DigitCodeOnlyThroughThePake)
+{
+    this->_code->configure(6, std::chrono::seconds(120), x::security::CodeKind::Digits);
+
+    const std::string shown = this->_code->display();
+    x::security::ClientAuth client = this->client();
+    const x::security::AuthAttempt attempt = this->attempt(client);
+
+    ASSERT_EQ(x::security::normalize_code(shown).size(), 6U);
+    EXPECT_EQ(x::security::normalize_code(shown).find_first_not_of("0123456789"), std::string::npos);
+    EXPECT_FALSE(client.answer(this->_host->challenge(attempt, 1), shown, "", false));
+    EXPECT_FALSE(this->_host->verify(attempt, {{"method", "code"}, {"code", shown}}).accepted);
 }

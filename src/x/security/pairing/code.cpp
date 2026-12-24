@@ -37,6 +37,20 @@ _cold _nodiscard std::string x::security::random_code(const std::size_t length)
     return x::security::group_code(code);
 }
 
+_cold _nodiscard std::string x::security::random_digits(const std::size_t length)
+{
+    std::string code;
+
+    while (code.size() < length) {
+        for (const char c: x::security::random_bytes(length - code.size())) {
+            const unsigned char value = static_cast<unsigned char>(c);
+
+            if (value < 250) code += static_cast<char>('0' + value % 10); // 250..255 would favor 0..5
+        }
+    }
+    return x::security::group_code(code);
+}
+
 _cold _nodiscard std::string x::security::normalize_code(std::string_view code)
 {
     std::string result;

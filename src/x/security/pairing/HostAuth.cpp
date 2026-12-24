@@ -91,7 +91,7 @@ _nodiscard x::security::AuthDecision x::security::HostAuth::refuse_(std::string_
     }
     if (!flooded) return decision;
     if (this->_policy.ban) this->_registry.banAddress(address, "Too many failed authentications", this->_policy.banDuration);
-    this->_code.rotate();
+    this->_code.replace();
     return decision;
 }
 
@@ -108,7 +108,7 @@ void x::security::HostAuth::countCodeFailure_(const x::security::Bytes& salt)
         if (this->_policy.codeFailures <= 0 || ++this->_codeTries < this->_policy.codeFailures) return;
         this->_codeTries = 0;
     }
-    if (this->_code.salt() == salt) this->_code.rotate(); // unless the count of the address did it
+    if (this->_code.salt() == salt) this->_code.replace(); // unless the count of the address did it
 }
 
 _nodiscard x::security::AuthDecision x::security::HostAuth::verify(const x::security::AuthAttempt& attempt, const x::app::Value& message)
@@ -162,6 +162,69 @@ _nodiscard x::security::AuthDecision x::security::HostAuth::verify(const x::secu
 
     // A trusted device that lost its secret gets a new one
     if (method != "device" && device && device->trusted && !device->banned && device->secret.empty()) decision.remember = true;
+
+    const std::lock_guard lock(this->_lock);
+
+    this->_failures.erase(std::string(x::security::plain_address(attempt.address)));
+    return decision;
+}
+
+_nodiscard std::optional<x::security::CodeTry> x::security::HostAuth::tryCode(const x::security::AuthAttempt& attempt)
+{
+    if (this->refusal(attempt.address, attempt.device)) return std::nullopt;
+
+    const std::lock_guard checking(this->_codeLock);
+    const std::string address(x::security::plain_address(attempt.address));
+    bool flooded = false;
+
+    (void)this->_code.refresh();
+    {
+        const std::lock_guard lock(this->_lock);
+
+        if (this->_failures.size() >= X_FAILURE_ADDRESSES && !this->_failures.contains(address)) this->_failures.clear();
+        flooded = ++this->_failures[address] > this->_policy.maxFailures;
+        if (flooded) this->_failures.erase(address);
+    }
+    if (flooded) {
+        if (this->_policy.ban) this->_registry.banAddress(attempt.address, "Too many failed authentications", this->_policy.banDuration);
+        this->_code.replace();
+        return std::nullopt;
+    }
+
+    const x::security::CodeTry tried = this->_code.current();
+    const std::lock_guard lock(this->_lock);
+
+    // Counted by window: neither an expiry nor a replaced code gives tries back
+    if (tried.window != this->_window) {
+        this->_window = tried.window;
+        this->_pakeTries = 0;
+    }
+    if (this->_policy.codeFailures > 0 && this->_pakeTries >= this->_policy.codeFailures) return std::nullopt;
+    ++this->_pakeTries;
+    return tried;
+}
+
+_nodiscard x::security::AuthDecision x::security::HostAuth::useCode(const x::security::AuthAttempt& attempt, const x::security::CodeTry& tried, const bool remember)
+{
+    const std::optional<x::security::Device> device = this->_registry.find(attempt.device);
+    x::security::AuthDecision decision;
+
+    if (const std::optional<std::string> banned = this->refusal(attempt.address, attempt.device)) {
+        decision.reason = *banned;
+        return decision;
+    }
+
+    const std::lock_guard checking(this->_codeLock); // a code admits one client
+
+    (void)this->_code.refresh();
+    if (this->_code.salt() != tried.salt) {
+        decision.reason = "Wrong or expired code";
+        return decision;
+    }
+    this->_code.rotate();
+    decision.accepted = true;
+    // A trusted device that lost its secret gets a new one
+    decision.remember = remember || (device && device->trusted && !device->banned && device->secret.empty());
 
     const std::lock_guard lock(this->_lock);
 
