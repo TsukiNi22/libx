@@ -158,7 +158,7 @@ _nodiscard x::security::AuthDecision x::security::HostAuth::verify(const x::secu
         return this->refuse_(attempt.address, "Unknown authentication method");
     }
     decision.accepted = true;
-    decision.trusted = device && device->trusted;
+    decision.trusted = method == "device" && device && device->trusted;
 
     // A trusted device that lost its secret gets a new one
     if (method != "device" && device && device->trusted && !device->banned && device->secret.empty()) decision.remember = true;
@@ -188,6 +188,10 @@ _nodiscard x::app::Value x::security::HostAuth::admit(const x::security::AuthDec
     if (!known) {
         record.id = x::security::random_id(12);
         record.since = now;
+    }
+    if (decision.method != x::security::AuthMethod::Device && approval != x::security::Approval::Never && record.trusted) {
+        record.trusted = false;
+        record.secret.clear();
     }
     record.name = device.name;
     record.kind = device.kind;

@@ -170,6 +170,64 @@ TEST_F(HostAuthTest, Approval)
     EXPECT_FALSE(this->_host->needsApproval(unknown));
 }
 
+TEST_F(HostAuthTest, CodeLoginDecision)
+{
+    const x::security::ClientAuth first = this->client();
+    const x::security::AuthDecision paired = this->_host->verify(this->attempt(first), {{"method", "code"}, {"code", this->_code->display()}, {"remember", true}});
+    x::security::Device phone;
+
+    ASSERT_TRUE(paired.accepted) << paired.reason;
+    ASSERT_FALSE(this->_host->admit(paired, phone).is_null());
+    this->_registry->setTrusted(phone.id, true);
+
+    for (const bool plain: {true, false}) {
+        x::security::ClientAuth other = this->client();
+        const x::security::AuthAttempt attempt = this->attempt(other, phone.id);
+        const std::string shown = this->_code->display();
+        const std::optional<x::app::Value> proof = other.answer(this->_host->challenge(attempt, 1), shown, "", false);
+
+        ASSERT_TRUE(proof);
+
+        const x::security::AuthDecision decision = this->_host->verify(attempt, plain ? x::app::Value({{"method", "code"}, {"code", shown}}) : *proof);
+
+        ASSERT_TRUE(decision.accepted) << decision.reason;
+        EXPECT_FALSE(decision.trusted) << plain;
+        EXPECT_TRUE(this->_host->needsApproval(decision)) << plain;
+    }
+}
+
+TEST_F(HostAuthTest, CodeLoginRecord)
+{
+    const x::security::ClientAuth client = this->client();
+    const x::app::Value code = {{"method", "code"}, {"code", this->_code->display()}, {"remember", true}};
+    const x::security::AuthDecision paired = this->_host->verify(this->attempt(client), code);
+    x::security::HostPolicy policy;
+    x::security::Device phone;
+
+    ASSERT_TRUE(paired.accepted) << paired.reason;
+    ASSERT_FALSE(this->_host->admit(paired, phone).is_null());
+    this->_registry->setTrusted(phone.id, true);
+
+    policy.approval = x::security::Approval::Never;
+    this->_host->configure(policy);
+
+    const x::security::AuthDecision kept = this->_host->verify(this->attempt(client, phone.id), {{"method", "code"}, {"code", this->_code->display()}});
+
+    ASSERT_TRUE(kept.accepted) << kept.reason;
+    (void)this->_host->admit(kept, phone);
+    EXPECT_TRUE(this->_registry->find(phone.id)->trusted);
+
+    policy.approval = x::security::Approval::Untrusted;
+    this->_host->configure(policy);
+
+    const x::security::AuthDecision taken = this->_host->verify(this->attempt(client, phone.id), {{"method", "code"}, {"code", this->_code->display()}});
+
+    ASSERT_TRUE(taken.accepted) << taken.reason;
+    (void)this->_host->admit(taken, phone);
+    EXPECT_FALSE(this->_registry->find(phone.id)->trusted);
+    EXPECT_TRUE(this->_registry->find(phone.id)->secret.empty());
+}
+
 // An attacker changing of address at each try never reaches the count of one address
 TEST_F(HostAuthTest, TriesFromManyAddressesReplaceTheCode)
 {
