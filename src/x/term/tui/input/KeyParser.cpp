@@ -238,9 +238,9 @@ std::vector<x::term::Event> x::term::KeyParser::feed(std::string_view bytes)
     std::string left = this->_pending.substr(pos);
     wipe_(this->_pending);
     this->_pending = std::move(left);
-    // As long as a clipboard: its start and its last byte tell where it ends
+    // As long as a clipboard: its start and its last byte tell where it ends, and it stays too long to be typed text
     if (this->_pending.size() > KeyParser::REPLY_LIMIT && this->_pending[0] == ESC && reply_(this->_pending[1], this->_pending[2]))
-        this->_pending.erase(3, this->_pending.size() - 4);
+        this->_pending.erase(KeyParser::TYPED_LIMIT, this->_pending.size() - KeyParser::TYPED_LIMIT - 1);
     return events;
 }
 
