@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file connect.cpp
@@ -139,8 +139,7 @@ void x::net::connect_websocket(x::net::Loop& loop, const x::net::ConnectOptions&
         std::optional<x::security::Session> tls;
 
         if (!options.plain) {
-            // No SNI for an address (RFC 6066)
-            tls.emplace(context, x::net::IpAddress::parse(options.host) ? std::string() : options.host);
+            tls.emplace(context, options.host); // the session sends no SNI for an address
         } else {
             const std::optional<x::net::IpAddress> address = x::net::IpAddress::parse(options.host);
 

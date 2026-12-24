@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file system.hpp
@@ -25,7 +25,9 @@ File Description:
     #define _Platform
     #include <utils/utils.hpp>              // utils::platform (sockets), UTILS_WINDOWS
     #include "x/net/socket/interfaces.hpp"  // x::net::Interface
+    #include "x/net/socket/Local.hpp"       // x::net::LocalPeer
     #include <filesystem>                   // std::filesystem::path
+    #include <optional>                     // std::optional
     #include <cstdint>                      // std::uint64_t
     #if defined(UTILS_WINDOWS)
         #include <ws2tcpip.h>               // sockaddr_in, sockaddr_in6, addrinfo, inet_pton
@@ -62,6 +64,7 @@ void shutdown_write(const int fd);
 // The file of a socket just bound: for the user of this account only
 _nodiscard bool restrict_socket(const std::filesystem::path& file);
 _nodiscard bool peer_is_owner(const int fd); // the other side runs for the user of this account
+_nodiscard std::optional<x::net::LocalPeer> peer_of(const int fd); // the program at the other end, nullopt: not told
 _nodiscard bool is_socket_file(const std::filesystem::path& file); // of a socket, never a file of someone's data
 _nodiscard std::uint64_t file_identity(const std::filesystem::path& file); // tells a file from the one replacing it
 

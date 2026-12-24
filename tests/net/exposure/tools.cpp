@@ -58,3 +58,17 @@ TEST(tools, NotThereYet)
     EXPECT_EQ(x::net::tool_status(x::net::Exposing::Lan, 1), "");
     EXPECT_NE(x::net::tool_status(x::net::Exposing::Upnp, 1000).find("1000"), std::string::npos);
 }
+
+TEST(tools, Ssh)
+{
+    const std::string output = "debug1: Authenticating to jump.example.org:22 as 'a'\n"
+        "debug1: Authenticating to 2001:db8::1:22 as 'b'\n"
+        "debug1: remote forward success for: listen *:4000, connect 127.0.0.1:1000\n";
+    const std::optional<x::net::Endpoint> found = x::net::tool_endpoint(x::net::Exposing::Ssh, output, 4000);
+
+    ASSERT_TRUE(found.has_value());
+    EXPECT_EQ(found->host, "2001:db8::1");
+    EXPECT_EQ(found->url, "https://[2001:db8::1]:4000");
+    EXPECT_FALSE(x::net::tool_endpoint(x::net::Exposing::Ssh, "debug1: Authenticating to h:22 as 'a'\n", 4000).has_value()); // not opened yet
+    EXPECT_FALSE(x::net::tool_line(x::net::Exposing::Ssh, 1000, "xtest").has_value());
+}

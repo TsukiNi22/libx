@@ -23,7 +23,7 @@ File Description:
 #include <algorithm>
 #include <array>
 
-constexpr std::array<std::pair<x::net::Exposing, std::string_view>, 7> names = {{
+constexpr std::array<std::pair<x::net::Exposing, std::string_view>, 9> names = {{
     {x::net::Exposing::Lan, "lan"},
     {x::net::Exposing::Tailscale, "tailscale"},
     {x::net::Exposing::Upnp, "upnp"},
@@ -31,6 +31,8 @@ constexpr std::array<std::pair<x::net::Exposing, std::string_view>, 7> names = {
     {x::net::Exposing::Cloudflared, "cloudflared"},
     {x::net::Exposing::Ngrok, "ngrok"},
     {x::net::Exposing::Manual, "manual"},
+    {x::net::Exposing::Ssh, "ssh"},
+    {x::net::Exposing::Relay, "relay"},
 }};
 
 _nodiscard std::string_view x::net::exposing_name(const x::net::Exposing mode)
@@ -57,7 +59,7 @@ _nodiscard std::string x::net::refusal(const x::net::Exposing mode, const x::net
         return "came through Tailscale, which is not the chosen exposure (" + chosen + ")";
     }
     if (peer.isLocal()) return "";
-    if (mode == x::net::Exposing::Upnp || mode == x::net::Exposing::Manual) return "";
+    if (mode == x::net::Exposing::Upnp || mode == x::net::Exposing::Manual || mode == x::net::Exposing::Relay) return ""; // the relay connects from its own address
     return "came from the internet, while the exposure is " + chosen + " (no port opened on the router)";
 }
 

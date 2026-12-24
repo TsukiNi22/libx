@@ -5,6 +5,8 @@ x_tests(net
         socket/Local.cpp
         socket/Socket.cpp
         socket/interfaces.cpp
+        socket/TlsStream.cpp
+        socket/peer.cpp
 
         ## loop
         loop/Loop.cpp
@@ -19,6 +21,9 @@ x_tests(net
         http/Response.cpp
         http/connect.cpp
         http/WebSocket.cpp
+        http/client.cpp
+        http/upload.cpp
+        http/EventStream.cpp
 
         ## discovery
         discovery/Beacon.cpp

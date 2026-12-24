@@ -1,0 +1,104 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 24/12/2026 by @author Tsukini
+
+File Name:
+##  @file TlsStream.hpp
+
+File Description:
+##  Mutual TLS 1.3 without a Loop: blocking, each call with a timeout, the peer pinned
+\**************************************************************/
+
+#ifndef X_NET_TLSSTREAM_H
+    #define X_NET_TLSSTREAM_H
+    //----------------------------------------------------------------//
+    /* INCLUDE */
+    #define _Attribute
+    #include <utils/utils.hpp>                  // _hot, _nodiscard
+    #include <x/security/tls/Certificate.hpp>   // x::security::Identity
+    #include <x/security/crypto/bytes.hpp>      // x::security::Bytes
+    #include <string_view>                      // std::string_view
+    #include <optional>                         // std::optional
+    #include <cstdint>                          // std::uint16_t
+    #include <chrono>                           // std::chrono::milliseconds
+    #include <memory>                           // std::unique_ptr
+    #include <string>                           // std::string
+
+namespace x::net { // namespace start
+
+//----------------------------------------------------------------//
+/* CLASS */
+
+// One connected side, after its handshake. Both sides showed a certificate: peer() tells whose
+// One thread at a time for one stream
+class TlsStream {
+    // xstyle: ignore-next 1 CPP-ACCESS-ORDER (the source builds it, declared public)
+    public:
+        struct Impl;
+
+        // ---------- Pre-Function -------- //
+        // false: the other side is gone or did not take it all in time
+        _hot _nodiscard bool send(std::string_view bytes, const std::chrono::milliseconds timeout);
+        // Appends what arrived, waits at most `timeout` for it; false: closed
+        _hot _nodiscard bool receive(std::string& out, const std::chrono::milliseconds timeout);
+        _nodiscard const x::security::Bytes& peer(void) const; // fingerprint of its certificate
+        _nodiscard int fd(void) const; // for a poll; receive(out, 0ms) may hold bytes without the fd being readable
+        void close(void);
+
+        // ------------ Operator ---------- //
+        TlsStream& operator=(TlsStream&& other) noexcept;
+
+        // ---------- Constructor --------- //
+        explicit TlsStream(std::unique_ptr<Impl> impl);
+        TlsStream(TlsStream&& other) noexcept;
+
+        // ----------- Destructor --------- //
+        ~TlsStream();
+
+    private:
+        std::unique_ptr<Impl> _impl;
+};
+
+/*
+ * The listening side. Every client must show a certificate, any of them is accepted: compare peer() with the
+ * known ones, an unknown one goes to the pairing and nowhere else
+*/
+class TlsListener {
+    // xstyle: ignore-next 1 CPP-ACCESS-ORDER (the source builds it, declared public)
+    public:
+        struct Impl;
+
+        // ---------- Pre-Function -------- //
+        // nullopt: nobody came, or the handshake failed within `timeout`
+        _nodiscard std::optional<x::net::TlsStream> accept(const std::chrono::milliseconds timeout);
+        _nodiscard std::uint16_t port(void) const; // the one bound, when 0 was asked
+        _nodiscard int fd(void) const;
+
+        // ---------- Constructor --------- //
+        TlsListener(const std::string& address, const std::uint16_t port, const x::security::Identity& mine); // throws SocketInit, Encryption
+
+        // ----------- Destructor --------- //
+        ~TlsListener();
+
+    private:
+        std::unique_ptr<Impl> _impl;
+};
+
+//----------------------------------------------------------------//
+/* PROTOTYPE */
+
+// nullopt and `error`: not reached, handshake failed, or the fingerprint of the server is not `pin`
+_nodiscard std::optional<x::net::TlsStream> connect_tls(const std::string& host, const std::uint16_t port, const x::security::Identity& mine,
+    std::string_view pin, const std::chrono::milliseconds timeout, std::string& error);
+
+} // namespace end
+
+#endif /* X_NET_TLSSTREAM_H */

@@ -45,6 +45,8 @@ enum class Exposing {
     Cloudflared, // https relay trycloudflare.com (the relay terminates the outer TLS)
     Ngrok,       // tcp relay ngrok (TLS end to end, account needed)
     Manual,      // port forwarded by hand, public address given in the settings
+    Ssh,         // tunnel to a machine of the user (ssh, ExposureOptions::sshHost)
+    Relay,       // a relay of the user, its address given in the settings
 };
 
 //----------------------------------------------------------------//

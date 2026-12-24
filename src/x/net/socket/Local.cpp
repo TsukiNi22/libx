@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file Local.cpp
@@ -102,6 +102,12 @@ _hot _nodiscard bool x::net::LocalStream::receive(std::string& out, const std::c
 {
     if (!wait_for(this->_socket.fd(), POLLIN, timeout)) return true;
     return this->_socket.read(out) != x::net::Io::Gone;
+}
+
+_nodiscard std::optional<x::net::LocalPeer> x::net::LocalStream::peer(void) const
+{
+    if (!this->_socket.valid()) return std::nullopt;
+    return x::net::platform::peer_of(this->_socket.fd());
 }
 
 _cold x::net::LocalListener::LocalListener(std::filesystem::path file)

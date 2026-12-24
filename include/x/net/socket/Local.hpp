@@ -37,6 +37,14 @@ File Description:
 namespace x::net { // namespace start
 
 //----------------------------------------------------------------//
+/* STRUCT */
+// The program at the other end of a local socket
+struct LocalPeer {
+    long long pid = -1; // -1: the system does not tell
+    long long uid = -1; // -1: Windows
+};
+
+//----------------------------------------------------------------//
 /* CLASS */
 
 // One connected side of a local socket; nothing blocks unless a timeout says so
@@ -54,6 +62,7 @@ class LocalStream {
         _nodiscard bool drain(const std::chrono::milliseconds timeout);
         // Appends what arrived, waits at most `timeout` for it; false: closed
         _hot _nodiscard bool receive(std::string& out, const std::chrono::milliseconds timeout);
+        _nodiscard std::optional<x::net::LocalPeer> peer(void) const; // nullopt: not connected any more
 
         // ------------ Function ---------- //
         /* getter */

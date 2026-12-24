@@ -58,4 +58,8 @@ TEST(interfaces, Tailscale)
 {
     EXPECT_EQ(x::net::tailscale_address({entry("eth0", "100.70.0.1"), entry("Tailscale", "100.100.1.2")})->text(), "100.100.1.2");
     EXPECT_FALSE(x::net::tailscale_address({entry("eth0", "100.70.0.1")}).has_value());
+
+    // macOS: the tunnel of tailscale is one utunN among others
+    EXPECT_EQ(x::net::tailscale_address({entry("utun0", "10.8.0.2"), entry("utun4", "100.101.0.3")})->text(), "100.101.0.3");
+    EXPECT_FALSE(x::net::tailscale_address({entry("utun0", "10.8.0.2")}).has_value());
 }

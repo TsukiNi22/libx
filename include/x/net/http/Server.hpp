@@ -24,12 +24,14 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>              // _cold, _nodiscard
     #include "../loop/Loop.hpp"             // x::net::Loop
+    #include "EventStream.hpp"              // x::net::EventStream
     #include "WebSocket.hpp"                // x::net::WebSocket, FrameLimits
     #include "Response.hpp"                 // x::net::Response, SecurityHeaders
     #include "Request.hpp"                  // x::net::Request, RequestLimits
     #include <x/security/tls/Context.hpp>   // x::security::Context
     #include <string_view>                  // std::string_view
     #include <functional>                   // std::function
+    #include <variant>                      // std::variant
     #include <cstdint>                      // std::uint16_t
     #include <cstddef>                      // std::size_t
     #include <chrono>                       // std::chrono::milliseconds
@@ -46,6 +48,8 @@ using Upgrade = std::function<void(std::shared_ptr<x::net::WebSocket>, const x::
 using Reply = std::function<void(x::net::Response)>;
 // Gets the request and hands its work elsewhere: keep a copy of the request and of the reply, not references
 using AsyncHandler = std::function<void(const x::net::Request&, x::net::Reply)>;
+// A new events stream: what it sends first, and where it is kept
+using EventHandler = std::function<void(std::shared_ptr<x::net::EventStream>, const x::net::Request&)>;
 
 //----------------------------------------------------------------//
 /* STRUCT */
@@ -58,7 +62,20 @@ struct ServerOptions {
     x::net::RequestLimits limits;
     x::net::SecurityHeaders headers;
     x::net::FrameLimits frames;
+    std::size_t eventBacklog = 1024 * 1024; // bytes waiting for the client of an events stream before it is dropped
 };
+
+/*
+ * Where the body of an upload goes, piece by piece as it arrives. All called on the thread of the loop, so
+ * `data` writes quickly (a file)
+*/
+struct Upload {
+    std::function<bool(std::string_view)> data; // false: refused, answered 400 and the connection closed
+    std::function<void(x::net::Reply)> done; // the whole body arrived: the answer, now or later
+    std::function<void(void)> aborted; // lost, too slow, too large or server stopped before the end; not after data() failed
+};
+// Gets the request with its headers, body empty: where the body goes, or the answer refusing it
+using UploadHandler = std::function<std::variant<x::net::Upload, x::net::Response>(const x::net::Request&)>;
 
 //----------------------------------------------------------------//
 /* CLASS */
@@ -82,6 +99,13 @@ class Server {
          * after replyTimeout; a reply made after that, or after the server is gone, is ignored
         */
         void routeAsync(std::string method, std::string path, x::net::AsyncHandler handler);
+        /*
+         * A body taken in pieces, never kept whole: up to `limit` bytes (413 past it), with a length or chunked.
+         * requestTimeout bounds the wait for each piece, not the whole upload
+        */
+        void routeUpload(std::string method, std::string path, x::net::UploadHandler handler, const std::uint64_t limit);
+        // GET answered by a text/event-stream kept open (EventStream), allow false: 403
+        void events(std::string path, x::net::EventHandler handler, std::function<bool(const x::net::Request&)> allow = nullptr);
         void fallback(x::net::Handler handler); // no route matched (static files)
         void websocket(std::string path, x::net::Upgrade upgrade, std::function<bool(const x::net::Request&)> allow = nullptr); // allow false: 403
         void filter(std::function<bool(const x::net::IpAddress&)> accept); // false: connection dropped (banned address)

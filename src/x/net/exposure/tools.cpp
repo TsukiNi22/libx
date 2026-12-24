@@ -32,7 +32,7 @@ _nodiscard std::optional<x::net::ToolLine> x::net::tool_line(const x::net::Expos
         case x::net::Exposing::Bore: return x::net::ToolLine{"bore", {"local", number, "--to", "bore.pub"}};
         case x::net::Exposing::Cloudflared: return x::net::ToolLine{"cloudflared", {"tunnel", "--no-autoupdate", "--url", "https://localhost:" + number, "--no-tls-verify"}};
         case x::net::Exposing::Ngrok: return x::net::ToolLine{"ngrok", {"tcp", number, "--log", "stdout", "--log-format", "logfmt"}};
-        default: return std::nullopt;
+        default: return std::nullopt; // Ssh included: its line needs the host, Exposure builds it
     }
 }
 
@@ -81,6 +81,20 @@ _nodiscard std::optional<x::net::Endpoint> x::net::tool_endpoint(const x::net::E
 
             return relay("Cloudflare", "Anyone on the internet, through Cloudflare (the relay can read the traffic)", "https://" + host, host, 443, false);
         }
+        case x::net::Exposing::Ssh: {
+            if (text.find("remote forward success") == std::string::npos) return std::nullopt;
+
+            const std::regex pattern(R"(Authenticating to (\S+):\d+ as )");
+            std::string host;
+
+            // The last one: a jump host authenticates first
+            for (std::sregex_iterator it(text.begin(), text.end(), pattern), end; it != end; ++it) host = (*it)[1];
+            if (host.empty()) return std::nullopt;
+
+            const std::string bracketed = host.find(':') == std::string::npos ? host : "[" + host + "]";
+
+            return relay("SSH", "Anyone who reaches " + host + ", through your ssh tunnel", "https://" + bracketed + ":" + std::to_string(port), host, port, true);
+        }
         default: return std::nullopt;
     }
 }
@@ -92,6 +106,7 @@ _nodiscard std::string x::net::tool_status(const x::net::Exposing mode, const st
         case x::net::Exposing::Bore: return "Tunnel bore.pub up (TLS end to end)";
         case x::net::Exposing::Cloudflared: return "Tunnel trycloudflare.com up (the relay terminates TLS)";
         case x::net::Exposing::Ngrok: return "Tunnel ngrok up (TLS end to end)";
+        case x::net::Exposing::Ssh: return "Tunnel ssh up (TLS end to end; the host must allow GatewayPorts)";
         default: return "";
     }
 }

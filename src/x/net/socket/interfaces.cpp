@@ -54,7 +54,11 @@ _nodiscard std::vector<x::net::Interface> x::net::lan_interfaces(const std::vect
 
 _nodiscard std::optional<x::net::IpAddress> x::net::tailscale_address(const std::vector<x::net::Interface>& all)
 {
-    for (const x::net::Interface& entry: all)
-        if (entry.address.isV4() && entry.address.isTailnet() && x::app::lower(entry.name).starts_with("tailscale")) return entry.address;
+    for (const x::net::Interface& entry: all) {
+        const std::string name = x::app::lower(entry.name);
+
+        // macOS names every tunnel utunN: the address of the tailnet range tells which one it is
+        if (entry.address.isV4() && entry.address.isTailnet() && (name.starts_with("tailscale") || name.starts_with("utun"))) return entry.address;
+    }
     return std::nullopt;
 }

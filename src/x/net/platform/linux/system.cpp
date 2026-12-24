@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file system.cpp
@@ -100,6 +100,15 @@ _nodiscard bool x::net::platform::peer_is_owner(const int fd)
     socklen_t length = sizeof(credentials);
 
     return ::getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &credentials, &length) == 0 && credentials.uid == ::geteuid();
+}
+
+_nodiscard std::optional<x::net::LocalPeer> x::net::platform::peer_of(const int fd)
+{
+    struct ucred credentials = {};
+    socklen_t length = sizeof(credentials);
+
+    if (::getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &credentials, &length) != 0) return std::nullopt;
+    return x::net::LocalPeer{static_cast<long long>(credentials.pid), static_cast<long long>(credentials.uid)};
 }
 
 _nodiscard bool x::net::platform::is_socket_file(const std::filesystem::path& file)

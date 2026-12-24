@@ -10,6 +10,7 @@ x_section(net
         socket/IpAddress.cpp
         socket/Socket.cpp
         socket/Local.cpp
+        socket/TlsStream.cpp
         socket/interfaces.cpp
 
         ## loop
@@ -25,6 +26,9 @@ x_section(net
         http/connect.cpp
         http/serve.cpp
         http/WebSocket.cpp
+        http/chunked.cpp
+        http/client.cpp
+        http/EventStream.cpp
 
         ## discovery
         discovery/Beacon.cpp
@@ -40,6 +44,7 @@ x_section(net
 
         ## platform
         platform/${X_PLATFORM}/system.cpp
+        platform/${X_PLATFORM}/resolve.cpp
 
     DEPENDS
         x::security

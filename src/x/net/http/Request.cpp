@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file Request.cpp
@@ -20,6 +20,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/net/http/Request.hpp"
+#include "x/net/http/parser.hpp"
 #include "x/app/text.hpp"
 #include <algorithm>
 #include <charconv>
@@ -160,18 +161,19 @@ _nodiscard static bool header_line(std::string_view line, x::net::Request& reque
     return true;
 }
 
-_hot _nodiscard x::net::Parse x::net::parse_request(std::string& buffer, x::net::Request& request, const x::net::RequestLimits& limits)
+_hot _nodiscard x::net::Parse x::net::detail::parse_head(std::string_view buffer, x::net::Request& request, const x::net::RequestLimits& limits,
+    std::size_t& size, bool& old)
 {
     const std::size_t end = buffer.find("\r\n\r\n");
 
-    if (end == std::string::npos) return buffer.size() > limits.header ? x::net::Parse::HeaderLimit : x::net::Parse::Incomplete;
+    if (end == std::string_view::npos) return buffer.size() > limits.header ? x::net::Parse::HeaderLimit : x::net::Parse::Incomplete;
     if (end + 4 > limits.header) return x::net::Parse::HeaderLimit;
 
-    std::string_view head = std::string_view(buffer).substr(0, end + 2);
+    std::string_view head = buffer.substr(0, end + 2);
     x::net::Request parsed;
-    bool old = false;
     bool first = true;
 
+    old = false;
     while (!head.empty()) {
         const std::size_t stop = head.find("\r\n");
         const std::string_view line = head.substr(0, stop);
@@ -181,25 +183,47 @@ _hot _nodiscard x::net::Parse x::net::parse_request(std::string& buffer, x::net:
         first = false;
         head.remove_prefix(stop + 2);
     }
-    if (parsed.headers.contains("transfer-encoding")) return x::net::Parse::Unsupported;
-
-    std::size_t length = 0;
-    const std::string_view announced = parsed.header("content-length");
-
-    if (parsed.headers.contains("content-length")) {
-        const auto [stop, error] = std::from_chars(announced.data(), announced.data() + announced.size(), length);
-
-        if (error == std::errc::result_out_of_range) return x::net::Parse::BodyLimit;
-        if (error != std::errc() || stop != announced.data() + announced.size() || announced.empty()) return x::net::Parse::Invalid;
-    }
-    if (length > limits.body) return x::net::Parse::BodyLimit;
-    if (buffer.size() - (end + 4) < length) return x::net::Parse::Incomplete;
 
     // HTTP/1.0 closes unless it asked otherwise
     if (old && x::app::lower(parsed.header("connection")) != "keep-alive") parsed.headers["connection"] = "close";
-    parsed.body = buffer.substr(end + 4, length);
     parsed.peer = request.peer;
-    buffer.erase(0, end + 4 + length);
+    request = std::move(parsed);
+    size = end + 4;
+    return x::net::Parse::Complete;
+}
+
+_nodiscard x::net::Parse x::net::detail::parse_length(std::string_view text, std::uint64_t& length)
+{
+    const auto [stop, error] = std::from_chars(text.data(), text.data() + text.size(), length);
+
+    if (error == std::errc::result_out_of_range) return x::net::Parse::BodyLimit;
+    if (error != std::errc() || stop != text.data() + text.size() || text.empty()) return x::net::Parse::Invalid;
+    return x::net::Parse::Complete;
+}
+
+_hot _nodiscard x::net::Parse x::net::parse_request(std::string& buffer, x::net::Request& request, const x::net::RequestLimits& limits)
+{
+    x::net::Request parsed;
+    std::size_t size = 0;
+    std::uint64_t length = 0;
+    bool old = false;
+
+    parsed.peer = request.peer;
+
+    const x::net::Parse head = x::net::detail::parse_head(buffer, parsed, limits, size, old);
+
+    if (head != x::net::Parse::Complete) return head;
+    if (parsed.headers.contains("transfer-encoding")) return x::net::Parse::Unsupported;
+    if (parsed.headers.contains("content-length")) {
+        const x::net::Parse announced = x::net::detail::parse_length(parsed.header("content-length"), length);
+
+        if (announced != x::net::Parse::Complete) return announced;
+    }
+    if (length > limits.body) return x::net::Parse::BodyLimit;
+    if (buffer.size() - size < length) return x::net::Parse::Incomplete;
+
+    parsed.body = buffer.substr(size, static_cast<std::size_t>(length));
+    buffer.erase(0, size + static_cast<std::size_t>(length));
     request = std::move(parsed);
     return x::net::Parse::Complete;
 }

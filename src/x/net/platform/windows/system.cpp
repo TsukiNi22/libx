@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 23/12/2026 by @author Tsukini
+##  @date 24/12/2026 by @author Tsukini
 
 File Name:
 ##  @file system.cpp
@@ -92,6 +92,15 @@ _nodiscard bool x::net::platform::restrict_socket(const std::filesystem::path&) 
 _nodiscard bool x::net::platform::peer_is_owner(const int) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
 {
     return true; // Windows gives no identity of the peer of a local socket: the ACL above is the guard
+}
+
+_nodiscard std::optional<x::net::LocalPeer> x::net::platform::peer_of(const int fd)
+{
+    ULONG pid = 0;
+    DWORD size = 0;
+
+    if (::WSAIoctl(static_cast<SOCKET>(fd), SIO_AF_UNIX_GETPEERPID, nullptr, 0, &pid, sizeof(pid), &size, nullptr, nullptr) != 0) return std::nullopt;
+    return x::net::LocalPeer{static_cast<long long>(pid), -1}; // no user id on Windows
 }
 
 _nodiscard bool x::net::platform::is_socket_file(const std::filesystem::path& file)

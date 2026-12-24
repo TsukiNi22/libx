@@ -44,6 +44,18 @@ struct ExposureOptions {
     std::uint16_t port = 0; // of the server
     std::string publicHost; // Manual
     std::filesystem::path data; // tailnet certificates in <data>/tailscale
+    std::vector<x::net::Exposing> modes; // several at once, in the order tried; empty: `mode` alone
+    std::string sshHost; // Ssh: "user@host" of the tunnel, a key of ssh, no password asked
+    std::uint16_t sshPort = 0; // Ssh: port opened on the host, 0: the one of the server
+    std::string relay; // Relay: the address given by the user, "host:port"
+};
+
+// Where one of the asked modes stands
+struct ModeState {
+    x::net::Exposing mode = x::net::Exposing::Lan;
+    bool active = false;
+    std::string status;
+    std::vector<x::net::Endpoint> endpoints;
 };
 
 struct TailnetCertificate {
@@ -69,6 +81,7 @@ class Exposure {
         void stop(void); // tunnel stopped, router mapping removed
         _nodiscard std::vector<x::net::Endpoint> endpoints(void) const;
         _nodiscard std::string status(void) const; // human readable state
+        _nodiscard std::vector<x::net::ModeState> states(void) const; // one per asked mode, in the order asked
         _nodiscard x::net::Tailnet tailnet(void) const;
         _nodiscard std::optional<x::net::TailnetCertificate> certificate(void) const;
         _nodiscard std::string refusalOf(const x::net::IpAddress& peer) const; // "" = accepted by the mode

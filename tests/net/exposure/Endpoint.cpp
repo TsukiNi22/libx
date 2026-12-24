@@ -32,7 +32,7 @@ _nodiscard static x::net::IpAddress address(const std::string& text)
 
 TEST(Endpoint, Names)
 {
-    for (const char* name: {"lan", "tailscale", "upnp", "bore", "cloudflared", "ngrok", "manual"}) {
+    for (const char* name: {"lan", "tailscale", "upnp", "bore", "cloudflared", "ngrok", "manual", "ssh", "relay"}) {
         ASSERT_TRUE(x::net::exposing_from(name).has_value()) << name;
         EXPECT_EQ(x::net::exposing_name(*x::net::exposing_from(name)), name);
     }
@@ -50,6 +50,8 @@ TEST(Endpoint, Refusal)
     EXPECT_EQ(x::net::refusal(x::net::Exposing::Tailscale, address("100.100.1.1")), "");
     EXPECT_EQ(x::net::refusal(x::net::Exposing::Upnp, address("203.0.113.1")), "");
     EXPECT_EQ(x::net::refusal(x::net::Exposing::Manual, address("203.0.113.1")), "");
+    EXPECT_EQ(x::net::refusal(x::net::Exposing::Relay, address("203.0.113.1")), "");
+    EXPECT_NE(x::net::refusal(x::net::Exposing::Ssh, address("203.0.113.1")), ""); // the tunnel comes from loopback
 }
 
 TEST(Endpoint, Lan)
