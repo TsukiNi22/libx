@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `x::security`: pairing with a short code (`PakeClient`, `PakeHost`: SPAKE2+ of RFC 9383 from a vendored part of Botan),
   codes of digits (`CodeKind::Digits`), `HostAuth::tryCode` / `useCode`
 - `PairingCode::replace`: a new code which gives no try of a PAKE back
+- `x::net`: `ServerOptions::login` and `WebSocket::admit`, for a websocket until its login: deadline, number waiting at
+  once (in total and from one address) and size of a message
 
 ### Changed
 - `HostPolicy::codeFailures` is 5 by default: a pairing code tried wrongly five times is replaced, and after five runs

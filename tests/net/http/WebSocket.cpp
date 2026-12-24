@@ -24,6 +24,7 @@ File Description:
 #include "x/net/http/Server.hpp"
 #include <gtest/gtest.h>
 #include <functional>
+#include <thread>
 #include <atomic>
 #include <mutex>
 
@@ -153,4 +154,115 @@ TEST_F(WebSocketTest, Refused)
     options.host = "192.0.2.1";
     options.timeout = std::chrono::milliseconds(100);
     EXPECT_NE(this->error(options), "");
+}
+
+/* ------------------------------- Login limits ------------------------------- */
+
+class LoginLimitsTest: public WebSocketTest {
+    protected:
+        std::atomic<int> _sockets = 0;
+
+        void SetUp(void) override { /* each test listens with its own limits */ };
+
+        // "login" admits the socket, the rest comes back
+        void listen(const x::net::LoginLimits& login)
+        {
+            x::net::ServerOptions options;
+
+            options.login = login;
+            this->_server.websocket("/ws", [this](std::shared_ptr<x::net::WebSocket> socket, const x::net::Request&) {
+                const std::weak_ptr<x::net::WebSocket> weak = socket;
+
+                socket->onText([weak](std::string_view text) {
+                    const std::shared_ptr<x::net::WebSocket> alive = weak.lock();
+
+                    if (!alive) return;
+                    if (text == "login") alive->admit();
+                    alive->sendText(text);
+                });
+                socket->onBinary([weak](std::string_view data) {
+                    if (const std::shared_ptr<x::net::WebSocket> alive = weak.lock()) alive->sendBinary(data);
+                });
+                ++this->_sockets;
+                socket->onClose([this] {--this->_sockets;});
+            });
+            this->_server.listen(options);
+            this->_loop.start();
+        }
+
+        void login(void)
+        {
+            const std::size_t before = this->received().size();
+
+            this->_client->sendText("login");
+            ASSERT_TRUE(x::testkit::wait_for([&] {return this->received().size() == before + 5;}));
+        }
+
+        void open(void)
+        {
+            this->_open = false;
+            this->_clientClosed = false;
+            this->connect();
+        }
+
+        _nodiscard std::string upgrade(const std::string& peer) const
+        {
+            return x::testkit::exchange(this->_server.port(), "GET /ws HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nCF-Connecting-IP: " + peer + "\r\n\r\n", std::chrono::milliseconds(300));
+        }
+};
+
+TEST_F(LoginLimitsTest, Deadline)
+{
+    this->listen({.deadline = std::chrono::milliseconds(300)});
+    this->open();
+    EXPECT_TRUE(x::testkit::wait_for([this] {return this->_clientClosed && this->_sockets == 0;}));
+
+    this->open();
+    this->login();
+    std::this_thread::sleep_for(std::chrono::milliseconds(600));
+    EXPECT_TRUE(this->_client->isOpen());
+    EXPECT_EQ(this->_sockets, 1);
+}
+
+TEST_F(LoginLimitsTest, PlacesOfOnePeer)
+{
+    this->listen({.perPeer = 1});
+    this->open();
+
+    const std::shared_ptr<x::net::WebSocket> first = this->_client;
+
+    EXPECT_NE(this->error(this->options()), "");
+    EXPECT_TRUE(this->upgrade("198.51.100.7").starts_with("HTTP/1.1 101"));
+    // Admitted: its place is free, closed or not
+    this->login();
+    this->open();
+    EXPECT_TRUE(first->isOpen());
+    // Closed: free too
+    this->_client->close();
+    ASSERT_TRUE(x::testkit::wait_for([this] {return this->_clientClosed && this->_sockets == 1;}));
+    this->open();
+}
+
+TEST_F(LoginLimitsTest, PlacesInTotal)
+{
+    this->listen({.total = 1});
+    this->open();
+    EXPECT_TRUE(this->upgrade("198.51.100.7").starts_with("HTTP/1.1 503"));
+    this->login();
+    EXPECT_TRUE(this->upgrade("198.51.100.7").starts_with("HTTP/1.1 101"));
+}
+
+TEST_F(LoginLimitsTest, MessageSize)
+{
+    this->listen({.message = 1024});
+    this->open();
+    this->_client->sendBinary(std::string(4096, 'b'));
+    EXPECT_TRUE(x::testkit::wait_for([this] {return this->_clientClosed && this->_sockets == 0;}));
+    EXPECT_EQ(this->received(), "");
+
+    this->open();
+    this->login();
+    this->_client->sendBinary(std::string(100000, 'b'));
+    EXPECT_TRUE(x::testkit::wait_for([this] {return this->received().size() == 100005;}));
 }

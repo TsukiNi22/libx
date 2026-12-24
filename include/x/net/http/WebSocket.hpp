@@ -37,6 +37,8 @@ File Description:
 
 namespace x::net { // namespace start
 
+class Server;
+
 //----------------------------------------------------------------//
 /* CLASS */
 
@@ -53,11 +55,16 @@ class WebSocket: public std::enable_shared_from_this<x::net::WebSocket> {
         std::function<void(std::string_view)> _onText;
         std::function<void(std::string_view)> _onBinary;
         std::function<void(void)> _onClose; // once, whatever the reason
+        x::net::FrameLimits _admitted; // limits after admit()
+        std::function<void(void)> _leave; // set while waiting for admit(): frees the place taken
 
         // ---------- Pre-Function -------- //
         void receive_(std::string_view data);
         void frame_(const x::net::Opcode opcode, std::string_view payload);
         void closed_(void);
+        void hold_(const x::net::FrameLimits& until, std::function<void(void)> leave); // of the server, before start()
+
+        friend class x::net::Server;
 
     public:
         // ---------- Pre-Function -------- //
@@ -67,6 +74,7 @@ class WebSocket: public std::enable_shared_from_this<x::net::WebSocket> {
         _hot void sendBinary(std::string_view data);
         void close(const int code = 1000, std::string_view reason = "");
         void abort(void); // dropped without close frame
+        void admit(void); // logged in: ServerOptions::login no longer applies (nothing without it)
 
         // ------------ Function ---------- //
         /* callbacks */

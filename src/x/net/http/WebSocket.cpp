@@ -23,6 +23,7 @@ File Description:
 #include "x/net/http/WebSocket.hpp"
 #include <functional>
 #include <algorithm>
+#include <utility>
 
 //----------------------------------------------------------------//
 /* DEFINE */
@@ -48,6 +49,7 @@ void x::net::WebSocket::closed_(void)
     this->_onText = nullptr;
     this->_onBinary = nullptr;
     this->_onClose = nullptr;
+    if (this->_leave) std::exchange(this->_leave, nullptr)();
     if (callback) callback();
 }
 
@@ -60,7 +62,9 @@ void x::net::WebSocket::frame_(const x::net::Opcode opcode, std::string_view pay
     }
     if (!this->_open) return;
     if (opcode == x::net::Opcode::Ping) {
-        this->_stream->send(frame_of(x::net::Opcode::Pong, payload, this->_server));
+        // Before admit(), a peer which does not read gets no pile of answers
+        if (this->_leave && this->_stream->pending() > this->_reader.limits().message) this->_stream->abort();
+        else this->_stream->send(frame_of(x::net::Opcode::Pong, payload, this->_server));
         return;
     }
     if (opcode != x::net::Opcode::Text && opcode != x::net::Opcode::Binary) return;
@@ -126,6 +130,26 @@ void x::net::WebSocket::abort(void)
 {
     this->_open = false;
     this->_stream->abort();
+}
+
+void x::net::WebSocket::hold_(const x::net::FrameLimits& until, std::function<void(void)> leave)
+{
+    this->_admitted = this->_reader.limits();
+    this->_reader.limit({std::min(until.message, this->_admitted.message), std::min(until.text, this->_admitted.text)});
+    this->_leave = std::move(leave);
+}
+
+void x::net::WebSocket::admit(void)
+{
+    x::net::Loop& loop = this->_stream->loop();
+
+    if (!loop.inside()) {
+        loop.post([self = this->shared_from_this()] {self->admit();});
+        return;
+    }
+    if (!this->_leave) return;
+    this->_reader.limit(this->_admitted);
+    std::exchange(this->_leave, nullptr)();
 }
 
 x::net::WebSocket::WebSocket(std::shared_ptr<x::net::Stream> stream, const bool server, const x::net::FrameLimits& limits)

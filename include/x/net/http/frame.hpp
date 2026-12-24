@@ -84,10 +84,14 @@ class FrameReader {
         _hot _nodiscard std::optional<x::net::Message> next(void); // nullopt: more bytes needed, or violation
 
         // ------------ Function ---------- //
-        _hot inline void append(std::string_view data) {this->_buffer.append(data);};
+        _hot inline void append(std::string_view data) {if (!this->_violation) this->_buffer.append(data);}; // nothing kept after a violation
+
+        /* limits: of the frames not read yet */
+        inline void limit(const x::net::FrameLimits& limits) {this->_limits = limits;};
 
         /* getter */
         _nodiscard inline const std::optional<x::net::Violation>& violation(void) const {return this->_violation;};
+        _nodiscard inline const x::net::FrameLimits& limits(void) const {return this->_limits;};
 
         // ---------- Constructor --------- //
         explicit FrameReader(const bool masked, const x::net::FrameLimits& limits = {}): _limits{limits}, _masked{masked} { /* Nothing */ };

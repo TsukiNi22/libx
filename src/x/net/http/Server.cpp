@@ -109,6 +109,12 @@ struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> 
         };
     };
 
+    // The websockets not admitted yet: they may outlive the server, so does their count
+    struct Places {
+        std::size_t total = 0;
+        std::map<std::string, std::size_t> peers;
+    };
+
     x::net::Loop& loop;
     x::net::ServerOptions options;
     std::shared_ptr<x::security::Context> tls;
@@ -121,6 +127,7 @@ struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> 
     std::atomic<std::uint16_t> port = 0;
     std::atomic<std::size_t> count = 0;
     std::shared_ptr<x::net::detail::Gate> gate = std::make_shared<x::net::detail::Gate>();
+    std::shared_ptr<Places> places = std::make_shared<Places>();
     bool uploading = false; // a route takes uploads: the head of a request is looked at first
 
     explicit Impl(x::net::Loop& owner): loop{owner} {this->gate->loop = &owner;};
@@ -282,6 +289,33 @@ struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> 
         return it == this->websockets.end() ? nullptr : &*it;
     };
 
+    _nodiscard bool full(const std::string& peer) const
+    {
+        const auto it = this->places->peers.find(peer);
+        const std::size_t own = it == this->places->peers.end() ? 0 : it->second;
+
+        return this->places->total >= this->options.login->total || own >= this->options.login->perPeer;
+    };
+
+    // A place taken until admit() or the close, the deadline closing who keeps it
+    void hold(const std::shared_ptr<x::net::WebSocket>& socket, const std::string& peer)
+    {
+        const x::net::LoginLimits& login = *this->options.login;
+        const std::weak_ptr<x::net::WebSocket> weak = socket;
+        x::net::Loop& own = this->loop;
+        const std::size_t timer = own.after(login.deadline, [weak] {
+            if (const std::shared_ptr<x::net::WebSocket> late = weak.lock()) late->close(1008, "Login timeout");
+        });
+
+        ++this->places->total;
+        ++this->places->peers[peer];
+        socket->hold_({login.message, login.message}, [places = this->places, &own, timer, peer] {
+            own.cancel(timer);
+            --places->total;
+            if (--places->peers[peer] == 0) places->peers.erase(peer);
+        });
+    };
+
     // true: the connection is a websocket now (or refused)
     bool upgrade(const std::shared_ptr<x::net::Stream>& stream, const std::shared_ptr<Connection>& connection, const x::net::Request& request)
     {
@@ -300,6 +334,13 @@ struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> 
             return true;
         }
 
+        const std::string peer = request.peer.text();
+
+        if (this->options.login && this->full(peer)) {
+            this->answer(stream, connection, x::net::Response::error(503), false, true);
+            return true;
+        }
+
         const x::net::Upgrade handler = entry->upgrade;
         const std::string pending = std::move(connection->buffer);
 
@@ -311,6 +352,7 @@ struct x::net::Server::Impl: std::enable_shared_from_this<x::net::Server::Impl> 
 
         const std::shared_ptr<x::net::WebSocket> socket = x::net::WebSocket::attach(stream, true, this->options.frames);
 
+        if (this->options.login) this->hold(socket, peer);
         handler(socket, request);
         socket->start(pending);
         return true;

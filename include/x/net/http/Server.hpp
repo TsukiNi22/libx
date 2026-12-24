@@ -30,6 +30,7 @@ File Description:
     #include "Request.hpp"                  // x::net::Request, RequestLimits
     #include <x/security/tls/Context.hpp>   // x::security::Context
     #include <string_view>                  // std::string_view
+    #include <optional>                     // std::optional
     #include <functional>                   // std::function
     #include <variant>                      // std::variant
     #include <cstdint>                      // std::uint16_t
@@ -53,6 +54,14 @@ using EventHandler = std::function<void(std::shared_ptr<x::net::EventStream>, co
 
 //----------------------------------------------------------------//
 /* STRUCT */
+// Bounds of a websocket until WebSocket::admit(), the step its application takes once the login is checked
+struct LoginLimits {
+    std::chrono::milliseconds deadline{10000}; // closed (1008) past it
+    std::size_t total = 16; // waiting at once, the next upgrade is answered 503
+    std::size_t perPeer = 4; // of them from one address
+    std::size_t message = 64 * 1024; // biggest message
+};
+
 struct ServerOptions {
     std::string address = "127.0.0.1"; // loopback unless asked otherwise
     std::uint16_t port = 0; // 0 = any free one
@@ -62,6 +71,7 @@ struct ServerOptions {
     x::net::RequestLimits limits;
     x::net::SecurityHeaders headers;
     x::net::FrameLimits frames;
+    std::optional<x::net::LoginLimits> login; // of every websocket, none unless set: then each one has to be admitted
     std::size_t eventBacklog = 1024 * 1024; // bytes waiting for the client of an events stream before it is dropped
 };
 
