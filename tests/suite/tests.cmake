@@ -7,6 +7,7 @@ x_tests(suite
         update/fetch.cpp
         update/update.cpp
         doctor.cpp
+        installed.cpp
         text.cpp
     LIBRARIES x::testkit_suite
 )

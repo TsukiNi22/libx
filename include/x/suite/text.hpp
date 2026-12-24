@@ -40,7 +40,7 @@ _nodiscard inline bool is_line(std::string_view value)
 }
 
 // A name inside a folder: a line, no separator, no drive, never "." / ".." or an option
-// The device names of Windows (CON, NUL) are not refused
+// The device names of Windows (CON, NUL) are not refused: x::app::is_reserved_name
 _nodiscard inline bool is_file_name(std::string_view value)
 {
     return x::suite::is_line(value) && !value.starts_with('.') && !value.starts_with('-') && value.find_first_of("/\\:") == std::string_view::npos;

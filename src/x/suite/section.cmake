@@ -10,6 +10,7 @@ x_section(suite
         update/fetch.cpp
         update/update.cpp
         doctor.cpp
+        platform/${X_PLATFORM}/installed.cpp
         platform/${X_PLATFORM}/probe.cpp
     DEPENDS x::app utils::utils
     PRIVATE_DEPENDS x::security

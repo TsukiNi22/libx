@@ -9,6 +9,9 @@ endif()
 
 x_section(term
     SOURCES
+        ## Console
+        console.cpp
+
         ## Screen
         grid/Color.cpp
         grid/Grid.cpp

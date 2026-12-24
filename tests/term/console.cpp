@@ -14,7 +14,7 @@ File Name:
 ##  @file console.cpp
 
 File Description:
-##  Unit tests of RawConsole and read_secret
+##  Unit tests of RawConsole, read_secret and ask_yes
 \**************************************************************/
 
 #define _Exception
@@ -32,6 +32,7 @@ File Description:
     #include <unistd.h>
     #include <fcntl.h>
     #include <cstdlib>
+    #include <thread>
 
     using namespace std::chrono_literals;
 
@@ -83,6 +84,63 @@ File Description:
             EXPECT_EQ(x::term::read_secret(""), "secret");
         }
         EXPECT_EQ(rest_of(ends[0]), "next command\n");
+        (void)::close(ends[0]);
+        (void)::close(ends[1]);
+    }
+
+    /* ------------------------------- ask_yes ------------------------------- */
+
+    // What ask_yes says on a pseudo terminal where `before` waits and `typed` comes after the question
+    static std::optional<bool> answered(const std::string& before, const std::string& typed, const std::chrono::milliseconds limit)
+    {
+        const int master = ::posix_openpt(O_RDWR | O_NOCTTY);
+
+        if (master < 0 || ::grantpt(master) != 0 || ::unlockpt(master) != 0) return std::nullopt;
+
+        const int slave = ::open(::ptsname(master), O_RDWR | O_NOCTTY);
+        std::optional<bool> answer;
+        {
+            const Input input(slave);
+            EXPECT_EQ(::write(master, before.data(), before.size()), static_cast<ssize_t>(before.size()));
+            std::thread user([master, &typed]() {
+                std::this_thread::sleep_for(200ms);
+                EXPECT_EQ(::write(master, typed.data(), typed.size()), static_cast<ssize_t>(typed.size()));
+            });
+            answer = x::term::ask_yes("Run it?", limit);
+            user.join();
+        }
+        (void)::close(slave);
+        (void)::close(master);
+        return answer;
+    }
+
+    TEST(AskYes, YesOnlyWhenTyped)
+    {
+        EXPECT_EQ(answered("", "y\r", 5s), true);
+        EXPECT_EQ(answered("", "YeS\r", 5s), true);
+        EXPECT_EQ(answered("", "\r", 5s), false);
+        EXPECT_EQ(answered("", "yo\r", 5s), false);
+        EXPECT_EQ(answered("", "n\x7fy\r", 5s), true); // erased then typed again
+        EXPECT_EQ(answered("y\r", "n\r", 5s), false); // typed before the question
+    }
+
+    TEST(AskYes, NoAnswer)
+    {
+        EXPECT_EQ(answered("", "", 300ms), std::nullopt);
+        EXPECT_EQ(answered("", "y", 500ms), std::nullopt); // not ended
+        EXPECT_EQ(answered("", "\x04", 5s), std::nullopt);
+    }
+
+    TEST(AskYes, NeedsATerminal)
+    {
+        std::array<int, 2> ends = {-1, -1};
+
+        ASSERT_EQ(::pipe(ends.data()), 0);
+        ASSERT_EQ(::write(ends[1], "y\n", 2), 2);
+        {
+            const Input input(ends[0]);
+            EXPECT_EQ(x::term::ask_yes("Run it?", 1s), std::nullopt);
+        }
         (void)::close(ends[0]);
         (void)::close(ends[1]);
     }

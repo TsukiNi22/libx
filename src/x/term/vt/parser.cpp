@@ -24,6 +24,7 @@ File Description:
 #include "x/term/text/unicode.hpp"
 #include "x/term/vt/Vt.hpp"
 #include <algorithm>
+#include <optional>
 #include <utility>
 
 static constexpr char ESC = '\x1b';
@@ -47,6 +48,55 @@ static std::vector<int> numbers_(std::string_view body)
 static int param_(const std::vector<int>& params, const std::size_t index, const int fallback)
 {
     return index < params.size() && params[index] > 0 ? params[index] : fallback;
+}
+
+// Where a sequence moving the cursor goes, nothing for another one. `top`, `bottom`: the scrolled region
+static std::optional<x::term::Point> target_(const char final, const std::vector<int>& params, const x::term::Point at,
+    const int count, const int rows, const int top, const int bottom)
+{
+    switch (final) {
+        case 'A': return x::term::Point{at.x, std::max(at.y - count, at.y >= top ? top : 0)};
+        case 'B': case 'e': return x::term::Point{at.x, std::min(at.y + count, at.y <= bottom ? bottom : rows - 1)};
+        case 'C': case 'a': return x::term::Point{at.x + count, at.y};
+        case 'D': return x::term::Point{at.x - count, at.y};
+        case 'E': return x::term::Point{0, at.y + count};
+        case 'F': return x::term::Point{0, at.y - count};
+        case 'G': case '`': return x::term::Point{param_(params, 0, 1) - 1, at.y};
+        case 'd': return x::term::Point{at.x, param_(params, 0, 1) - 1};
+        case 'H': case 'f': return x::term::Point{param_(params, 1, 1) - 1, param_(params, 0, 1) - 1};
+        default: return std::nullopt;
+    }
+}
+
+// What J (screen) and K (line) erase: first and last cell
+static std::optional<std::pair<x::term::Point, x::term::Point>> erased_(const char final, const int mode,
+    const x::term::Point at, const x::term::Size size)
+{
+    const x::term::Point end = {size.cols - 1, size.rows - 1};
+    const bool line = final == 'K';
+
+    if (final != 'J' && !line) return std::nullopt;
+    switch (mode) {
+        case 0: return std::pair{at, line ? x::term::Point{end.x, at.y} : end};
+        case 1: return std::pair{x::term::Point{0, line ? at.y : 0}, at};
+        case 2: return std::pair{x::term::Point{0, line ? at.y : 0}, line ? x::term::Point{end.x, at.y} : end};
+        default: return std::nullopt;
+    }
+}
+
+// Answer of the terminal to a request, "": none
+static std::string report_(const char marker, const char final, const std::vector<int>& params, const x::term::Point at)
+{
+    const int first = param_(params, 0, 0);
+
+    if (marker == '>') return final == 'c' ? "\x1b[>0;0;0c" : "";
+    if (marker != '\0' && marker != '?') return "";
+    if (final == 'n' && first == 6) // where the cursor is
+        return (marker == '?' ? "\x1b[?" : "\x1b[") + std::to_string(at.y + 1) + ";" + std::to_string(at.x + 1) + "R";
+    if (marker != '\0') return "";
+    if (final == 'n' && first == 5) return "\x1b[0n";
+    if (final == 'c' && first == 0) return "\x1b[?62;22c";
+    return "";
 }
 
 void x::term::Vt::feed(std::string_view bytes)
@@ -189,40 +239,22 @@ void x::term::Vt::csi_(std::string_view body, const char final)
         }
         return;
     }
-    if (marker == '?') {
-        if (final == 'h' || final == 'l') this->privateModes_(params, final == 'h');
-        else if (final == 'n' && param_(params, 0, 0) == 6) this->_replies += "\x1b[?" + std::to_string(at.y + 1) + ";" + std::to_string(at.x + 1) + "R";
-        return;
-    }
-    if (marker == '>' && final == 'c') this->_replies += "\x1b[>0;0;0c";
+    this->_replies += report_(marker, final, params, at);
+    if (marker == '?' && (final == 'h' || final == 'l')) this->privateModes_(params, final == 'h');
     if (marker != '\0') return;
 
+    if (const std::optional<x::term::Point> to = target_(final, params, at, count, size.rows, this->_top, this->_bottom)) {
+        this->move_(to->x, to->y);
+        return;
+    }
+    if (const std::optional<std::pair<x::term::Point, x::term::Point>> area = erased_(final, param_(params, 0, 0), at, size)) {
+        this->erase_(area->first.x, area->first.y, area->second.x, area->second.y);
+        return;
+    }
+
     switch (final) {
-        case 'A': this->move_(at.x, std::max(at.y - count, at.y >= this->_top ? this->_top : 0)); break;
-        case 'B': case 'e': this->move_(at.x, std::min(at.y + count, at.y <= this->_bottom ? this->_bottom : size.rows - 1)); break;
-        case 'C': case 'a': this->move_(at.x + count, at.y); break;
-        case 'D': this->move_(at.x - count, at.y); break;
-        case 'E': this->move_(0, at.y + count); break;
-        case 'F': this->move_(0, at.y - count); break;
-        case 'G': case '`': this->move_(param_(params, 0, 1) - 1, at.y); break;
-        case 'd': this->move_(at.x, param_(params, 0, 1) - 1); break;
-        case 'H': case 'f': this->move_(param_(params, 1, 1) - 1, param_(params, 0, 1) - 1); break;
-        case 'J':
-            switch (param_(params, 0, 0)) {
-                case 0: this->erase_(at.x, at.y, size.cols - 1, size.rows - 1); break;
-                case 1: this->erase_(0, 0, at.x, at.y); break;
-                case 2: this->erase_(0, 0, size.cols - 1, size.rows - 1); break;
-                case 3: this->_history.clear(); ++this->_changes; break;
-                default: break;
-            }
-            break;
-        case 'K':
-            switch (param_(params, 0, 0)) {
-                case 0: this->erase_(at.x, at.y, size.cols - 1, at.y); break;
-                case 1: this->erase_(0, at.y, at.x, at.y); break;
-                case 2: this->erase_(0, at.y, size.cols - 1, at.y); break;
-                default: break;
-            }
+        case 'J': // the other modes of J erase an area
+            if (param_(params, 0, 0) == 3) {this->_history.clear(); ++this->_changes;}
             break;
         case 'X': this->erase_(at.x, at.y, std::min(at.x + count, size.cols) - 1, at.y); break;
         case 'P': case '@':
@@ -260,13 +292,6 @@ void x::term::Vt::csi_(std::string_view body, const char final)
             break;
         case 'u': this->single_('8'); break;
         case 'm': this->sgr_(body); break;
-        case 'n':
-            if (param_(params, 0, 0) == 5) this->_replies += "\x1b[0n";
-            else if (param_(params, 0, 0) == 6) this->_replies += "\x1b[" + std::to_string(at.y + 1) + ";" + std::to_string(at.x + 1) + "R";
-            break;
-        case 'c':
-            if (param_(params, 0, 0) == 0) this->_replies += "\x1b[?62;22c";
-            break;
         default: break; // window operations, tab stops: ignored
     }
 }

@@ -67,6 +67,13 @@ class RawConsole {
 */
 _cold _nodiscard std::optional<std::string> read_secret(std::string_view prompt);
 
+/*
+ * One "y / N" question, written with its answer on the error output: y or yes is true, anything else false (Enter
+ * included). What was typed before the question is dropped. nullopt: no terminal, not answered before `limit`, or
+ * Ctrl+D; Ctrl+C gives the terminal back then raises SIGINT. Not while a RawConsole lives
+*/
+_cold _nodiscard std::optional<bool> ask_yes(std::string_view question, const std::chrono::milliseconds limit);
+
 } // namespace end
 
 #endif /* X_TERM_CONSOLE_H */
