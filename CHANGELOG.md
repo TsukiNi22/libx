@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## v0.7.0 - 2026-12-23
+## v0.7.0 - 2026-12-24
 
 What the applications of the suite needed. Nothing of the 0.6.0 API is removed or renamed.
 
@@ -42,6 +42,9 @@ What the applications of the suite needed. Nothing of the 0.6.0 API is removed o
   and the event `x-pairing-code`
 - CI: `install.ps1` unpacks a downloaded zip only when its SHA-256 is the one of `-Sha256` or of `SHA256SUMS`
 - A service that gave up is `failed` in the status of an application, no longer `stopped`
+
+### Fixed
+- `x::net` discovery: the control characters of an announced name are stripped
 
 ## v0.6.0 - 2026-12-23
 
