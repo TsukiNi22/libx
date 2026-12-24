@@ -54,9 +54,15 @@ else()
     )
 endif()
 if(X_PLATFORM STREQUAL "windows")
-    foreach(part screen accessibility worker hotkey hidden notifications audio)
-        list(APPEND x_desktop_platform platform/windows/${part}.cpp)
-    endforeach()
+    list(APPEND x_desktop_platform
+        platform/windows/screen.cpp
+        platform/windows/accessibility.cpp
+        platform/windows/worker.cpp
+        platform/windows/hotkey.cpp
+        platform/windows/hidden.cpp
+        platform/windows/notifications.cpp
+        platform/windows/audio.cpp
+    )
 elseif(X_PLATFORM STREQUAL "macos")
     list(APPEND x_desktop_platform platform/macos/unavailable.cpp)
 endif()
