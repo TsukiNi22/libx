@@ -14,6 +14,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## v0.8.0 - unreleased
+
+What the applications of the suite needed next: what xdesk and xmouse wrote twice, what an agent needs to see and drive
+a computer, and Windows installers.
+
+### Added
+- `eyes` section: a hidden browser driven by WebDriver BiDi (Firefox) or CDP (Chromium), payment signs, private masks,
+  replay, routines, text read from pictures (tesseract)
+- `x::desktop`: monitors and screen pictures with masks (`IScreen`, `Image`), elements of a window (`IAccessibility`),
+  global hotkey, hidden desktop, notifications, audio in and out with voice detection, `IInjector::freeze`,
+  `IClipboard::writePicture`
+- `x::net`: HTTP(S) client (`fetch`, server-sent events read by `EventReader`), streamed uploads (`routeUpload`),
+  event streams of `Server` (`events`, `EventStream`), `TlsStream` / `TlsListener` with a certificate on both sides,
+  `LocalStream::peer`, several `Exposure` modes at once, `Ssh` and `Relay` modes, `.local` names
+- `x::security`: `Context::web`, span forms of AEAD, SHA-256, HMAC and Argon2id, `fingerprint_words`
+- `x::app`: processes (list, tree, pause, stop), `Command` with a folder, an environment, limits and a killed tree,
+  `Machine` (CPU, memory, disks, GPU, battery), `FileWatch`, `LockWatch`, `Secret`, `run_privileged` with a password,
+  `trim` / `split` / `join`, `shell_quote`, `has_display`, `run_main`, `utc_time`, `device_name`, UTF-8 console
+- `x::term::ask_yes`: a y / N question with a time limit; `x::app::is_reserved_name` (device names of Windows);
+  `x::suite::installed_app`: version and folder of an application installed by its `setup.exe`
+- `x::ui`: overlay of the agent cursors with its pill, `hide_from_capture`, more icons and `find_icon`
+- `x::mcp`: `AppCommands` (commands of an application as MCP tools), `LocalService` / `running_apps` over a local socket
+- CMake: `x_windows_resources`, `x_exception_header`, `x_setup_script`
+- CI: Windows `setup.exe` (NSIS) with its smoke test, inputs `windows-setup`, `windows-smoke`, `windows-gui` of
+  `x-packages.yml`
+
+### Changed
+- `desktop` needs libpng, and uses libjpeg when it is there; screen pictures of GNOME need the PipeWire headers at build
+- The manifest of `x_windows_resources` declares per monitor DPI awareness
+- The Windows installer never removes a folder: it refuses a non empty folder of something else, uninstalls the files of
+  its list and runs a former uninstaller only when it is known to work that way
+- `run_attached` and `Command` start the `.cmd` and `.bat` files found in the PATH on Windows
+
+### Fixed
+- Exception header generator and clipboard text on Windows, pairing codes typed with blanks, tables too low in `x::ui`
+
+---
+
 ## v0.7.0 - 2026-12-24
 
 What the applications of the suite needed. Nothing of the 0.6.0 API is removed or renamed.

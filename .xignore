@@ -1,0 +1,4 @@
+# Vendored code, kept as received: not ours to restyle
+src/x/security/pairing/qrcodegen/
+# Android copy of jsQR
+android/shell/vendor/

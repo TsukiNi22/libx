@@ -73,7 +73,12 @@ libx/
 │   │   ├── window/           list, place, close
 │   │   ├── input/            injection, keymaps
 │   │   ├── clipboard/
+│   │   ├── screen/           monitors, pictures, masks
+│   │   ├── accessibility/    elements of a window
+│   │   ├── hidden/           desktop nobody sees
+│   │   ├── notifications/    and audio/: PCM in and out, voice
 │   │   └── platform/         linux/, windows/, macos/
+│   ├── eyes/                 browser driven by protocol, payment guard, masks, replay, routines, OCR
 │   ├── ui/                   Qt: theme/, widgets/, tray/
 │   ├── web/                  asset embedding and serving
 │   ├── suite/
@@ -99,6 +104,7 @@ libx/
 | `security`, `desktop` | `app` |
 | `term` | `app`, `design` |
 | `net` | `security`, `app` |
+| `eyes` | `desktop`, `net`, `security`, `app` |
 | `web` | `net`, `app`, `design` |
 | `ui` | `app`, `term` (terminal widget), `design` |
 | `suite` | `app`; `security` inside (not in its headers) |
@@ -108,7 +114,7 @@ libx/
 No arrow goes the other way. No section uses `testkit`: only tests and tools link it.
 
 ## Conventions
-- Namespace `x::<section>`; `find_package(libx 0.7 COMPONENTS app testkit)`.
+- Namespace `x::<section>`; `find_package(libx 0.8 COMPONENTS app testkit)`.
 - One CMake target and one `find_package` component per section, declared in the section's own folder
   ([SECTIONS.md](SECTIONS.md)).
 - Packages: `libx-op` / `-db` / `-as` hold every section, `libx-dev` the headers and CMake files; a section gets

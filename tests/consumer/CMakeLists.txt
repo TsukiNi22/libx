@@ -9,7 +9,7 @@ set(sections
     app design security term desktop net web suite mcp
     testkit testkit_desktop testkit_net testkit_security testkit_suite testkit_term testkit_web
 )
-find_package(libx 0.7 CONFIG REQUIRED COMPONENTS ${sections} OPTIONAL_COMPONENTS ui testkit_ui) # Qt
+find_package(libx 0.8 CONFIG REQUIRED COMPONENTS ${sections} OPTIONAL_COMPONENTS ui testkit_ui) # Qt
 
 add_executable(consumer main.cpp)
 list(TRANSFORM sections PREPEND "x::")

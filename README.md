@@ -7,7 +7,7 @@ Documentation: <https://tsukini22.github.io/libx/docs/> · [CHANGELOG](CHANGELOG
 ## Features
 | Section | Content |
 | ------- | ------- |
-| `x::app` | paths, settings (JSON / TOML), logs, command line, service and timer, autostart, doctor, processes |
+| `x::app` | paths, settings (JSON / TOML), logs, command line, service and timer, autostart, doctor, processes, machine, file and lock watch |
 | `x::security` | crypto, secret store, post-quantum TLS 1.3, pairing, QR code, signatures |
 | `x::net` | TCP and local sockets, HTTP(S) and websocket server and client, LAN discovery and exposure |
 | `x::mcp` | MCP server over stdio or HTTP, tools and permission levels |
@@ -16,7 +16,8 @@ Documentation: <https://tsukini22.github.io/libx/docs/> · [CHANGELOG](CHANGELOG
 | `x::ui` | Qt theme, widgets, tray, terminal widget |
 | `x::web` | web files embedded in a program, theme and JavaScript components |
 | `x::suite` | manifest and status of the applications, signed update check |
-| `x::desktop` | windows, keyboard capture and injection, mouse, clipboard |
+| `x::desktop` | windows, keyboard capture and injection, mouse, clipboard, screen, accessibility, hidden desktop, notifications, audio |
+| `x::eyes` | hidden browser for an agent, payment signs, private masks, replay, routines, OCR |
 | `x::testkit*` | sandbox, fuzzing, fakes and drivers of each section |
 | `android/shell` | Android application of a program with web pages |
 | `ci` | reusable GitHub workflows, packaging CMake modules |
@@ -26,6 +27,7 @@ Documentation: <https://tsukini22.github.io/libx/docs/> · [CHANGELOG](CHANGELOG
 ## Dependencies
 - libutils 5 and [nlohmann/json](https://github.com/nlohmann/json) (public headers)
 - OpenSSL 3 (`security`, `net`, `mcp`, `suite`), libX11 and libXfixes (`desktop`, Linux)
+- libpng (`desktop`), optional libjpeg (JPEG pictures) and PipeWire headers (screen pictures of GNOME)
 - Qt 6.5 (`ui`, its own packages), Python 3 (`web`: `x_web_pack()`)
 - To build libx only: [toml++](https://github.com/marzer/tomlplusplus) and GoogleTest
 
@@ -57,7 +59,7 @@ sudo cmake --build build --target install_release
 ## Usage
 ```cmake
 find_package(utils 5.0.0 CONFIG REQUIRED)
-find_package(libx 0.7 CONFIG REQUIRED COMPONENTS app web OPTIONAL_COMPONENTS ui)
+find_package(libx 0.8 CONFIG REQUIRED COMPONENTS app web OPTIONAL_COMPONENTS ui)
 target_link_libraries(my_app PRIVATE x::app x::web utils::utils)
 x_web_pack(my_app FOLDER web NAME assets) # x::web::app::assets()
 ```
@@ -86,6 +88,9 @@ source with the public key of the suite, `fetch_feed` verifies it, `download_ass
 `ci/scripts/install.ps1` installs a program from its zip (`-Uninstall` removes it). A downloaded zip is checked against
 `-Sha256`, else against the `SHA256SUMS` of the release: that proves the download, not its publisher, so give `-Sha256`
 from a signed document when there is one.
+
+`ci/scripts/make-setup.sh`, or the `windows-setup` input of `x-packages.yml`, builds a `setup.exe` (NSIS) of that zip.
+Its uninstaller removes the files it installed, never a whole folder.
 
 ## Unit tests
 ```bash
