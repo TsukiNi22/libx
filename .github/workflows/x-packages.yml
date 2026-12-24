@@ -102,6 +102,10 @@ jobs:
         if: github.ref_type == 'tag'
         run: bash .libx/ci/scripts/check-version.sh "$GITHUB_REF_NAME"
 
+      - name: Add the libx package source
+        if: inputs.dependencies != ''
+        run: bash .libx/ci/scripts/add-package-source.sh
+
       - name: Install the dependencies
         if: inputs.dependencies != ''
         env:
@@ -172,6 +176,10 @@ jobs:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: .libx
+
+      - name: Add the libx package source
+        if: inputs.mingw-dependencies != ''
+        run: bash .libx/ci/scripts/add-package-source.sh
 
       - name: Install the dependencies
         if: inputs.mingw-dependencies != ''

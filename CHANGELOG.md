@@ -20,6 +20,8 @@ What the applications of the suite needed next: what xdesk and xmouse wrote twic
 a computer, and Windows installers.
 
 ### Added
+- CI: `.github/actions/package-source` and `ci/scripts/add-package-source.sh`, the signed repositories of libx and
+  libutils (packages and metadata, key pinned here), added by `x-unit-tests` and `x-packages` before the dependencies
 - `eyes` section: a hidden browser driven by WebDriver BiDi (Firefox, a random loopback port) or CDP (Chromium, two
   private pipes and no port), payment signs, private masks, replay, routines, text read from pictures (tesseract)
 - `x::desktop`: monitors and screen pictures with masks (`IScreen`, `Image`), elements of a window (`IAccessibility`),

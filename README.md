@@ -50,6 +50,13 @@ curl -fsSL https://raw.githubusercontent.com/TsukiNi22/libx/main/setup.sh | bash
 > [!WARNING]
 > Debian / Ubuntu: the packages can't be used yet. `apt` can't install the libutils 5 packages `libx` needs, and static libraries built on Fedora need its recent libstdc++ and nlohmann/json. Build libutils and `libx` from their sources meanwhile.
 
+CI of an application (job running as root in a Fedora container): signed repositories of libx and libutils,
+key pinned in this repository. The `x-unit-tests` and `x-packages` workflows add them by themselves.
+```yaml
+- uses: TsukiNi22/libx/.github/actions/package-source@v0.8.0
+- run: dnf install -y libx libx-db libx-as
+```
+
 From the sources:
 ```bash
 cmake -S . -B build

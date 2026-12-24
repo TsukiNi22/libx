@@ -1,0 +1,10 @@
+name: libx package source
+description: Signed RPM repositories of libx and libutils, for a job running as root in a Fedora container
+
+runs:
+  using: composite
+  steps:
+    # the variable, not ${{ github.action_path }}: in a container job the context gives the path of the host
+    - name: Add the libx package source
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/../../../ci/scripts/add-package-source.sh"
