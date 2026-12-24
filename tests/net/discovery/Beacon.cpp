@@ -38,6 +38,15 @@ _nodiscard static x::net::Announce announce(void)
     return announce;
 }
 
+TEST(Beacon, ANameCannotDriveTheTerminal)
+{
+    const std::string data = R"({"xtest":2,"name":"de\u001b[2Jsk\r\n","port":47800})"; // xstyle: ignore LU-ANSI - test data: what a hostile sender puts in a name
+    const std::optional<x::net::Discovered> found = x::net::parse_announcement("xtest", 2, data, "192.168.1.2");
+
+    ASSERT_TRUE(found.has_value());
+    EXPECT_EQ(found->name, "de[2Jsk");
+}
+
 TEST(Beacon, Announcement)
 {
     const std::string data = x::net::announcement(announce());

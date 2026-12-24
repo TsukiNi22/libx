@@ -68,6 +68,7 @@ _nodiscard std::optional<x::net::Discovered> x::net::parse_announcement(std::str
     found.host = from;
     found.port = static_cast<std::uint16_t>(number);
     if (name != datagram.end() && name->is_string()) found.name = name->get<std::string>().substr(0, X_NAME_LIMIT);
+    std::erase_if(found.name, [](const char c) {return static_cast<unsigned char>(c) < 0x20 || c == 0x7f;}); // anyone on the network sends it, a terminal shows it
     if (fingerprint != datagram.end() && fingerprint->is_string()) found.fingerprint = fingerprint->get<std::string>().substr(0, 256);
     for (const std::string& key: {std::string(app), std::string("name"), std::string("port"), std::string("fp")}) (void)datagram.erase(key);
     found.extra = std::move(datagram);
