@@ -3,7 +3,7 @@ include(XBuildTypes)
 
 # One static library x::<section> per section: src/x/<section>/section.cmake declares it (x_section), tests/<section>/
 # holds its tests (x_tests). The order below is the order of the dependencies (docs/dev/ARCHITECTURE.md)
-set(X_SECTION_ORDER app design security term desktop net web ui suite mcp testkit)
+set(X_SECTION_ORDER app design security term desktop net eyes web ui suite mcp testkit)
 file(GLOB x_testkit_parts RELATIVE ${CMAKE_SOURCE_DIR}/src/x/testkit ${CMAKE_SOURCE_DIR}/src/x/testkit/*/section.cmake)
 list(SORT x_testkit_parts)
 

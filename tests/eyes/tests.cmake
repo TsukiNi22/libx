@@ -1,0 +1,14 @@
+x_tests(eyes
+    SOURCES
+        payment.cpp
+        masks.cpp
+        Replay.cpp
+        Routine.cpp
+        keys.cpp
+        ocr.cpp
+        Browser.cpp
+    LIBRARIES
+        x::testkit_net
+        x::net
+        x::security
+)
