@@ -83,7 +83,8 @@ TEST(Local, PeerThatDoesNotRead)
     std::optional<x::net::LocalStream> client = x::net::connect_local(sandbox.path("s"));
     ASSERT_TRUE(client.has_value());
 
-    EXPECT_TRUE(client->send(std::string(16 * 1024 * 1024, 'x'))); // queued, never blocking
+    // Queued, never blocking. Windows takes a first large write whole: queued once its buffer is full
+    for (int i = 0; i < 4 && client->pending() == 0; ++i) EXPECT_TRUE(client->send(std::string(16 * 1024 * 1024, 'x')));
     EXPECT_GT(client->pending(), 0U);
     EXPECT_FALSE(client->drain(50ms));
 }
