@@ -14,7 +14,7 @@ File Name:
 ##  @file Channel.cpp
 
 File Description:
-##  JSON messages with ids over one websocket of the loopback
+##  JSON messages with ids, over a websocket of the loopback or the channel of a process
 \**************************************************************/
 
 #define _Exception
@@ -28,6 +28,7 @@ File Description:
 #include "x/net/loop/Loop.hpp"
 #include <condition_variable>
 #include <atomic>
+#include <thread>
 #include <mutex>
 #include <map>
 #include <set>
@@ -36,6 +37,7 @@ File Description:
 /* DEFINE */
 #define X_EYES_LOOPBACK "127.0.0.1"
 #define X_EYES_MESSAGE_LIMIT (64U * 1024U * 1024U) // a picture of a large page comes as one text message
+#define X_EYES_WAIT std::chrono::milliseconds(100) // of the reader, between two looks at close()
 
 //----------------------------------------------------------------//
 /* STRUCT */
@@ -43,6 +45,10 @@ struct x::eyes::Channel::Impl {
     std::mutex mutex;
     std::condition_variable answered;
     std::shared_ptr<x::net::WebSocket> socket;
+    std::shared_ptr<x::app::Command> process; // one of the two
+    std::mutex writing; // one message at a time on its channel
+    std::thread reader; // of its channel
+    std::atomic<bool> leaving = false;
     std::map<std::int64_t, x::eyes::Answer> answers; // <id, arrived>
     std::set<std::int64_t> waited;
     x::eyes::Channel::Listener listener;
@@ -53,6 +59,9 @@ struct x::eyes::Channel::Impl {
     std::string failure; // of the connection
     x::net::Loop loop;
 
+    _nodiscard bool connected(void) const {return this->socket || this->process;}; // mutex held
+    void write(std::string_view text);
+    void listen(void);
     void receive(std::string_view text);
     void end(const std::string& reason);
 };
@@ -101,6 +110,44 @@ _hot void x::eyes::Channel::Impl::receive(std::string_view text)
     if (method == message.end() || !method->is_string() || !this->listener) return;
     this->listener(method->get<std::string>(), params == message.end() ? x::app::Value::object() : *params,
         session != message.end() && session->is_string() ? session->get<std::string>() : std::string{});
+}
+
+// Never changed once set: read without the mutex
+void x::eyes::Channel::Impl::write(std::string_view text)
+{
+    if (this->socket) {
+        this->socket->sendText(text);
+        return;
+    }
+
+    const std::lock_guard<std::mutex> lock{this->writing};
+
+    // A browser gone is told by the reader
+    if (this->process->send(text)) static_cast<void>(this->process->send(std::string_view{"\0", 1}));
+}
+
+// The messages of the channel, each ended by a zero byte
+void x::eyes::Channel::Impl::listen(void)
+{
+    std::string received;
+
+    while (!this->leaving) {
+        std::size_t end = received.size(); // none before it
+        std::size_t start = 0;
+        const bool open = this->process->receive(received, X_EYES_WAIT);
+
+        for (end = received.find('\0', end); end != std::string::npos; end = received.find('\0', start)) {
+            try {
+                this->receive(std::string_view{received}.substr(start, end - start));
+            } catch (...) {
+                // of one message: the next ones are still read
+            }
+            start = end + 1;
+        }
+        received.erase(0, start);
+        if (!open) return this->end("The browser closed the connection");
+        if (received.size() > X_EYES_MESSAGE_LIMIT) return this->end("A message of the browser is too large");
+    }
 }
 
 void x::eyes::Channel::Impl::end(const std::string& reason)
@@ -179,25 +226,35 @@ bool x::eyes::Channel::connect(const std::uint16_t port, const std::string& path
     return false;
 }
 
+void x::eyes::Channel::attach(std::shared_ptr<x::app::Command> process)
+{
+    Impl* impl = this->_impl.get(); // joined by close()
+
+    {
+        const std::lock_guard<std::mutex> lock{impl->mutex};
+
+        impl->process = std::move(process);
+    }
+    impl->reader = std::thread([impl] {impl->listen();});
+}
+
 x::eyes::Answer x::eyes::Channel::call(const std::string& method, x::app::Value params, const std::chrono::milliseconds timeout, const std::string& session)
 {
     Impl& impl = *this->_impl;
     std::int64_t id = 0;
-    std::shared_ptr<x::net::WebSocket> socket;
 
-    if (impl.loop.inside()) return {false, nullptr, "A call cannot wait on the thread of the connection"};
+    if (impl.loop.inside() || impl.reader.get_id() == std::this_thread::get_id()) return {false, nullptr, "A call cannot wait on the thread of the connection"};
     {
         const std::lock_guard<std::mutex> lock{impl.mutex};
 
-        if (!impl.socket || impl.ended) return {false, nullptr, "No connection to the browser"};
+        if (!impl.connected() || impl.ended) return {false, nullptr, "No connection to the browser"};
         id = impl.next++;
         impl.waited.insert(id);
-        socket = impl.socket;
     }
 
     std::string text = envelope(id, method, params, session);
 
-    socket->sendText(text);
+    impl.write(text);
     x::security::wipe(text);
 
     std::unique_lock<std::mutex> lock{impl.mutex};
@@ -217,16 +274,14 @@ void x::eyes::Channel::post(const std::string& method, x::app::Value params, con
 {
     Impl& impl = *this->_impl;
     std::int64_t id = 0;
-    std::shared_ptr<x::net::WebSocket> socket;
 
     {
         const std::lock_guard<std::mutex> lock{impl.mutex};
 
-        if (!impl.socket || impl.ended) return;
+        if (!impl.connected() || impl.ended) return;
         id = impl.next++;
-        socket = impl.socket;
     }
-    socket->sendText(envelope(id, method, params, session));
+    impl.write(envelope(id, method, params, session));
 }
 
 void x::eyes::Channel::onEvent(x::eyes::Channel::Listener listener) // xstyle: ignore CPP-SINGLE-STATEMENT (impl is private to this file)
@@ -243,7 +298,7 @@ bool x::eyes::Channel::isOpen(void) const
 {
     const std::lock_guard<std::mutex> lock{this->_impl->mutex};
 
-    return this->_impl->socket && !this->_impl->ended;
+    return this->_impl->connected() && !this->_impl->ended;
 }
 
 void x::eyes::Channel::close(void)
@@ -257,7 +312,9 @@ void x::eyes::Channel::close(void)
         socket = this->_impl->socket;
     }
     if (socket) socket->close();
+    this->_impl->leaving = true;
     this->_impl->end("Closed");
+    if (this->_impl->reader.joinable() && this->_impl->reader.get_id() != std::this_thread::get_id()) this->_impl->reader.join();
 }
 
 x::eyes::Channel::Channel(void): _impl{std::make_shared<Impl>()}

@@ -353,4 +353,30 @@ TEST(Browser, PageText)
         EXPECT_EQ(browser.error(), "The browser ended at once");
     }
 
+    // Answers on its descriptors 3 and 4, as Chromium does with --remote-debugging-pipe
+    TEST(Browser, Pipes)
+    {
+        x::testkit::Sandbox sandbox;
+
+        x::testkit::fake_program(sandbox, "fake-chromium",
+            "printf '%s\\n' \"$@\" > '" + sandbox.path("arguments").string() + "'\n" + R"(exec bash -c 'while IFS= read -r -d "" -u 3 line; do
+                id=${line#*\"id\":}; id=${id%%[,\}]*}
+                printf "{\"id\":%s,\"result\":{}}\0" "$id" >&4
+                case $line in *Browser.close*) exit 0;; esac
+            done')");
+
+        x::eyes::Browser browser({.kind = x::eyes::BrowserKind::Chromium, .profile = sandbox.path("profile"),
+            .program = sandbox.path("bin") / "fake-chromium", .timeout = 5s});
+
+        ASSERT_TRUE(browser.start()) << browser.error();
+        EXPECT_TRUE(browser.running());
+        browser.stop();
+        EXPECT_FALSE(browser.running());
+
+        const std::string arguments = x::app::read_file(sandbox.path("arguments"));
+
+        EXPECT_NE(arguments.find("--remote-debugging-pipe\n"), std::string::npos);
+        EXPECT_EQ(arguments.find("--remote-debugging-port"), std::string::npos);
+    }
+
 #endif

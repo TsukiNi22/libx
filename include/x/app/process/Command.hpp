@@ -65,6 +65,12 @@ struct CommandOptions {
     std::uint64_t memoryMax = 0; // bytes, 0: none; over it the program is killed (Windows: allocations fail)
     unsigned cpuShare = 0; // percent of one processor (200: two), 0: none
     bool background = false; // lowest priority of processor and disk
+    /*
+     * Two pipes of its own, beside its streams: the program reads on its descriptor 3 what send() writes, receive()
+     * gives what it writes on its descriptor 4 (Windows: the same numbers in its C runtime). No port, nothing for
+     * another program to join: Chromium takes its control there (--remote-debugging-pipe)
+    */
+    bool channel = false;
 };
 
 struct CommandResult {
@@ -93,6 +99,9 @@ class Command {
     public:
         // ---------- Pre-Function -------- //
         bool read(std::string& into, const std::chrono::milliseconds wait = std::chrono::milliseconds(0)); // false: the output is closed
+        // CommandOptions::channel, false: none, or closed by the program. One thread at a time for each of the two
+        bool send(std::string_view bytes); // to its descriptor 3, all of it
+        bool receive(std::string& into, const std::chrono::milliseconds wait = std::chrono::milliseconds(0)); // from its 4
         _nodiscard bool running(void); // false: it ended, wait() will not block
         _nodiscard long long pid(void) const;
         int wait(void); // exit code, -1: killed

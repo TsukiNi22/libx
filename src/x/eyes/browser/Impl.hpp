@@ -66,7 +66,7 @@ struct Browser::Impl {
     mutable std::mutex mutex; // session, error
     std::shared_ptr<x::eyes::BrowserSession> session;
     std::string error;
-    std::unique_ptr<x::app::Command> process;
+    std::shared_ptr<x::app::Command> process; // its channel kept by the run
     std::filesystem::path profile;
     bool fresh = false; // the profile is made here, and removed
     std::atomic<bool> stopping = false;

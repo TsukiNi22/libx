@@ -154,12 +154,14 @@ _nodiscard static bool launch(x::eyes::Browser::Impl& impl)
     command.capture = false;
     command.errors = x::app::ErrorOutput::Dropped;
     command.tree = true;
-    impl.process = std::make_unique<x::app::Command>(std::string{path.begin(), path.end()},
+    command.channel = !firefox; // Chromium is driven there
+    impl.process = std::make_shared<x::app::Command>(std::string{path.begin(), path.end()},
         x::eyes::browser_arguments(options.kind, impl.profile, options.hidden, impl.fresh), command);
 
-    std::optional<x::eyes::Endpoint> endpoint;
+    std::optional<std::uint16_t> port;
 
-    while (!(endpoint = x::eyes::read_endpoint(options.kind, impl.profile))) {
+    // Chromium reads its channel when it is ready: the first call waits
+    while (firefox && !(port = x::eyes::read_port(impl.profile))) {
         if (!impl.process->running()) return impl.fail("The browser ended at once");
         if (std::chrono::steady_clock::now() >= end) return impl.fail("The browser did not listen in time");
         std::this_thread::sleep_for(X_EYES_POLL);
@@ -182,8 +184,13 @@ _nodiscard static bool launch(x::eyes::Browser::Impl& impl)
         state->lost = true;
         mailbox->post({x::eyes::BrowserEventKind::Stopped, "", ""});
     });
-    if (!run->channel.connect(endpoint->port, endpoint->path, options.timeout, error)) return impl.fail("The browser is not reached: " + error);
-    if (!driver->attach(downloads, error)) return impl.fail("The browser refused the session: " + error);
+    if (!firefox) run->channel.attach(impl.process);
+    else if (!run->channel.connect(*port, "/session", options.timeout, error)) return impl.fail("The browser is not reached: " + error);
+    // Firefox takes one session: taken by another first, this one is refused and the browser killed
+    if (!driver->attach(downloads, error)) {
+        if (!firefox && !run->channel.isOpen()) return impl.fail("The browser ended at once");
+        return impl.fail("The browser refused the session: " + error);
+    }
 
     const std::lock_guard<std::mutex> lock{impl.mutex};
 

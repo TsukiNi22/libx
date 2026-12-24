@@ -20,8 +20,8 @@ What the applications of the suite needed next: what xdesk and xmouse wrote twic
 a computer, and Windows installers.
 
 ### Added
-- `eyes` section: a hidden browser driven by WebDriver BiDi (Firefox) or CDP (Chromium), payment signs, private masks,
-  replay, routines, text read from pictures (tesseract)
+- `eyes` section: a hidden browser driven by WebDriver BiDi (Firefox, a random loopback port) or CDP (Chromium, two
+  private pipes and no port), payment signs, private masks, replay, routines, text read from pictures (tesseract)
 - `x::desktop`: monitors and screen pictures with masks (`IScreen`, `Image`), elements of a window (`IAccessibility`),
   global hotkey, hidden desktop, notifications, audio in and out with voice detection, `IInjector::freeze`,
   `IClipboard::writePicture`
@@ -29,7 +29,8 @@ a computer, and Windows installers.
   event streams of `Server` (`events`, `EventStream`), `TlsStream` / `TlsListener` with a certificate on both sides,
   `LocalStream::peer`, several `Exposure` modes at once, `Ssh` and `Relay` modes, `.local` names
 - `x::security`: `Context::web`, span forms of AEAD, SHA-256, HMAC and Argon2id, `fingerprint_words`
-- `x::app`: processes (list, tree, pause, stop), `Command` with a folder, an environment, limits and a killed tree,
+- `x::app`: processes (list, tree, pause, stop), `Command` with a folder, an environment, limits, a killed tree and
+  two private pipes to the program (`CommandOptions::channel`, `send`, `receive`),
   `Machine` (CPU, memory, disks, GPU, battery), `FileWatch`, `LockWatch`, `Secret`, `run_privileged` with a password,
   `trim` / `split` / `join`, `shell_quote`, `has_display`, `run_main`, `utc_time`, `device_name`, UTF-8 console
 - `x::term::ask_yes`: a y / N question with a time limit; `x::app::is_reserved_name` (device names of Windows);

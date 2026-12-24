@@ -14,7 +14,7 @@ File Name:
 ##  @file Browser.hpp
 
 File Description:
-##  A browser driven by WebDriver BiDi: Firefox, Chromium
+##  A browser driven by WebDriver BiDi (Firefox) or CDP (Chromium)
 \**************************************************************/
 
 #ifndef X_EYES_BROWSER_H
@@ -98,7 +98,10 @@ struct BrowserEvent {
 
 /*
  * One control connection, calls from several threads allowed, each tab on its own. Nothing throws: false or
- * nullopt, and error() says why. The port is chosen by the browser
+ * nullopt, and error() says why.
+ * Chromium is driven over two private pipes, no port. Firefox has only a port (random, loopback, no password, one
+ * session, web pages refused): another account of the computer can reach it between its start and this program
+ * taking the session, start() then fails and kills it
 */
 class Browser {
     // xstyle: ignore-next 1 CPP-ACCESS-ORDER (the source builds Impl, declared public)

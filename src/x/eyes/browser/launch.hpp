@@ -14,7 +14,7 @@ File Name:
 ##  @file launch.hpp
 
 File Description:
-##  Finding a browser, its private profile and the port it chose
+##  Finding a browser, its private profile, its control
 \**************************************************************/
 
 #ifndef X_EYES_LAUNCH_H
@@ -34,14 +34,6 @@ File Description:
 namespace x::eyes { // namespace start
 
 //----------------------------------------------------------------//
-/* STRUCT */
-// Where the browser listens, on the loopback
-struct Endpoint {
-    std::uint16_t port = 0;
-    std::string path;
-};
-
-//----------------------------------------------------------------//
 /* PROTOTYPE */
 
 // `program` when given, else the installed one; nullopt: none found
@@ -53,11 +45,14 @@ _nodiscard std::optional<std::filesystem::path> find_browser(const x::eyes::Brow
 */
 _nodiscard bool prepare_profile(const x::eyes::BrowserKind kind, const std::filesystem::path& profile,
     const std::filesystem::path& downloads, std::string& error);
-// The port left to the browser, bound to the loopback
+/*
+ * Chromium: driven over its channel, no port. Firefox has no such way: a port it chooses at random, on the
+ * loopback, its Origin check left as it is (a web page is refused)
+*/
 _nodiscard std::vector<std::string> browser_arguments(const x::eyes::BrowserKind kind, const std::filesystem::path& profile,
     const bool hidden, const bool fresh);
-// Written by the browser in its profile once it listens, nullopt: not yet
-_nodiscard std::optional<x::eyes::Endpoint> read_endpoint(const x::eyes::BrowserKind kind, const std::filesystem::path& profile);
+// The port of Firefox, written in its profile once it listens, nullopt: not yet
+_nodiscard std::optional<std::uint16_t> read_port(const std::filesystem::path& profile);
 
 } // namespace end
 

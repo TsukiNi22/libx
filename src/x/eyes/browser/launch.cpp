@@ -14,7 +14,7 @@ File Name:
 ##  @file launch.cpp
 
 File Description:
-##  Finding a browser, its private profile and the port it chose
+##  Finding a browser, its private profile, its control
 \**************************************************************/
 
 #define _Exception
@@ -32,7 +32,6 @@ File Description:
 //----------------------------------------------------------------//
 /* DEFINE */
 #define X_EYES_FIREFOX_PORT "WebDriverBiDiServer.json"
-#define X_EYES_CHROMIUM_PORT "DevToolsActivePort"
 #define X_EYES_MARKER "// Written by libx x::eyes, rewritten at each start"
 
 _nodiscard static std::string utf8(const std::filesystem::path& path)
@@ -178,7 +177,6 @@ bool x::eyes::prepare_profile(const x::eyes::BrowserKind kind, const std::filesy
         }
         // Of a previous run
         std::filesystem::remove(profile / X_EYES_FIREFOX_PORT, code);
-        std::filesystem::remove(profile / X_EYES_CHROMIUM_PORT, code);
         write_preferences(kind, profile, downloads);
     } catch (const utils::exception::IException& failure) {
         error = failure.what();
@@ -196,7 +194,7 @@ std::vector<std::string> x::eyes::browser_arguments(const x::eyes::BrowserKind k
         arguments = {"--remote-debugging-port=0", "--no-remote", "-profile", utf8(profile)};
         if (hidden) arguments.emplace_back("--headless");
     } else {
-        arguments = {"--remote-debugging-port=0", "--remote-debugging-address=127.0.0.1", "--user-data-dir=" + utf8(profile),
+        arguments = {"--remote-debugging-pipe", "--user-data-dir=" + utf8(profile),
             "--no-first-run", "--no-default-browser-check"};
         if (hidden) arguments.emplace_back("--headless=new");
         // A profile thrown away asks nothing to the keyring of the user
@@ -206,24 +204,18 @@ std::vector<std::string> x::eyes::browser_arguments(const x::eyes::BrowserKind k
     return arguments;
 }
 
-std::optional<x::eyes::Endpoint> x::eyes::read_endpoint(const x::eyes::BrowserKind kind, const std::filesystem::path& profile)
+std::optional<std::uint16_t> x::eyes::read_port(const std::filesystem::path& profile)
 {
-    const bool firefox = kind == x::eyes::BrowserKind::Firefox;
-    std::ifstream file{profile / (firefox ? X_EYES_FIREFOX_PORT : X_EYES_CHROMIUM_PORT)};
-    long port = 0;
-    x::eyes::Endpoint endpoint;
+    std::ifstream file{profile / X_EYES_FIREFOX_PORT};
 
     if (!file) return std::nullopt;
-    if (firefox) {
-        const x::app::Value content = x::app::Value::parse(file, nullptr, false);
 
-        if (!content.is_object() || !content.contains("ws_port") || !content["ws_port"].is_number_integer()) return std::nullopt;
-        port = content["ws_port"].get<long>();
-        endpoint.path = "/session";
-    } else {
-        if (!(file >> port >> endpoint.path) || !endpoint.path.starts_with("/devtools/")) return std::nullopt;
-    }
+    const x::app::Value content = x::app::Value::parse(file, nullptr, false);
+
+    if (!content.is_object() || !content.contains("ws_port") || !content["ws_port"].is_number_integer()) return std::nullopt;
+
+    const long port = content["ws_port"].get<long>();
+
     if (port <= 0 || port > 65535) return std::nullopt;
-    endpoint.port = static_cast<std::uint16_t>(port);
-    return endpoint;
+    return static_cast<std::uint16_t>(port);
 }

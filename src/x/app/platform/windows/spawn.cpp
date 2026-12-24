@@ -28,6 +28,7 @@ File Description:
 #include <algorithm>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <cstring>
 #include <cwctype>
 #include <io.h>
 
@@ -101,10 +102,35 @@ long long x::app::platform::detach(const std::string& path, const std::vector<st
 
 /* ------------------------------- programs run ------------------------------- */
 
-// The three standard handles, inheritable copies that are the only ones given to the program
+/*
+ * What the C runtime of the program reads in lpReserved2 to open its descriptors: their count, a byte of flags
+ * each, then their handles
+*/
+static std::vector<BYTE> descriptors_block(const std::array<HANDLE, 5>& handles)
+{
+    constexpr int count = 5;
+    std::vector<BYTE> block(sizeof(count) + count + count * sizeof(HANDLE));
+
+    std::memcpy(block.data(), &count, sizeof(count));
+    for (std::size_t i = 0; i < handles.size(); ++i) {
+        const HANDLE handle = handles[i] != nullptr ? handles[i] : INVALID_HANDLE_VALUE;
+        const DWORD type = handles[i] != nullptr ? ::GetFileType(handles[i]) : FILE_TYPE_UNKNOWN;
+        // FOPEN, and FPIPE or FDEV
+        const int flags = handles[i] == nullptr ? 0 : 0x01 | (type == FILE_TYPE_PIPE ? 0x08 : type == FILE_TYPE_CHAR ? 0x40 : 0);
+
+        block[sizeof(count) + i] = static_cast<BYTE>(flags);
+        std::memcpy(block.data() + sizeof(count) + count + i * sizeof(HANDLE), &handle, sizeof(handle));
+    }
+    return block;
+}
+
+/*
+ * The standard handles and those of a channel, inheritable copies that are the only ones given to the program
+*/
 class Streams {
     private:
-        std::array<HANDLE, 3> _copies = {nullptr, nullptr, nullptr};
+        std::array<HANDLE, 5> _copies = {nullptr, nullptr, nullptr, nullptr, nullptr};
+        std::vector<BYTE> _descriptors; // of a channel
         std::vector<HANDLE> _list;
         std::vector<char> _attributes;
 
@@ -115,20 +141,24 @@ class Streams {
         _nodiscard inline bool inherited(void) const {return !this->_list.empty();};
 
         // ---------- Constructor --------- //
-        explicit Streams(const std::array<int, 3>& descriptors);
+        Streams(const std::array<int, 3>& descriptors, const std::array<int, 2>& channel);
         Streams(const Streams& other) = delete;
 
         // ----------- Destructor --------- //
         ~Streams();
 };
 
-Streams::Streams(const std::array<int, 3>& descriptors)
+Streams::Streams(const std::array<int, 3>& descriptors, const std::array<int, 2>& channel)
 {
     static constexpr std::array<DWORD, 3> standard = {STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE};
     SIZE_T size = 0;
 
-    for (std::size_t i = 0; i < descriptors.size(); ++i) {
-        const HANDLE handle = descriptors[i] < 0 ? ::GetStdHandle(standard[i]) : reinterpret_cast<HANDLE>(::_get_osfhandle(descriptors[i]));
+    for (std::size_t i = 0; i < this->_copies.size(); ++i) {
+        const int descriptor = i < 3 ? descriptors[i] : channel[i - 3];
+        HANDLE handle = nullptr;
+
+        if (descriptor >= 0) handle = reinterpret_cast<HANDLE>(::_get_osfhandle(descriptor));
+        else if (i < 3) handle = ::GetStdHandle(standard[i]);
         if (handle == nullptr || handle == INVALID_HANDLE_VALUE) continue;
         if (::DuplicateHandle(::GetCurrentProcess(), handle, ::GetCurrentProcess(), &this->_copies[i], 0, TRUE, DUPLICATE_SAME_ACCESS))
             this->_list.push_back(this->_copies[i]);
@@ -149,6 +179,10 @@ Streams::Streams(const std::array<int, 3>& descriptors)
     this->startup.StartupInfo.hStdInput = this->_copies[0];
     this->startup.StartupInfo.hStdOutput = this->_copies[1];
     this->startup.StartupInfo.hStdError = this->_copies[2];
+    if (channel[0] < 0 && channel[1] < 0) return;
+    this->_descriptors = descriptors_block(this->_copies);
+    this->startup.StartupInfo.cbReserved2 = static_cast<WORD>(this->_descriptors.size());
+    this->startup.StartupInfo.lpReserved2 = this->_descriptors.data();
 }
 
 Streams::~Streams()
@@ -190,7 +224,7 @@ static std::wstring command_interpreter(void)
     return std::wstring(folder.data(), size) + L"\\cmd.exe";
 }
 
-x::app::platform::Child x::app::platform::start_child(const std::string& path, const std::vector<std::string>& args, const std::array<int, 3>& descriptors, const x::app::CommandOptions& options)
+x::app::platform::Child x::app::platform::start_child(const std::string& path, const std::vector<std::string>& args, const std::array<int, 3>& descriptors, const x::app::CommandOptions& options, const std::array<int, 2>& channel)
 {
     std::wstring program = wide(path);
     std::wstring line;
@@ -205,7 +239,7 @@ x::app::platform::Child x::app::platform::start_child(const std::string& path, c
         line = x::app::platform::plain_line(words);
     }
 
-    Streams streams(descriptors);
+    Streams streams(descriptors, channel);
     std::wstring block = options.environment.empty() ? std::wstring() : environment_block(options.environment);
     const std::wstring folder = options.folder.wstring();
     PROCESS_INFORMATION process = {};
@@ -244,6 +278,29 @@ x::app::platform::Child x::app::platform::start_child(const std::string& path, c
     child.process = reinterpret_cast<std::intptr_t>(process.hProcess);
     child.job = reinterpret_cast<std::intptr_t>(job);
     return child;
+}
+
+x::app::platform::ChannelEnds x::app::platform::new_channel(void)
+{
+    utils::encapsulation::Pipe to = x::app::platform::new_pipe(); // written here, read by the program
+    utils::encapsulation::Pipe from = x::app::platform::new_pipe();
+    x::app::platform::ChannelEnds ends;
+
+    ends.ours.setFds({from.getRead(), to.getWrite()});
+    ends.theirs.setFds({to.getRead(), from.getWrite()});
+    to.clear();
+    from.clear();
+    return ends;
+}
+
+bool x::app::platform::channel_write(const int fd, std::string_view bytes)
+{
+    while (!bytes.empty()) {
+        const ssize_t size = utils::platform::write(fd, bytes.data(), static_cast<std::size_t>(bytes.size()));
+        if (size <= 0) return false;
+        bytes.remove_prefix(static_cast<std::size_t>(size));
+    }
+    return true;
 }
 
 utils::encapsulation::Status x::app::platform::wait_child(x::app::platform::Child& child)

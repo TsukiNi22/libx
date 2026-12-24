@@ -113,6 +113,20 @@ TEST_F(CommandTest, ClosedOutputAndNoCapture)
     EXPECT_EQ(dropped.output, "");
 }
 
+// The program reads on its descriptor 3 and answers on its 4
+TEST_F(CommandTest, Channel)
+{
+    x::app::Command command("sh", {"-c", "cat <&3 >&4"}, {.channel = true});
+    x::app::Command plain("sh", {"-c", "true"});
+    std::string answer;
+
+    ASSERT_TRUE(command.send("hello"));
+    for (int i = 0; i < 100 && answer.size() < 5 && command.receive(answer, 100ms); ++i) continue;
+    EXPECT_EQ(answer, "hello");
+    EXPECT_FALSE(plain.send("hello"));
+    EXPECT_FALSE(plain.receive(answer));
+}
+
 TEST_F(CommandTest, Killed)
 {
     x::app::Command command("sleep", {"5"});

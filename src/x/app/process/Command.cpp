@@ -45,6 +45,7 @@ struct InterruptsHeld {
 struct x::app::Command::Impl {
     x::app::platform::Child child;
     utils::encapsulation::Pipe output;
+    utils::encapsulation::Pipe channel; // ours, CommandOptions::channel
     int code = -1;
     bool waited = false;
 
@@ -105,25 +106,41 @@ _nodiscard static utils::encapsulation::Pipe input_of(const std::string& program
     return in;
 }
 
-bool x::app::Command::read(std::string& into, const std::chrono::milliseconds wait)
+// What is there now on a pipe, waiting for its first bytes only; false: closed (its read end then)
+_nodiscard static bool drain(utils::encapsulation::Pipe& from, std::string& into, std::chrono::milliseconds timeout)
 {
-    if (!this->_impl || this->_impl->output.getRead() < 0) return false;
+    if (from.getRead() < 0) return false;
 
     std::array<char, 4096> buffer;
-    std::chrono::milliseconds timeout = wait;
-    // What is there now, waiting for the first bytes only. Bounded: a chatty program doesn't hold the caller
+    // Bounded: a chatty program doesn't hold the caller
     for (int reads = 0; reads < 256; ++reads) {
-        if (!x::app::platform::readable(this->_impl->output.getRead(), timeout)) return true;
+        if (!x::app::platform::readable(from.getRead(), timeout)) return true;
 
-        const ssize_t size = utils::platform::read(this->_impl->output.getRead(), buffer.data(), buffer.size());
+        const ssize_t size = utils::platform::read(from.getRead(), buffer.data(), buffer.size());
         if (size <= 0) {
-            this->_impl->output.close();
+            from.closeRead(); // the write end may be in use by another thread
             return false;
         }
         into.append(buffer.data(), static_cast<std::size_t>(size));
         timeout = std::chrono::milliseconds(0);
     }
     return true;
+}
+
+bool x::app::Command::read(std::string& into, const std::chrono::milliseconds wait) // xstyle: ignore CPP-SINGLE-STATEMENT (pimpl: Impl is private to this file)
+{
+    return this->_impl && drain(this->_impl->output, into, wait);
+}
+
+bool x::app::Command::send(std::string_view bytes)
+{
+    if (!this->_impl || this->_impl->channel.getWrite() < 0) return false;
+    return x::app::platform::channel_write(this->_impl->channel.getWrite(), bytes);
+}
+
+bool x::app::Command::receive(std::string& into, const std::chrono::milliseconds wait) // xstyle: ignore CPP-SINGLE-STATEMENT (pimpl: Impl is private to this file)
+{
+    return this->_impl && drain(this->_impl->channel, into, wait);
 }
 
 bool x::app::Command::running(void)
@@ -219,7 +236,12 @@ x::app::Command::Command(const std::string& program, const std::vector<std::stri
     }
     if (options.errors == x::app::ErrorOutput::Merged) streams[2] = streams[1];
     else if (options.errors == x::app::ErrorOutput::Dropped) streams[2] = null.getRead();
-    this->_impl->child = x::app::platform::start_child(path, args, streams, options);
+    x::app::platform::ChannelEnds channel;
+
+    if (options.channel) channel = x::app::platform::new_channel();
+    this->_impl->child = x::app::platform::start_child(path, args, streams, options,
+        {channel.theirs.getRead(), channel.theirs.getWrite()});
+    this->_impl->channel = std::move(channel.ours); // theirs closed here: the end of the program ends the channel
     if (options.capture) this->_impl->output.closeWrite(); // only the program writes: its exit ends the output
 }
 

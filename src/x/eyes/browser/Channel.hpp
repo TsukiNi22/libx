@@ -14,7 +14,7 @@ File Name:
 ##  @file Channel.hpp
 
 File Description:
-##  JSON messages with ids over one websocket of the loopback: the control of a browser
+##  JSON messages with ids between this program and a browser: its control
 \**************************************************************/
 
 #ifndef X_EYES_CHANNEL_H
@@ -24,6 +24,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>              // _nodiscard
     #include <x/app/settings/Document.hpp>  // x::app::Value
+    #include <x/app/process/Command.hpp>    // x::app::Command
     #include <string_view>                  // std::string_view
     #include <functional>                   // std::function
     #include <optional>                     // std::optional
@@ -47,8 +48,9 @@ struct Answer {
 /* CLASS */
 
 /*
- * One connection shared by every thread, each call waits its own answer. The envelopes of CDP and BiDi only
- * differ by the session (CDP) and the form of errors, both read here
+ * One connection shared by every thread, each call waits its own answer. Over a websocket of the loopback
+ * (Firefox), or over the channel of the process (Chromium), each message ended by a zero byte. The envelopes of
+ * CDP and BiDi only differ by the session (CDP) and the form of errors, both read here
 */
 class Channel {
     private:
@@ -61,10 +63,11 @@ class Channel {
 
         // ---------- Pre-Function -------- //
         _nodiscard bool connect(const std::uint16_t port, const std::string& path, const std::chrono::milliseconds timeout, std::string& error);
+        void attach(std::shared_ptr<x::app::Command> process); // CommandOptions::channel, a browser gone fails the calls
         _nodiscard x::eyes::Answer call(const std::string& method, x::app::Value params, const std::chrono::milliseconds timeout, const std::string& session = "");
         void post(const std::string& method, x::app::Value params, const std::string& session = ""); // the answer is not waited
-        void onEvent(x::eyes::Channel::Listener listener); // before connect()
-        void onClosed(std::function<void(void)> callback); // before connect(), not called by close()
+        void onEvent(x::eyes::Channel::Listener listener); // before connect() or attach()
+        void onClosed(std::function<void(void)> callback); // before connect() or attach(), not called by close()
         _nodiscard bool isOpen(void) const;
         void close(void); // every waiting call fails
 

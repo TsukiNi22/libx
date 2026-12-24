@@ -23,6 +23,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/app/platform/system.hpp"
 #include "x/app/platform/child.hpp"
+#include <sys/socket.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <signal.h>
@@ -44,6 +45,7 @@ struct Prepared {
     char* const* envp = nullptr;
     const char* folder = nullptr; // nullptr: the one of the caller
     std::array<int, 3> streams = {-1, -1, -1};
+    std::array<int, 2> channel = {-1, -1}; // given as 3 and 4, both above 4 here
     int report = -1; // errno of a folder not entered, closed by exec
     bool tree = false;
     bool background = false;
@@ -191,6 +193,8 @@ long long x::app::platform::detach(const std::string& path, const std::vector<st
         if (streams[target] == target) (void)::fcntl(target, F_SETFD, 0);
         else if (streams[target] >= 0 && ::dup2(streams[target], target) < 0) ::_exit(127); // xstyle: ignore LU-SYSCALL (in the forked child)
     }
+    for (int end = 0; end < 2; ++end)
+        if (prepared.channel[end] >= 0 && ::dup2(prepared.channel[end], 3 + end) < 0) ::_exit(127); // xstyle: ignore LU-SYSCALL (same)
     if (prepared.folder != nullptr && ::chdir(prepared.folder) != 0) {
         const int reason = errno;
         (void)!::write(prepared.report, &reason, sizeof(reason));
@@ -214,7 +218,7 @@ static int reported(const int from)
     return count == static_cast<ssize_t>(sizeof(reason)) ? reason : 0;
 }
 
-x::app::platform::Child x::app::platform::start_child(const std::string& path, const std::vector<std::string>& args, const std::array<int, 3>& streams, const x::app::CommandOptions& options)
+x::app::platform::Child x::app::platform::start_child(const std::string& path, const std::vector<std::string>& args, const std::array<int, 3>& streams, const x::app::CommandOptions& options, const std::array<int, 2>& channel)
 {
     const bool limited = options.memoryMax > 0 || options.cpuShare > 0;
     std::vector<std::string> words = limited ? x::app::platform::limit_words(options.memoryMax, options.cpuShare) : std::vector<std::string>();
@@ -234,13 +238,13 @@ x::app::platform::Child x::app::platform::start_child(const std::string& path, c
     if (::pipe(ends.data()) != 0) // xstyle: ignore LU-SYSCALL (opens the ends, libutils only holds them)
         throw utils::exception::ErrorException(utils::exception::InternalCode::Process, "No pipe");
 
-    const int report = ::fcntl(ends[1], F_DUPFD_CLOEXEC, 3); // never one of the standard streams
+    const int report = ::fcntl(ends[1], F_DUPFD_CLOEXEC, 5); // never one of the standard streams nor of the channel
     (void)::close(ends[1]);
     (void)::fcntl(ends[0], F_SETFD, FD_CLOEXEC);
 
     const Prepared prepared = {.path = words.front().c_str(), .argv = argv.data(), .script = shell.data(),
         .envp = options.environment.empty() ? environ : envp.data(), .folder = folder.empty() ? nullptr : folder.c_str(),
-        .streams = streams, .report = report, .tree = child.tree, .background = options.background};
+        .streams = streams, .channel = channel, .report = report, .tree = child.tree, .background = options.background};
     const pid_t pid = report < 0 ? -1 : ::fork(); // xstyle: ignore LU-SYSCALL (utils::encapsulation::Process has no folder, environment or group)
 
     if (pid == 0) run_child(prepared);
@@ -256,6 +260,61 @@ x::app::platform::Child x::app::platform::start_child(const std::string& path, c
     }
     child.pid = static_cast<long long>(pid);
     return child;
+}
+
+// One way: [0] kept here, [1] for the program, above 4 so that giving it as 3 or 4 overwrites nothing
+static std::array<int, 2> channel_way(void)
+{
+    std::array<int, 2> ends = {-1, -1};
+
+    // Sockets, not pipes: written without the signal of a closed one
+    if (::socketpair(AF_UNIX, SOCK_STREAM, 0, ends.data()) != 0)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Process, "No channel");
+    (void)::fcntl(ends[0], F_SETFD, FD_CLOEXEC);
+
+    const int theirs = ::fcntl(ends[1], F_DUPFD_CLOEXEC, 5);
+    (void)::close(ends[1]);
+    if (theirs < 0) {
+        (void)::close(ends[0]);
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Process, "No channel");
+    }
+    #ifdef SO_NOSIGPIPE
+        const int on = 1;
+        (void)::setsockopt(ends[0], SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+    #endif
+    return {ends[0], theirs};
+}
+
+x::app::platform::ChannelEnds x::app::platform::new_channel(void)
+{
+    x::app::platform::ChannelEnds ends;
+    const std::array<int, 2> to = channel_way(); // written here, read by the program
+
+    ends.ours.setWrite(to[0]);
+    ends.theirs.setRead(to[1]);
+
+    const std::array<int, 2> from = channel_way();
+
+    ends.ours.setRead(from[0]);
+    ends.theirs.setWrite(from[1]);
+    return ends;
+}
+
+bool x::app::platform::channel_write(const int fd, std::string_view bytes)
+{
+    #ifdef MSG_NOSIGNAL
+        constexpr int flags = MSG_NOSIGNAL;
+    #else
+        constexpr int flags = 0; // SO_NOSIGPIPE set on the socket
+    #endif
+
+    while (!bytes.empty()) {
+        const ssize_t size = ::send(fd, bytes.data(), bytes.size(), flags);
+        if (size < 0 && errno == EINTR) continue;
+        if (size <= 0) return false;
+        bytes.remove_prefix(static_cast<std::size_t>(size));
+    }
+    return true;
 }
 
 utils::encapsulation::Status x::app::platform::wait_child(x::app::platform::Child& child)
