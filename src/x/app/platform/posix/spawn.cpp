@@ -35,6 +35,14 @@ File Description:
 extern char** environ;
 
 //----------------------------------------------------------------//
+/* DEFINE */
+#ifdef SOCK_CLOEXEC
+    #define X_CLOSED_AT_EXEC SOCK_CLOEXEC
+#else
+    #define X_CLOSED_AT_EXEC 0 // macOS: said after, by fcntl()
+#endif
+
+//----------------------------------------------------------------//
 /* STRUCT */
 
 // What the forked child needs, all made before the fork
@@ -268,7 +276,7 @@ static std::array<int, 2> channel_way(void)
     std::array<int, 2> ends = {-1, -1};
 
     // Sockets, not pipes: written without the signal of a closed one
-    if (::socketpair(AF_UNIX, SOCK_STREAM, 0, ends.data()) != 0)
+    if (::socketpair(AF_UNIX, SOCK_STREAM | X_CLOSED_AT_EXEC, 0, ends.data()) != 0)
         throw utils::exception::ErrorException(utils::exception::InternalCode::Process, "No channel");
     (void)::fcntl(ends[0], F_SETFD, FD_CLOEXEC);
 

@@ -87,7 +87,7 @@ _nodiscard x::net::Socket x::net::Socket::listen(const std::string& address, con
     const AddressList list = resolve(address, port, SOCK_STREAM, AI_PASSIVE | AI_NUMERICHOST);
 
     for (const addrinfo* it = list.get(); it; it = it->ai_next) {
-        x::net::Socket socket(utils::platform::socket(it->ai_family, it->ai_socktype, it->ai_protocol));
+        x::net::Socket socket(x::net::platform::socket(it->ai_family, it->ai_socktype, it->ai_protocol));
 
         if (!socket.valid() || !x::net::platform::prepare(socket.fd())) continue;
         x::net::platform::reuse_address(socket.fd());
@@ -119,7 +119,7 @@ _nodiscard x::net::Socket x::net::Socket::connect(const std::string& host, const
     const AddressList list = resolve(host, port, SOCK_STREAM, 0);
 
     for (const addrinfo* it = list.get(); it; it = it->ai_next) {
-        x::net::Socket socket(utils::platform::socket(it->ai_family, it->ai_socktype, it->ai_protocol));
+        x::net::Socket socket(x::net::platform::socket(it->ai_family, it->ai_socktype, it->ai_protocol));
 
         if (!socket.valid() || !x::net::platform::prepare(socket.fd())) continue;
         if (!connect_within(socket.fd(), *it, deadline)) continue;
@@ -134,7 +134,7 @@ _nodiscard x::net::Socket x::net::Socket::udp(const std::string& address, const 
     const AddressList list = resolve(address, port, SOCK_DGRAM, AI_PASSIVE | AI_NUMERICHOST);
 
     for (const addrinfo* it = list.get(); it; it = it->ai_next) {
-        x::net::Socket socket(utils::platform::socket(it->ai_family, it->ai_socktype, it->ai_protocol));
+        x::net::Socket socket(x::net::platform::socket(it->ai_family, it->ai_socktype, it->ai_protocol));
         const int yes = 1;
 
         if (!socket.valid() || !x::net::platform::prepare(socket.fd())) continue;
@@ -149,9 +149,9 @@ _nodiscard std::optional<x::net::Socket> x::net::Socket::accept(x::net::Peer& pe
 {
     sockaddr_storage storage{};
     socklen_t size = sizeof(storage);
-    x::net::Socket socket(utils::platform::accept(this->_fd, reinterpret_cast<sockaddr*>(&storage), &size));
+    x::net::Socket socket(x::net::platform::accept(this->_fd, reinterpret_cast<sockaddr*>(&storage), &size));
 
-    if (!socket.valid() || !x::net::platform::prepare(socket.fd())) return std::nullopt;
+    if (!socket.valid()) return std::nullopt;
     no_delay(socket.fd());
     peer = from_native(storage);
     return socket;

@@ -23,6 +23,12 @@ File Description:
 #include "x/net/socket/Socket.hpp"
 #include "x/testkit/net/fake.hpp"
 #include <gtest/gtest.h>
+#ifdef _WIN32
+    #define WIN32_LEAN_AND_MEAN
+    #include <windows.h>
+#else
+    #include <fcntl.h>
+#endif
 
 /* ------------------------------- Socket ------------------------------- */
 
@@ -35,6 +41,34 @@ _nodiscard static x::net::Socket accept_one(x::net::Socket& listener, x::net::Pe
         return accepted.has_value();
     }));
     return accepted ? std::move(*accepted) : x::net::Socket();
+}
+
+// Whether a program started by this one would get it
+_nodiscard static bool inherited(const int fd)
+{
+    #ifdef _WIN32
+        DWORD flags = 0;
+
+        EXPECT_NE(::GetHandleInformation(reinterpret_cast<HANDLE>(static_cast<INT_PTR>(fd)), &flags), 0);
+        return (flags & HANDLE_FLAG_INHERIT) != 0;
+    #else
+        return (::fcntl(fd, F_GETFD) & FD_CLOEXEC) == 0;
+    #endif
+}
+
+TEST(Socket, NotInherited)
+{
+    x::net::Socket listener = x::net::Socket::listen("127.0.0.1", 0);
+    x::net::Socket client = x::net::Socket::connect("127.0.0.1", listener.port(), std::chrono::seconds(5));
+    x::net::Socket datagrams = x::net::Socket::udp("127.0.0.1", 0, false);
+    x::net::Peer peer;
+    x::net::Socket server = accept_one(listener, peer);
+
+    ASSERT_TRUE(server.valid());
+    EXPECT_FALSE(inherited(listener.fd()));
+    EXPECT_FALSE(inherited(client.fd()));
+    EXPECT_FALSE(inherited(datagrams.fd()));
+    EXPECT_FALSE(inherited(server.fd()));
 }
 
 TEST(Socket, Traffic)

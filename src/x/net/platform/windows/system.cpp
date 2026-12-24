@@ -28,11 +28,39 @@ File Description:
 #include <windows.h>
 #include <cerrno>
 
+_nodiscard int x::net::platform::socket(const int family, const int type, const int protocol)
+{
+    // Counted by Windows: libutils starts Winsock the same way, on a function it keeps private
+    static const bool started = [] {
+        WSADATA data{};
+        return ::WSAStartup(MAKEWORD(2, 2), &data) == 0;
+    }();
+
+    if (!started) return -1;
+
+    const SOCKET fd = ::WSASocketW(family, type, protocol, nullptr, 0, WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT);
+
+    return fd == INVALID_SOCKET ? -1 : static_cast<int>(fd); // a socket handle fits in an int
+}
+
+// The accepted socket takes after the listening one, not inherited: said again to be certain
+_nodiscard int x::net::platform::accept(const int fd, sockaddr* address, socklen_t* size)
+{
+    const int peer = utils::platform::accept(fd, address, size);
+    u_long enabled = 1;
+
+    if (peer < 0) return -1;
+    if (::SetHandleInformation(reinterpret_cast<HANDLE>(static_cast<SOCKET>(peer)), HANDLE_FLAG_INHERIT, 0) != 0
+        && ::ioctlsocket(static_cast<SOCKET>(peer), FIONBIO, &enabled) == 0)
+        return peer;
+    (void)::closesocket(static_cast<SOCKET>(peer));
+    return -1;
+}
+
 _nodiscard bool x::net::platform::prepare(const int fd)
 {
     u_long enabled = 1;
 
-    // Only the standard handles are inherited: nothing to set for the programs run
     return ::ioctlsocket(static_cast<SOCKET>(fd), FIONBIO, &enabled) == 0;
 }
 

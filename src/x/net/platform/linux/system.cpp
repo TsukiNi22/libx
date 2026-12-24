@@ -30,6 +30,17 @@ File Description:
 #include <cerrno>
 #include <memory>
 
+_nodiscard int x::net::platform::socket(const int family, const int type, const int protocol) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
+{
+    return utils::platform::socket(family, type | SOCK_CLOEXEC, protocol);
+}
+
+// accept4(): no moment where a child started by another thread gets the connection
+_nodiscard int x::net::platform::accept(const int fd, sockaddr* address, socklen_t* size) // xstyle: ignore CPP-SINGLE-STATEMENT (one definition per platform)
+{
+    return ::accept4(fd, address, size, SOCK_CLOEXEC | SOCK_NONBLOCK);
+}
+
 _nodiscard bool x::net::platform::prepare(const int fd)
 {
     const int flags = ::fcntl(fd, F_GETFL, 0);

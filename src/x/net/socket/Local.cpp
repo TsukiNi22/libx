@@ -51,7 +51,7 @@ _nodiscard static sockaddr_un address_of(const std::filesystem::path& file)
 
 _nodiscard static x::net::Socket local_socket(void)
 {
-    x::net::Socket socket(utils::platform::socket(AF_UNIX, SOCK_STREAM, 0)); // xstyle: ignore LU-SOCKET (libutils has no local socket)
+    x::net::Socket socket(x::net::platform::socket(AF_UNIX, SOCK_STREAM, 0)); // xstyle: ignore LU-SOCKET (libutils has no local socket)
 
     if (!socket.valid()) refuse(utils::exception::InternalCode::SocketInit, "No local socket");
     return socket;
@@ -145,9 +145,9 @@ x::net::LocalListener::~LocalListener()
 
 _nodiscard std::optional<x::net::LocalStream> x::net::LocalListener::accept(void)
 {
-    x::net::Socket peer(utils::platform::accept(this->_socket.fd(), nullptr, nullptr));
+    x::net::Socket peer(x::net::platform::accept(this->_socket.fd(), nullptr, nullptr));
 
-    if (!peer.valid() || !x::net::platform::prepare(peer.fd()) || !x::net::platform::peer_is_owner(peer.fd())) return std::nullopt;
+    if (!peer.valid() || !x::net::platform::peer_is_owner(peer.fd())) return std::nullopt;
     return x::net::LocalStream(std::move(peer));
 }
 

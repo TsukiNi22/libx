@@ -45,6 +45,9 @@ namespace x::net::platform { // namespace start
 
 //----------------------------------------------------------------//
 /* PROTOTYPE */
+/* creation: never inherited by a program started, from the start */
+_nodiscard int socket(const int family, const int type, const int protocol); // -1: none
+_nodiscard int accept(const int fd, sockaddr* address, socklen_t* size); // non blocking too. -1: none
 /* setup */
 _nodiscard bool prepare(const int fd); // non blocking, not inherited, no SIGPIPE
 void reuse_address(const int fd); // a server restarted at once
