@@ -373,7 +373,7 @@ TEST(Browser, PageText)
         browser.stop();
         EXPECT_FALSE(browser.running());
 
-        const std::string arguments = x::app::read_file(sandbox.path("arguments"));
+        const std::string arguments = x::app::read_file(sandbox.path("arguments")).value_or("");
 
         EXPECT_NE(arguments.find("--remote-debugging-pipe\n"), std::string::npos);
         EXPECT_EQ(arguments.find("--remote-debugging-port"), std::string::npos);
