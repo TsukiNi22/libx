@@ -5,6 +5,8 @@ x_section(mcp
         Registry.cpp
         Server.cpp
         http.cpp
+        AppCommands.cpp
+        local.cpp
 
     DEPENDS
         x::net

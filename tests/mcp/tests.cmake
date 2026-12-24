@@ -4,6 +4,8 @@ x_tests(mcp
         schema.cpp
         Server.cpp
         Registry.cpp
+        AppCommands.cpp
+        local.cpp
     LIBRARIES
         x::testkit_net
 )

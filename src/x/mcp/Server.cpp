@@ -21,6 +21,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/mcp/Server.hpp"
 #include <condition_variable>
+#include <functional>
 #include <algorithm>
 #include <thread>
 #include <vector>
@@ -35,6 +36,13 @@ struct Worker {
 struct Calls {
     std::mutex lock;
     std::map<std::string, std::shared_ptr<std::atomic<bool>>> cancelled; // <id of the request, its flag>
+};
+
+// What a call in its thread needs of the server
+struct Answering {
+    std::function<std::optional<x::app::Value>(const x::app::Value&, x::mcp::Call)> handle;
+    std::function<void(const x::app::Value&)> write;
+    std::chrono::seconds heartbeat;
 };
 
 _nodiscard static x::app::Value response(const x::app::Value& id, x::app::Value result)
@@ -77,6 +85,57 @@ _nodiscard static bool read_line(std::istream& input, std::string& line)
             line.clear();
         }
     }
+}
+
+// The client gives up a request
+static void cancel_call(Calls& calls, const x::app::Value& params)
+{
+    const std::lock_guard lock(calls.lock);
+
+    if (!params.contains("requestId")) return;
+
+    const auto found = calls.cancelled.find(params["requestId"].dump());
+
+    if (found != calls.cancelled.end()) found->second->store(true);
+}
+
+// One "tools/call", its progress and its answer written
+static void answer_call(const Answering& server, const x::app::Value& message, const std::shared_ptr<std::atomic<bool>>& cancelled)
+{
+    const x::app::Value meta = object_of(object_of(message, "params"), "_meta");
+    const x::app::Value token = meta.contains("progressToken") ? meta["progressToken"] : x::app::Value();
+    const std::shared_ptr<std::atomic<std::size_t>> count = std::make_shared<std::atomic<std::size_t>>(0);
+    std::optional<x::app::Value> answer;
+    x::mcp::Call call;
+
+    call.cancelled = cancelled;
+    if (!token.is_null()) {
+        call.progress = [&server, token, count](const std::string& text) {
+            const x::app::Value params = {{"progressToken", token}, {"progress", ++*count}, {"message", text}};
+
+            server.write({{"jsonrpc", "2.0"}, {"method", "notifications/progress"}, {"params", params}});
+        };
+    }
+
+    {
+        std::mutex waiting;
+        std::condition_variable_any condition;
+        std::jthread heartbeat;
+
+        // Progress of a long call, so the client keeps waiting
+        if (call.progress && server.heartbeat.count() > 0) {
+            heartbeat = std::jthread([&server, progress = call.progress, &waiting, &condition](std::stop_token stop) {
+                std::unique_lock<std::mutex> lock(waiting);
+
+                while (!condition.wait_for(lock, stop, server.heartbeat, [&stop] {return stop.stop_requested();}))
+                    progress("still running");
+            });
+        }
+        answer = server.handle(message, call);
+    }
+
+    // No answer to a request the client cancelled
+    if (answer && !cancelled->load()) server.write(*answer);
 }
 
 _nodiscard x::app::Value x::mcp::rpc_error(const x::app::Value& id, const int code, std::string_view message)
@@ -142,7 +201,12 @@ _nodiscard std::optional<x::app::Value> x::mcp::Server::handle(const x::app::Val
 int x::mcp::Server::serve(std::istream& input, std::ostream& output)
 {
     Calls calls;
-    std::vector<Worker> workers;
+    const Answering answering = {
+        .handle = [this](const x::app::Value& message, x::mcp::Call call) {return this->handle(message, std::move(call));},
+        .write = [this](const x::app::Value& message) {this->write_(message);},
+        .heartbeat = this->_info.heartbeat,
+    };
+    std::vector<Worker> workers; // after what they use: joined first
     std::string line;
 
     {
@@ -160,14 +224,7 @@ int x::mcp::Server::serve(std::istream& input, std::ostream& output)
         std::erase_if(workers, [](const Worker& worker) {return worker.done->load();});
 
         if (message.is_object() && string_of(message, "method") == "notifications/cancelled") {
-            const x::app::Value params = object_of(message, "params");
-            const std::lock_guard lock(calls.lock);
-
-            if (!params.contains("requestId")) continue;
-
-            const auto found = calls.cancelled.find(params["requestId"].dump());
-
-            if (found != calls.cancelled.end()) found->second->store(true);
+            cancel_call(calls, object_of(message, "params"));
             continue;
         }
 
@@ -194,43 +251,8 @@ int x::mcp::Server::serve(std::istream& input, std::ostream& output)
             calls.cancelled[key] = cancelled;
         }
 
-        workers.push_back({done, std::jthread([this, message, key, done, cancelled, &calls] {
-            const x::app::Value meta = object_of(object_of(message, "params"), "_meta");
-            const x::app::Value token = meta.contains("progressToken") ? meta["progressToken"] : x::app::Value();
-            const std::shared_ptr<std::atomic<std::size_t>> count = std::make_shared<std::atomic<std::size_t>>(0);
-            x::mcp::Call call;
-
-            call.cancelled = cancelled;
-            if (!token.is_null()) {
-                call.progress = [this, token, count](const std::string& text) {
-                    const x::app::Value params = {{"progressToken", token}, {"progress", ++*count}, {"message", text}};
-
-                    this->write_({{"jsonrpc", "2.0"}, {"method", "notifications/progress"}, {"params", params}});
-                };
-            }
-
-            std::optional<x::app::Value> answer;
-
-            {
-                std::mutex waiting;
-                std::condition_variable_any condition;
-                std::jthread heartbeat;
-
-                // Progress of a long call, so the client keeps waiting
-                if (call.progress && this->_info.heartbeat.count() > 0) {
-                    heartbeat = std::jthread([this, progress = call.progress, &waiting, &condition](std::stop_token stop) {
-                        std::unique_lock<std::mutex> lock(waiting);
-
-                        while (!condition.wait_for(lock, stop, this->_info.heartbeat, [&stop] {return stop.stop_requested();}))
-                            progress("still running");
-                    });
-                }
-                answer = this->handle(message, call);
-            }
-
-            // No answer to a request the client cancelled
-            if (answer && !cancelled->load()) this->write_(*answer);
-
+        workers.push_back({done, std::jthread([&answering, &calls, message, key, done, cancelled] {
+            answer_call(answering, message, cancelled);
             {
                 const std::lock_guard lock(calls.lock);
 
