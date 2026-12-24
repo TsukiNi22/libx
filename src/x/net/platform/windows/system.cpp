@@ -137,7 +137,7 @@ _nodiscard std::vector<x::net::Interface> x::net::platform::interfaces(void)
             const sockaddr* address = entry->Address.lpSockaddr;
 
             if (address->sa_family == AF_INET) {
-                found.push_back({name, x::net::IpAddress::fromBytes(reinterpret_cast<const std::uint8_t*>(&reinterpret_cast<const sockaddr_in*>(address)->sin_addr), true)}); // xstyle: ignore LU-SOCKET
+                found.push_back({name, x::net::IpAddress::fromBytes(reinterpret_cast<const std::uint8_t*>(&reinterpret_cast<const sockaddr_in*>(address)->sin_addr), true)}); // xstyle: ignore LU-SOCKET - libx is the socket layer
             } else if (address->sa_family == AF_INET6) {
                 found.push_back({name, x::net::IpAddress::fromBytes(reinterpret_cast<const sockaddr_in6*>(address)->sin6_addr.s6_addr, false)});
             }

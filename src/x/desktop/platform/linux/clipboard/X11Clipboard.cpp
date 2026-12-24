@@ -293,7 +293,7 @@ std::unique_ptr<x::desktop::IClipboard> x::desktop::create_x11_clipboard(const x
         error = "XFixes extension missing";
         return nullptr;
     }
-    if (::pipe2(wake, O_NONBLOCK | O_CLOEXEC) != 0) { // xstyle: ignore LU-SYSCALL
+    if (::pipe2(wake, O_NONBLOCK | O_CLOEXEC) != 0) { // xstyle: ignore LU-SYSCALL - needs O_CLOEXEC / O_NONBLOCK at creation
         error = "no pipe for the clipboard thread";
         return nullptr;
     }

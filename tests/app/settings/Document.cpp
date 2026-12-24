@@ -231,7 +231,7 @@ TEST(Document, FuzzLoad)
             document.save();
             x::app::Document again(sandbox.path(name));
             if (!again.load() || (name == "f.json" && again.values() != document.values()))
-                throw std::runtime_error("saved file read back differently"); // xstyle: ignore LU-EXCEPTION
+                throw std::runtime_error("saved file read back differently"); // xstyle: ignore LU-EXCEPTION - test: a foreign exception on purpose
         });
     }
 }

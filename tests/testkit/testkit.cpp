@@ -65,7 +65,7 @@ TEST(fuzz, Deterministic)
 
 TEST(fuzz, ReportsTheInput)
 {
-    EXPECT_THROW(x::testkit::fuzz({"seed"}, 1, [](const std::string&) {throw std::runtime_error("boom");}), utils::exception::IException); // xstyle: ignore LU-EXCEPTION
+    EXPECT_THROW(x::testkit::fuzz({"seed"}, 1, [](const std::string&) {throw std::runtime_error("boom");}), utils::exception::IException); // xstyle: ignore LU-EXCEPTION - test: a foreign exception on purpose
     EXPECT_THROW(x::testkit::fuzz({}, 1, [](const std::string&) {}), utils::exception::IException);
 }
 

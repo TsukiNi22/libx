@@ -35,7 +35,7 @@ TEST(Doctor, Report)
     EXPECT_EQ(x::app::report_text(doctor.run()),
         "ok       openssl  3.5\nwarning  tray     no tray\n                  -> install it\n");
 
-    doctor.add("display", []() -> x::app::CheckResult {throw std::runtime_error("no display");}); // xstyle: ignore LU-EXCEPTION
+    doctor.add("display", []() -> x::app::CheckResult {throw std::runtime_error("no display");}); // xstyle: ignore LU-EXCEPTION - test: a foreign exception on purpose
     const std::vector<x::app::Finding> findings = doctor.run();
     EXPECT_FALSE(x::app::healthy(findings));
     EXPECT_EQ(findings.back().result.detail, "no display");

@@ -131,7 +131,7 @@ x::testkit::FakeCompositor::FakeCompositor(const x::desktop::Compositor composit
     address.sun_family = AF_UNIX;
     std::memcpy(address.sun_path, path.c_str(), path.size());
 
-    this->_fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0); // xstyle: ignore LU-SOCKET
+    this->_fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0); // xstyle: ignore LU-SOCKET - libx is the socket layer
     if (this->_fd < 0 || ::bind(this->_fd, reinterpret_cast<const struct sockaddr*>(&address), sizeof(address)) != 0 || ::listen(this->_fd, 8) != 0) {
         if (this->_fd >= 0) (void)::close(this->_fd);
         throw utils::exception::ErrorException(utils::exception::InternalCode::SocketInit, "FakeCompositor: can not listen on: " + path);

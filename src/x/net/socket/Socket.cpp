@@ -46,7 +46,7 @@ _nodiscard static socklen_t to_native(const x::net::IpAddress& address, const st
 {
     std::memset(&storage, 0, sizeof(storage));
     if (address.isV4()) {
-        sockaddr_in* native = reinterpret_cast<sockaddr_in*>(&storage); // xstyle: ignore LU-SOCKET
+        sockaddr_in* native = reinterpret_cast<sockaddr_in*>(&storage); // xstyle: ignore LU-SOCKET - libx is the socket layer
 
         native->sin_family = AF_INET;
         native->sin_port = htons(port);

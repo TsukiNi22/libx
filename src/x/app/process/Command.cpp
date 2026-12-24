@@ -64,7 +64,7 @@ _nodiscard static utils::encapsulation::Pipe new_pipe(void)
 {
     int fds[2] = {-1, -1};
 
-    if (utils::platform::pipe(fds) != 0) _unlikely {throw utils::exception::ErrorException(utils::exception::InternalCode::Process, "No pipe");} // xstyle: ignore LU-SYSCALL
+    if (utils::platform::pipe(fds) != 0) _unlikely {throw utils::exception::ErrorException(utils::exception::InternalCode::Process, "No pipe");} // xstyle: ignore LU-SYSCALL - needs O_CLOEXEC / O_NONBLOCK at creation
     x::app::platform::close_on_exec(fds[0]);
     x::app::platform::close_on_exec(fds[1]);
     return utils::encapsulation::Pipe(fds[0], fds[1]);

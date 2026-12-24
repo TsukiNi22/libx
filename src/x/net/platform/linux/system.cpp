@@ -128,7 +128,7 @@ _nodiscard std::vector<x::net::Interface> x::net::platform::interfaces(void)
     for (const ifaddrs* it = list; it; it = it->ifa_next) {
         if (!it->ifa_addr || !(it->ifa_flags & IFF_UP) || !(it->ifa_flags & IFF_RUNNING)) continue;
         if (it->ifa_addr->sa_family == AF_INET) {
-            const sockaddr_in* address = reinterpret_cast<const sockaddr_in*>(it->ifa_addr); // xstyle: ignore LU-SOCKET
+            const sockaddr_in* address = reinterpret_cast<const sockaddr_in*>(it->ifa_addr); // xstyle: ignore LU-SOCKET - libx is the socket layer
 
             found.push_back({it->ifa_name, x::net::IpAddress::fromBytes(reinterpret_cast<const std::uint8_t*>(&address->sin_addr), true)});
         } else if (it->ifa_addr->sa_family == AF_INET6) {

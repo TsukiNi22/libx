@@ -70,7 +70,7 @@ TEST(AuditLog, Threads)
 {
     x::testkit::Sandbox sandbox;
     x::app::AuditLog log(sandbox.path("logs"));
-    std::vector<std::jthread> threads; // xstyle: ignore LU-THREADS
+    std::vector<std::jthread> threads; // xstyle: ignore LU-THREADS - test: threads of the test itself
 
     for (int t = 0; t < 4; ++t)
         threads.emplace_back([&log]() {

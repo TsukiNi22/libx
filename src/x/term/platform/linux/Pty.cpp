@@ -212,7 +212,7 @@ void x::term::Pty::start(const x::term::PtyOptions& options)
     struct winsize window = winsize_(options.size);
     int report[2] = {-1, -1};
 
-    if (::pipe2(report, O_CLOEXEC) != 0) throw utils::exception::ErrorException(utils::exception::InternalCode::Pipe, std::strerror(errno)); // xstyle: ignore LU-SYSCALL
+    if (::pipe2(report, O_CLOEXEC) != 0) throw utils::exception::ErrorException(utils::exception::InternalCode::Pipe, std::strerror(errno)); // xstyle: ignore LU-SYSCALL - needs O_CLOEXEC / O_NONBLOCK at creation
     const pid_t pid = ::forkpty(&state.master, nullptr, nullptr, &window);
     if (pid == 0) child_(path.c_str(), argv.data(), environment.data(), folder.empty() ? nullptr : folder.c_str(), report[1]);
     ::close(report[1]);

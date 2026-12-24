@@ -45,7 +45,7 @@ x::desktop::UnixStream::UnixStream(const std::string& path)
     address.sun_family = AF_UNIX;
     std::memcpy(address.sun_path, path.c_str(), path.size());
 
-    this->_fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0); // xstyle: ignore LU-SOCKET
+    this->_fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0); // xstyle: ignore LU-SOCKET - libx is the socket layer
     if (this->_fd < 0) return;
     (void)::setsockopt(this->_fd, SOL_SOCKET, SO_RCVTIMEO, &silence, sizeof(silence));
     (void)::setsockopt(this->_fd, SOL_SOCKET, SO_SNDTIMEO, &silence, sizeof(silence));
