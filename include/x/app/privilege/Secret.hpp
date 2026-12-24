@@ -31,8 +31,14 @@ File Description:
 namespace x::app { // namespace start
 
 //----------------------------------------------------------------//
-/* CLASS */
+/* ENUM */
+enum class SecretMode {
+    Default, // what the system refuses is done without
+    Strict,  // locked and left out of dumps, or no secret. Linux: not given either to a process made by fork() (never read it there)
+};
 
+//----------------------------------------------------------------//
+/* CLASS */
 /*
  * Its own pages: never swapped nor in a core dump when the system allows it (mlock and MADV_DONTDUMP, VirtualLock),
  * wiped before they are freed. Moved, never copied
@@ -45,7 +51,8 @@ class Secret {
 
     public:
         // ---------- Pre-Function -------- //
-        _nodiscard static x::app::Secret take(std::string& text); // copied, then `text` wiped and emptied
+        // Copied, then `text` wiped and emptied. Throws as the constructor, `text` then left as it was
+        _nodiscard static x::app::Secret take(std::string& text, const x::app::SecretMode mode = x::app::SecretMode::Default);
         void wipe(void) noexcept; // emptied
 
         // ------------ Function ---------- //
@@ -62,7 +69,8 @@ class Secret {
 
         // ---------- Constructor --------- //
         Secret(void) = default;
-        explicit Secret(const std::size_t size); // zeros. Throws InvalidAction: no memory
+        // Zeros. Throws InvalidAction: no memory, or Strict and the pages are refused (over the limit of locked memory)
+        explicit Secret(const std::size_t size, const x::app::SecretMode mode = x::app::SecretMode::Default);
         Secret(const Secret& other) = delete;
         Secret(Secret&& other) noexcept;
 

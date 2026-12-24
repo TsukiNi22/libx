@@ -37,9 +37,9 @@ static void erase(void* data, std::size_t size) noexcept
         byte[--size] = 0;
 }
 
-x::app::Secret x::app::Secret::take(std::string& text)
+x::app::Secret x::app::Secret::take(std::string& text, const x::app::SecretMode mode)
 {
-    x::app::Secret secret(text.size());
+    x::app::Secret secret(text.size(), mode);
 
     if (!text.empty()) std::memcpy(secret._data, text.data(), text.size());
     text.resize(text.capacity()); // what a longer text left there too
@@ -69,11 +69,14 @@ x::app::Secret& x::app::Secret::operator=(Secret&& other) noexcept
     return *this;
 }
 
-x::app::Secret::Secret(const std::size_t size)
+x::app::Secret::Secret(const std::size_t size, const x::app::SecretMode mode)
 {
+    const bool strict = mode == x::app::SecretMode::Strict;
+
     if (size == 0) return;
-    this->_data = x::app::platform::secret_pages(size, this->_room);
-    if (this->_data == nullptr) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction, "No memory for a secret");
+    this->_data = x::app::platform::secret_pages(size, this->_room, strict);
+    if (this->_data == nullptr) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidAction,
+        strict ? "No memory for a secret, or it cannot be locked" : "No memory for a secret");
     this->_size = size;
 }
 

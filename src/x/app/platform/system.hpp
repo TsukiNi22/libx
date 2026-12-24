@@ -72,8 +72,9 @@ _nodiscard bool readable(const int fd, const std::chrono::milliseconds wait); //
 _nodiscard long long detach(const std::string& path, const std::vector<std::string>& args, const x::app::DetachedOptions& options); // its pid, throws Process
 void hold_interrupts(const bool held); // Ctrl+C left to the program run, then given back
 /* secrets */
-// Zeros, `room` gets the bytes of the pages; kept out of the swap and of a core dump when allowed. nullptr: no memory
-_nodiscard std::byte* secret_pages(const std::size_t size, std::size_t& room);
+// Zeros, `room` gets the bytes of the pages; kept out of the swap and of a core dump when allowed (strict: or nullptr,
+// and Linux: not given to a forked process). nullptr: no memory
+_nodiscard std::byte* secret_pages(const std::size_t size, std::size_t& room, const bool strict);
 void free_secret_pages(std::byte* data, const std::size_t room) noexcept; // wiped by the caller
 /* services */
 _nodiscard std::string_view service_absent(void); // why there is none, on the systems without systemd

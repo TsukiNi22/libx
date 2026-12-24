@@ -95,7 +95,7 @@ void x::app::platform::write_new_file(const std::filesystem::path& file, std::st
     }
 }
 
-std::byte* x::app::platform::secret_pages(const std::size_t size, std::size_t& room)
+std::byte* x::app::platform::secret_pages(const std::size_t size, std::size_t& room, const bool strict)
 {
     const std::size_t page = static_cast<std::size_t>(::sysconf(_SC_PAGESIZE));
 
@@ -103,10 +103,17 @@ std::byte* x::app::platform::secret_pages(const std::size_t size, std::size_t& r
 
     void* data = room >= size ? ::mmap(nullptr, room, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0) : MAP_FAILED;
     if (data == MAP_FAILED) return nullptr;
-    (void)::mlock(data, room); // refused over the limit of the user: it may then reach the swap
+    bool held = ::mlock(data, room) == 0; // refused over the limit of the user: it may then reach the swap
     #ifdef MADV_DONTDUMP
-        (void)::madvise(data, room, MADV_DONTDUMP);
+        held = ::madvise(data, room, MADV_DONTDUMP) == 0 && held;
     #endif
+    #ifdef MADV_DONTFORK
+        if (strict) held = ::madvise(data, room, MADV_DONTFORK) == 0 && held;
+    #endif
+    if (strict && !held) {
+        (void)::munmap(data, room);
+        return nullptr;
+    }
     return static_cast<std::byte*>(data);
 }
 

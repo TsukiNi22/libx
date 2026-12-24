@@ -23,6 +23,10 @@ File Description:
 #include <gtest/gtest.h>
 #include <algorithm>
 #include <utility>
+#ifndef _WIN32
+    #include <sys/resource.h>
+    #include <sys/mman.h>
+#endif
 
 /* ------------------------------- secret ------------------------------- */
 
@@ -68,3 +72,28 @@ TEST(Secret, MovedThenWiped)
     third.wipe();
     EXPECT_TRUE(third.empty());
 }
+
+#ifndef _WIN32
+
+    TEST(Secret, StrictRefused)
+    {
+        rlimit before = {};
+        char probe = 0;
+        std::string text = "word";
+
+        ASSERT_EQ(::getrlimit(RLIMIT_MEMLOCK, &before), 0);
+        const rlimit none = {0, before.rlim_max};
+        ASSERT_EQ(::setrlimit(RLIMIT_MEMLOCK, &none), 0);
+
+        // Root and the sanitizers are not held by the limit
+        if (::mlock(&probe, 1) != 0) {
+            EXPECT_THROW((void)x::app::Secret(32, x::app::SecretMode::Strict), utils::exception::ErrorException);
+            EXPECT_THROW((void)x::app::Secret::take(text, x::app::SecretMode::Strict), utils::exception::ErrorException);
+            EXPECT_EQ(text, "word");
+            EXPECT_EQ(x::app::Secret(32).size(), 32U);
+        }
+        ASSERT_EQ(::setrlimit(RLIMIT_MEMLOCK, &before), 0);
+        EXPECT_EQ(x::app::Secret::take(text, x::app::SecretMode::Default).view(), "word");
+    }
+
+#endif

@@ -214,7 +214,7 @@ void x::app::platform::write_new_file(const std::filesystem::path& file, std::st
     }
 }
 
-std::byte* x::app::platform::secret_pages(const std::size_t size, std::size_t& room)
+std::byte* x::app::platform::secret_pages(const std::size_t size, std::size_t& room, const bool strict)
 {
     SYSTEM_INFO machine = {};
 
@@ -222,7 +222,11 @@ std::byte* x::app::platform::secret_pages(const std::size_t size, std::size_t& r
     room = (size + machine.dwPageSize - 1) / machine.dwPageSize * machine.dwPageSize;
 
     void* data = room >= size ? ::VirtualAlloc(nullptr, room, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE) : nullptr;
-    if (data != nullptr) (void)::VirtualLock(data, room); // refused over the working set: it may then reach the swap
+    // Refused over the working set: it may then reach the swap
+    if (data != nullptr && !::VirtualLock(data, room) && strict) {
+        (void)::VirtualFree(data, 0, MEM_RELEASE);
+        return nullptr;
+    }
     return static_cast<std::byte*>(data);
 }
 
