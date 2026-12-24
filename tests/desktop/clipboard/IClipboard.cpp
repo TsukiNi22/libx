@@ -36,6 +36,14 @@ TEST(IClipboard, TextShortcut)
     EXPECT_EQ(clipboard.text(2), ""); // over the limit
 }
 
+TEST(IClipboard, NoPictureByDefault)
+{
+    x::testkit::FakeClipboard clipboard;
+
+    EXPECT_FALSE(clipboard.writePicture("\x89PNG", "image/png"));
+    EXPECT_TRUE(clipboard.types().empty());
+}
+
 TEST(IClipboard, NoSessionNoBackend)
 {
     std::string error;

@@ -30,6 +30,7 @@ File Description:
 #include <fcntl.h>
 #include <utility>
 #include <cstring>
+#include <atomic>
 #include <cerrno>
 #include <thread>
 #include <deque>
@@ -44,6 +45,7 @@ File Description:
 #define VENDOR_ID 0x1d6b
 #define POINTER_ID 0x0101
 #define KEYBOARD_ID 0x0102
+#define FROZEN "frozen: input refused" // error() while frozen
 
 //----------------------------------------------------------------//
 /* STRUCT */
@@ -67,6 +69,7 @@ class UInputInjector final: public x::desktop::IInjector {
         const x::desktop::InjectorOptions _options;
         const x::desktop::Layout _layout;
         std::string _error;
+        std::atomic<bool> _frozen{false};
         int _pointer = -1;
         int _keyboard = -1;
         int _x = 0; // last position, in device units
@@ -88,6 +91,7 @@ class UInputInjector final: public x::desktop::IInjector {
         void key(std::string_view code, const bool down) override;
         void text(std::string_view text) override;
         void releaseAll(void) override;
+        bool freeze(const bool frozen) override;
         _nodiscard std::string error(void) const override;
 
         // ------------ Function ---------- //
@@ -242,6 +246,7 @@ void UInputInjector::emit_(Batch batch)
 {
     std::lock_guard<std::mutex> lock(this->_lock);
 
+    if (this->_frozen.load()) return;
     if (this->_queue.empty() && !batch.paced) {
         this->write_(batch);
         return;
@@ -277,6 +282,7 @@ void UInputInjector::mouseMove(const int x, const int y)
     batch.events = {event_of(EV_ABS, ABS_X, deviceX), event_of(EV_ABS, ABS_Y, deviceY), event_of(EV_SYN, SYN_REPORT, 0)};
 
     std::lock_guard<std::mutex> lock(this->_lock);
+    if (this->_frozen.load()) return;
     this->_x = deviceX;
     this->_y = deviceY;
     this->write_(batch); // never behind a text: the order of the keys does not depend on it
@@ -338,6 +344,7 @@ void UInputInjector::key(std::string_view code, const bool down)
 void UInputInjector::text(std::string_view text)
 {
     for (const x::desktop::KeyTap& tap: x::desktop::plan_text(this->_layout, text)) {
+        if (this->_frozen.load()) return;
         Batch batch = {this->_keyboard, {}, true};
         for (const x::desktop::KeyStep& step: tap) {
             batch.events.push_back(event_of(EV_KEY, step.evdev, step.down ? 1 : 0));
@@ -357,10 +364,18 @@ void UInputInjector::releaseAll(void)
         this->write_({fd, {event_of(EV_KEY, code, 0), event_of(EV_SYN, SYN_REPORT, 0)}, false});
 }
 
+bool UInputInjector::freeze(const bool frozen)
+{
+    this->_frozen.store(frozen); // first: a text being written stops on its own
+    if (frozen) this->releaseAll(); // waits for the write under way
+    return true;
+}
+
 std::string UInputInjector::error(void) const
 {
     std::lock_guard<std::mutex> lock(this->_lock);
 
+    if (this->_frozen.load()) return FROZEN;
     return this->_error;
 }
 

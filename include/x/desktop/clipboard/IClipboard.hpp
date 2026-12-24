@@ -73,6 +73,8 @@ class IClipboard {
 
         // ------------ Function ---------- //
         _cold _nodiscard inline std::string text(const std::size_t limit = 1024 * 1024) {return this->read(X_CLIPBOARD_TEXT, limit).data;}; // "" = none
+        // A picture as the bytes of its file, `type` "image/png"... false: not possible with this backend
+        _cold virtual inline bool writePicture(std::string_view bytes, std::string_view type) {(void)bytes; (void)type; return false;};
 
         // ----------- Destructor --------- //
         virtual ~IClipboard() = default;

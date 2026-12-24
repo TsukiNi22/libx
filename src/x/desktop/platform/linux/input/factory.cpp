@@ -20,6 +20,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/desktop/platform/linux/input/backends.hpp"
+#include "x/desktop/hidden/mark.hpp"
 
 //----------------------------------------------------------------//
 /* FUNCTION */
@@ -33,6 +34,11 @@ std::unique_ptr<x::desktop::IInjector> x::desktop::create_injector(const x::desk
     error.clear();
     if (options.session.display == x::desktop::DisplayServer::None) {
         error = "no graphical session";
+        return nullptr;
+    }
+    // uinput and XTest of the user go to the real desktop, never to a hidden one
+    if (x::desktop::is_hidden_session(options.session)) {
+        error = "a hidden desktop: use HiddenDesktop::injector()";
         return nullptr;
     }
 

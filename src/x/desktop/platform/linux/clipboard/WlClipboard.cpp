@@ -21,6 +21,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/desktop/platform/linux/clipboard/backends.hpp"
 #include "x/desktop/clipboard/TextWatch.hpp"
+#include "x/desktop/clipboard/content.hpp"
 #include "x/app/process/Command.hpp"
 #include "x/app/doctor/Doctor.hpp"
 
@@ -44,6 +45,7 @@ class WlClipboard final: public x::desktop::IClipboard {
         _nodiscard std::vector<std::string> types(void) override;
         _nodiscard x::desktop::Clip read(std::string_view type, const std::size_t limit) override;
         bool write(std::string_view text) override;
+        bool writePicture(std::string_view bytes, std::string_view type) override;
         void watch(std::function<void(const std::string&)> changed) override;
 
         // ------------ Function ---------- //
@@ -88,6 +90,15 @@ bool WlClipboard::write(std::string_view text)
     const x::app::CommandOptions options = {.input = text, .timeout = WL_TIMEOUT, .errors = x::app::ErrorOutput::Dropped, .capture = false};
 
     return x::app::run_command("wl-copy", {"--type", "text/plain;charset=utf-8"}, options).code == 0;
+}
+
+bool WlClipboard::writePicture(std::string_view bytes, std::string_view type)
+{
+    if (bytes.empty() || bytes.size() > x::desktop::ContentLimits{}.picture || !type.starts_with("image/")) return false;
+
+    const x::app::CommandOptions options = {.input = bytes, .timeout = WL_TIMEOUT, .errors = x::app::ErrorOutput::Dropped, .capture = false};
+
+    return x::app::run_command("wl-copy", {"--type", std::string(type)}, options).code == 0;
 }
 
 void WlClipboard::watch(std::function<void(const std::string&)> changed)

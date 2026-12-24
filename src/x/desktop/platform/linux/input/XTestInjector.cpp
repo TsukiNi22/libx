@@ -27,6 +27,7 @@ File Description:
 #include "x/app/text.hpp"
 #include <algorithm>
 #include <utility>
+#include <atomic>
 #include <mutex>
 #include <set>
 
@@ -40,6 +41,7 @@ File Description:
 #define EV_LEFTSHIFT 42
 #define EV_RIGHTALT 100
 #define EV_LIMIT 248
+#define FROZEN "frozen: input refused" // error() while frozen
 
 //----------------------------------------------------------------//
 /* STRUCT */
@@ -72,6 +74,7 @@ class XTestInjector final: public x::desktop::IInjector {
         std::set<unsigned int> _buttons;
         int _wheelX = 0; // part of a notch not told yet
         int _wheelY = 0;
+        std::atomic<bool> _frozen{false};
 
         // ---------- Pre-Function -------- //
         void key_(const unsigned int keycode, const bool down); // with the lock held
@@ -86,10 +89,11 @@ class XTestInjector final: public x::desktop::IInjector {
         void key(std::string_view code, const bool down) override;
         void text(std::string_view text) override;
         void releaseAll(void) override;
+        bool freeze(const bool frozen) override;
 
         // ------------ Function ---------- //
         _nodiscard std::string name(void) const override                                                             {return "xtest";};
-        _nodiscard std::string error(void) const override                                                            {return "";};
+        _nodiscard std::string error(void) const override                                                            {return this->_frozen.load() ? FROZEN : "";};
         _nodiscard std::string characterOf(std::string_view code, const bool shift, const bool altgr) const override {return this->_layout.textOf(code, shift, altgr);};
         _nodiscard std::string codeOf(std::string_view character) const override                                     {return std::string(this->_layout.codeOf(character));};
         _nodiscard x::desktop::LockKeys lockKeys(void) const override                                                {return x::desktop::read_lock_keys();};
@@ -126,6 +130,7 @@ XTestInjector::~XTestInjector()
 
 void XTestInjector::key_(const unsigned int keycode, const bool down)
 {
+    if (down && this->_frozen.load()) return;
     (void)this->_xtest->key(this->_display->get(), keycode, down ? True : False, CurrentTime);
     if (down) this->_keys.insert(keycode);
     else this->_keys.erase(keycode);
@@ -169,6 +174,7 @@ void XTestInjector::mouseMove(const int x, const int y)
     int rootX = x;
     int rootY = y;
 
+    if (this->_frozen.load()) return;
     if (this->_screen.width > 0) rootX = static_cast<int>(static_cast<long long>(x) * DisplayWidth(display, screen) / this->_screen.width);
     if (this->_screen.height > 0) rootY = static_cast<int>(static_cast<long long>(y) * DisplayHeight(display, screen) / this->_screen.height);
     (void)this->_xtest->motion(display, screen, rootX, rootY, CurrentTime);
@@ -180,6 +186,7 @@ void XTestInjector::mouseButton(const x::desktop::MouseButton button, const bool
     std::lock_guard<std::mutex> lock(this->_lock);
     const unsigned int number = button_number(button);
 
+    if (this->_frozen.load()) return;
     (void)this->_xtest->button(this->_display->get(), number, down ? True : False, CurrentTime);
     if (down) this->_buttons.insert(number);
     else this->_buttons.erase(number);
@@ -194,6 +201,7 @@ void XTestInjector::mouseWheel(const int dx, const int dy)
     int left = 0;
     int right = 0;
 
+    if (this->_frozen.load()) return;
     this->_wheelX += dx;
     this->_wheelY += dy;
     if (this->_wheelY > 0) up = std::exchange(this->_wheelY, this->_wheelY % NOTCH);
@@ -224,6 +232,7 @@ void XTestInjector::text(std::string_view text)
 
     for (std::size_t i = 0; i < characters.size(); ++i) {
         const char32_t character = characters[i];
+        if (this->_frozen.load()) break;
         if (character == U'\r' && i + 1 < characters.size() && characters[i + 1] == U'\n') continue;
 
         if (character == U'\n' || character == U'\r') {
@@ -253,6 +262,13 @@ void XTestInjector::releaseAll(void)
         (void)this->_xtest->button(this->_display->get(), button, False, CurrentTime);
     this->_buttons.clear();
     (void)this->_display->x().flush(this->_display->get());
+}
+
+bool XTestInjector::freeze(const bool frozen)
+{
+    this->_frozen.store(frozen); // first: a text being written stops on its own
+    if (frozen) this->releaseAll(); // waits for the write under way
+    return true;
 }
 
 std::unique_ptr<x::desktop::IInjector> x::desktop::create_xtest_injector(const x::desktop::InjectorOptions& options, std::string& error)

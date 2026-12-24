@@ -27,6 +27,7 @@ File Description:
 #include <functional>
 #include <algorithm>
 #include <chrono>
+#include <atomic>
 #include <mutex>
 #include <set>
 
@@ -39,6 +40,7 @@ File Description:
 #define TEXT_UNITS 20 // of one keyboard event
 #define MAC_TAB 0x30
 #define MAC_ENTER 0x24
+#define FROZEN "frozen: input refused" // error() while frozen
 
 //----------------------------------------------------------------//
 /* CLASS */
@@ -56,6 +58,7 @@ class QuartzInjector final: public x::desktop::IInjector {
         long long _wheelX = 0; // pixels * NOTCH not sent yet
         long long _wheelY = 0;
         int _clicks = 1;
+        std::atomic<bool> _frozen{false};
 
         // ---------- Pre-Function -------- //
         void post_(const CGEventRef event) const; // releases it
@@ -71,13 +74,14 @@ class QuartzInjector final: public x::desktop::IInjector {
         void key(std::string_view code, const bool down) override;
         void text(std::string_view text) override;
         void releaseAll(void) override;
+        bool freeze(const bool frozen) override;
         _nodiscard std::string characterOf(std::string_view code, const bool shift, const bool altgr) const override;
         _nodiscard std::string codeOf(std::string_view character) const override;
         _nodiscard x::desktop::LockKeys lockKeys(void) const override;
 
         // ------------ Function ---------- //
         _nodiscard std::string name(void) const override  {return "cgevent";};
-        _nodiscard std::string error(void) const override {return "";};
+        _nodiscard std::string error(void) const override {return this->_frozen.load() ? FROZEN : "";};
 
         // ---------- Constructor --------- //
         explicit QuartzInjector(const x::desktop::InjectorOptions& options)
@@ -191,6 +195,7 @@ void QuartzInjector::mouseMove(const int x, const int y)
     CGEventType type = kCGEventMouseMoved;
     CGMouseButton number = kCGMouseButtonLeft;
 
+    if (this->_frozen.load()) return;
     this->_position.x = area.origin.x + (this->_options.screen.width > 0 ? x * area.size.width / this->_options.screen.width : x);
     this->_position.y = area.origin.y + (this->_options.screen.height > 0 ? y * area.size.height / this->_options.screen.height : y);
     // A move with a button held is a drag
@@ -210,6 +215,7 @@ void QuartzInjector::mouseButton(const x::desktop::MouseButton button, const boo
 {
     std::lock_guard<std::mutex> lock(this->_lock);
 
+    if (this->_frozen.load()) return;
     if (down) {
         const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
         this->_clicks = button == this->_last && now - this->_clicked < DOUBLE_CLICK ? this->_clicks + 1 : 1;
@@ -226,6 +232,7 @@ void QuartzInjector::mouseWheel(const int dx, const int dy)
 {
     std::lock_guard<std::mutex> lock(this->_lock);
 
+    if (this->_frozen.load()) return;
     this->_wheelX += static_cast<long long>(dx) * NOTCH_PIXELS;
     this->_wheelY += static_cast<long long>(dy) * NOTCH_PIXELS;
     const std::int32_t horizontal = static_cast<std::int32_t>(this->_wheelX / NOTCH);
@@ -241,7 +248,7 @@ void QuartzInjector::key(std::string_view code, const bool down)
     const std::optional<x::desktop::KeyInfo> info = x::desktop::key_info(code);
     std::lock_guard<std::mutex> lock(this->_lock);
 
-    if (info && info->mac >= 0) this->key_(info->mac, down);
+    if (info && info->mac >= 0 && !this->_frozen.load()) this->key_(info->mac, down);
 }
 
 void QuartzInjector::text(std::string_view text)
@@ -261,6 +268,7 @@ void QuartzInjector::text(std::string_view text)
 
     for (std::size_t i = 0; i < characters.size(); ++i) {
         const char32_t character = characters[i];
+        if (this->_frozen.load()) break;
         if (character == U'\r' && i + 1 < characters.size() && characters[i + 1] == U'\n') continue;
         if (character == U'\n' || character == U'\r' || character == U'\t') {
             const int keycode = character == U'\t' ? MAC_TAB : MAC_ENTER;
@@ -292,6 +300,13 @@ void QuartzInjector::releaseAll(void)
     this->_buttons.clear();
     for (const x::desktop::MouseButton button: buttons)
         this->button_(button, false);
+}
+
+bool QuartzInjector::freeze(const bool frozen)
+{
+    this->_frozen.store(frozen); // first: a text being written stops on its own
+    if (frozen) this->releaseAll(); // waits for the write under way
+    return true;
 }
 
 std::string QuartzInjector::characterOf(std::string_view code, const bool shift, const bool altgr) const

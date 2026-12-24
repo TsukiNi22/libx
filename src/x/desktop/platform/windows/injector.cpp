@@ -22,8 +22,10 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/desktop/platform/windows/wide.hpp"
 #include "x/desktop/input/IInjector.hpp"
+#include "x/desktop/hidden/mark.hpp"
 #include <windows.h>
 #include <algorithm>
+#include <atomic>
 #include <mutex>
 #include <set>
 
@@ -32,6 +34,7 @@ File Description:
 
 #define ABS_RANGE 65535
 #define KEEP_KEYBOARD_STATE 0x4 // ToUnicodeEx: a dead key stays pending for the applications
+#define FROZEN "frozen: input refused" // error() while frozen
 
 //----------------------------------------------------------------//
 /* CLASS */
@@ -43,6 +46,7 @@ class SendInputInjector final: public x::desktop::IInjector {
         std::set<std::pair<WORD, DWORD>> _keys; // <code, flags> held
         std::set<x::desktop::MouseButton> _buttons;
         std::string _error;
+        std::atomic<bool> _frozen{false};
 
         // ---------- Pre-Function -------- //
         void send_(INPUT input); // with the lock held
@@ -58,6 +62,7 @@ class SendInputInjector final: public x::desktop::IInjector {
         void key(std::string_view code, const bool down) override;
         void text(std::string_view text) override;
         void releaseAll(void) override;
+        bool freeze(const bool frozen) override;
         _nodiscard std::string error(void) const override;
         _nodiscard std::string characterOf(std::string_view code, const bool shift, const bool altgr) const override;
         _nodiscard std::string codeOf(std::string_view character) const override;
@@ -138,6 +143,7 @@ void SendInputInjector::mouseMove(const int x, const int y)
     std::lock_guard<std::mutex> lock(this->_lock);
     INPUT input = {};
 
+    if (this->_frozen.load()) return;
     input.type = INPUT_MOUSE;
     input.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE;
     if (this->_options.area == x::desktop::PointerArea::Desktop) input.mi.dwFlags |= MOUSEEVENTF_VIRTUALDESK;
@@ -150,6 +156,7 @@ void SendInputInjector::mouseButton(const x::desktop::MouseButton button, const 
 {
     std::lock_guard<std::mutex> lock(this->_lock);
 
+    if (this->_frozen.load()) return;
     this->button_(button, down);
     if (down) this->_buttons.insert(button);
     else this->_buttons.erase(button);
@@ -160,6 +167,7 @@ void SendInputInjector::mouseWheel(const int dx, const int dy)
     std::lock_guard<std::mutex> lock(this->_lock);
     INPUT input = {};
 
+    if (this->_frozen.load()) return;
     input.type = INPUT_MOUSE;
     if (dy != 0) {
         input.mi.dwFlags = MOUSEEVENTF_WHEEL;
@@ -182,7 +190,7 @@ void SendInputInjector::key(std::string_view code, const bool down)
     WORD scancode = 0;
     DWORD flags = 0;
 
-    if (!info) return;
+    if (!info || this->_frozen.load()) return;
     // The scancode is the physical key, the virtual key only for the ones without
     if (info->scancode != 0) {
         scancode = info->scancode;
@@ -204,6 +212,7 @@ void SendInputInjector::text(std::string_view text)
     std::lock_guard<std::mutex> lock(this->_lock);
 
     for (std::size_t i = 0; i < units.size(); ++i) {
+        if (this->_frozen.load()) return;
         if (units[i] == L'\r' && i + 1 < units.size() && units[i + 1] == L'\n') continue;
         if (units[i] == L'\n' || units[i] == L'\r' || units[i] == L'\t') {
             const WORD virtualKey = units[i] == L'\t' ? VK_TAB : VK_RETURN;
@@ -229,10 +238,18 @@ void SendInputInjector::releaseAll(void)
     this->_buttons.clear();
 }
 
+bool SendInputInjector::freeze(const bool frozen)
+{
+    this->_frozen.store(frozen); // first: a text being written stops on its own
+    if (frozen) this->releaseAll(); // waits for the write under way
+    return true;
+}
+
 std::string SendInputInjector::error(void) const
 {
     std::lock_guard<std::mutex> lock(this->_lock);
 
+    if (this->_frozen.load()) return FROZEN;
     return this->_error;
 }
 
@@ -282,6 +299,11 @@ std::unique_ptr<x::desktop::IInjector> x::desktop::create_injector(const x::desk
     error.clear();
     if (options.session.display != x::desktop::DisplayServer::Windows) {
         error = "no graphical session";
+        return nullptr;
+    }
+    // SendInput goes to the desktop of the user, never to a hidden one
+    if (x::desktop::is_hidden_session(options.session)) {
+        error = "a hidden desktop: use HiddenDesktop::injector()";
         return nullptr;
     }
     return std::make_unique<SendInputInjector>(options);

@@ -30,6 +30,20 @@ if(X_PLATFORM STREQUAL "linux")
         platform/linux/clipboard/X11Clipboard.cpp
         platform/linux/clipboard/X11Request.cpp
         platform/linux/clipboard/WlClipboard.cpp
+
+        ## eyes and hands
+        platform/linux/portal.cpp
+        platform/linux/screen/factory.cpp
+        platform/linux/screen/X11Camera.cpp
+        platform/linux/screen/WlrootsCamera.cpp
+        platform/linux/screen/PortalCamera.cpp
+        platform/linux/screen/pipewire.cpp
+        platform/linux/accessibility.cpp
+        platform/linux/hotkey.cpp
+        platform/linux/wayland.cpp
+        platform/linux/hidden.cpp
+        platform/linux/notifications.cpp
+        platform/linux/audio.cpp
     )
 else()
     list(APPEND x_desktop_platform
@@ -39,11 +53,27 @@ else()
         platform/${X_PLATFORM}/clipboard.cpp
     )
 endif()
+if(X_PLATFORM STREQUAL "windows")
+    foreach(part screen accessibility worker hotkey hidden notifications audio)
+        list(APPEND x_desktop_platform platform/windows/${part}.cpp)
+    endforeach()
+elseif(X_PLATFORM STREQUAL "macos")
+    list(APPEND x_desktop_platform platform/macos/unavailable.cpp)
+endif()
 
 if(X_PLATFORM STREQUAL "windows")
-    list(APPEND x_desktop_system user32 shell32)
+    list(APPEND x_desktop_system user32 shell32 gdi32 ole32 oleaut32 windowscodecs uuid)
 elseif(X_PLATFORM STREQUAL "macos")
     list(APPEND x_desktop_system "-framework ApplicationServices" "-framework Carbon")
+endif()
+
+# Screen pictures: PNG always, JPEG when libjpeg is here
+list(APPEND x_desktop_find "PNG")
+list(APPEND x_desktop_system PNG::PNG)
+find_package(JPEG QUIET)
+if(JPEG_FOUND)
+    list(APPEND x_desktop_find "JPEG")
+    list(APPEND x_desktop_system JPEG::JPEG)
 endif()
 
 x_section(desktop
@@ -64,15 +94,39 @@ x_section(desktop
         clipboard/content.cpp
         clipboard/TextWatch.cpp
 
+        ## eyes and hands
+        screen/Image.cpp
+        screen/compose.cpp
+        accessibility/filter.cpp
+        input/hotkey.cpp
+        hidden/wayland.cpp
+        audio/VoiceDetector.cpp
+
         ## platform
         ${x_desktop_platform}
     DEPENDS x::app utils::utils
     PRIVATE_DEPENDS ${x_desktop_system}
     FIND ${x_desktop_find}
-    REQUIRES_RPM libX11-devel libXfixes-devel
-    REQUIRES_DEB libx11-dev libxfixes-dev
-    REQUIRES_ARCH libx11 libxfixes
+    REQUIRES_RPM libX11-devel libXfixes-devel libpng-devel libjpeg-turbo-devel
+    REQUIRES_DEB libx11-dev libxfixes-dev libpng-dev libjpeg-dev
+    REQUIRES_ARCH libx11 libxfixes libpng libjpeg-turbo
 )
+
+if(TARGET x_desktop AND JPEG_FOUND)
+    target_compile_definitions(x_desktop PRIVATE X_DESKTOP_HAS_JPEG)
+endif()
+
+# PipeWire (screen pictures of GNOME): its headers only, the library is loaded when needed
+if(TARGET x_desktop AND X_PLATFORM STREQUAL "linux")
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(X_PIPEWIRE QUIET libpipewire-0.3)
+    endif()
+    if(X_PIPEWIRE_FOUND)
+        target_compile_definitions(x_desktop PRIVATE X_DESKTOP_PIPEWIRE)
+        target_include_directories(x_desktop SYSTEM PRIVATE ${X_PIPEWIRE_INCLUDE_DIRS})
+    endif()
+endif()
 
 # The Android application the programs of the desktop build for their phone interface (share/libx/android)
 if(TARGET x_desktop AND NOT WIN32)

@@ -87,6 +87,10 @@ class IInjector {
         /* locks */
         _cold _nodiscard virtual inline x::desktop::LockKeys lockKeys(void) const {return x::desktop::LockKeys{};};
 
+        /* stop */
+        // Keys released, then everything refused until lifted. false: this injector cannot be frozen
+        _cold virtual inline bool freeze(const bool frozen)                       {(void)frozen; return false;};
+
         // ----------- Destructor --------- //
         virtual ~IInjector() = default;
 };

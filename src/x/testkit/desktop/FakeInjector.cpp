@@ -27,6 +27,7 @@ File Description:
 
 void x::testkit::FakeInjector::mouseButton(const x::desktop::MouseButton button, const bool down)
 {
+    if (this->_frozen) return;
     if (down) this->_buttons.insert(button);
     else this->_buttons.erase(button);
     this->_journal.push_back(std::format("button {} {}", static_cast<int>(button), down ? "down" : "up"));
@@ -34,9 +35,17 @@ void x::testkit::FakeInjector::mouseButton(const x::desktop::MouseButton button,
 
 void x::testkit::FakeInjector::key(std::string_view code, const bool down)
 {
+    if (this->_frozen) return;
     if (down) this->_keys.emplace(code);
     else this->_keys.erase(std::string(code));
     this->_journal.push_back(std::format("key {} {}", code, down ? "down" : "up"));
+}
+
+bool x::testkit::FakeInjector::freeze(const bool frozen)
+{
+    if (frozen) this->releaseAll();
+    this->_frozen = frozen;
+    return true;
 }
 
 void x::testkit::FakeInjector::releaseAll(void)
