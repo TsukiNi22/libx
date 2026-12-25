@@ -30,6 +30,7 @@ File Description:
     #include <cstdint>                          // std::uint16_t
     #include <chrono>                           // std::chrono::milliseconds
     #include <memory>                           // std::unique_ptr
+    #include <vector>                           // std::vector
     #include <string>                           // std::string
 
 namespace x::net { // namespace start
@@ -50,6 +51,7 @@ class TlsStream {
         // Appends what arrived, waits at most `timeout` for it; false: closed
         _hot _nodiscard bool receive(std::string& out, const std::chrono::milliseconds timeout);
         _nodiscard const x::security::Bytes& peer(void) const; // fingerprint of its certificate
+        _nodiscard std::vector<std::string> peerChain(void) const; // PEM of what it showed, its leaf first
         _nodiscard int fd(void) const; // for a poll; receive(out, 0ms) may hold bytes without the fd being readable
         void close(void);
 
@@ -98,6 +100,9 @@ class TlsListener {
 // nullopt and `error`: not reached, handshake failed, or the fingerprint of the server is not `pin`
 _nodiscard std::optional<x::net::TlsStream> connect_tls(const std::string& host, const std::uint16_t port, const x::security::Identity& mine,
     std::string_view pin, const std::chrono::milliseconds timeout, std::string& error);
+// No pin: the caller checks peerChain() before it sends or trusts anything
+_nodiscard std::optional<x::net::TlsStream> connect_tls_unpinned(const std::string& host, const std::uint16_t port, const x::security::Identity& mine,
+    const std::chrono::milliseconds timeout, std::string& error);
 
 } // namespace end
 

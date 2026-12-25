@@ -27,6 +27,7 @@ File Description:
     #include "Context.hpp"          // x::security::Context
     #include <string_view>          // std::string_view
     #include <memory>               // std::unique_ptr
+    #include <vector>               // std::vector
     #include <string>               // std::string
 
 namespace x::security { // namespace start
@@ -56,6 +57,7 @@ class Session {
         _nodiscard bool established(void) const;
         _nodiscard const std::string& error(void) const; // "" = none
         _nodiscard x::security::Bytes peerFingerprint(void) const; // sha256 of the certificate of the peer, empty: none
+        _nodiscard std::vector<std::string> peerChain(void) const; // PEM of what the peer showed, its leaf first
         _nodiscard std::string group(void) const; // key exchange negotiated, "" before the handshake
         _nodiscard std::string serverName(void) const; // name asked by the client (SNI)
 

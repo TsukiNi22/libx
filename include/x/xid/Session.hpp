@@ -1,0 +1,122 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 25/12/2026 by @author Tsukini
+
+File Name:
+##  @file Session.hpp
+
+File Description:
+##  Connections of an application between paired devices: who it is, what it may do
+\**************************************************************/
+
+#ifndef X_XID_SESSION_H
+    #define X_XID_SESSION_H
+    //----------------------------------------------------------------//
+    /* INCLUDE */
+    #define _Attribute
+    #include <utils/utils.hpp>                  // _cold, _nodiscard
+    #include "Store.hpp"                        // x::xid::Store
+    #include "lists.hpp"                        // x::xid::Scopes
+    #include <x/net/socket/TlsStream.hpp>       // x::net::TlsStream, TlsListener
+    #include <x/app/settings/access.hpp>        // x::app::Value
+    #include <string_view>                      // std::string_view
+    #include <functional>                       // std::function
+    #include <optional>                         // std::optional
+    #include <cstdint>                          // std::uint16_t
+    #include <chrono>                           // std::chrono::milliseconds
+    #include <string>                           // std::string
+
+namespace x::xid { // namespace start
+
+//----------------------------------------------------------------//
+/* ENUM */
+enum class LinkError {
+    None,
+    Unreachable,
+    NotPaired, // no computer of this id accepted here with xid:host
+    Refused,   // by the computer: this device is not accepted there
+    Other,     // another device or application answers there
+    Rollback,  // see StoreState: this device has to be paired again
+    Protocol,
+};
+
+//----------------------------------------------------------------//
+/* CLASS */
+
+/*
+ * An authenticated connection of one application, the lists already swapped: TLS 1.3 with a certificate on both
+ * sides, no resumption nor early data, X25519MLKEM768 first
+ * The right to use is asked for every action, never kept: a device revoked loses its connection at its next request
+ * One thread at a time
+*/
+class Connection {
+    private:
+        x::xid::Store& _store;
+        x::net::TlsStream _stream;
+        std::string _app;
+        std::string _device;
+
+    public:
+        // ---------- Pre-Function -------- //
+        _nodiscard bool allows(std::string_view right) const; // "<app>:<right>" now
+        _nodiscard x::xid::Scopes rights(void) const; // of this application, now
+        _nodiscard std::string name(void) const; // of the other device
+
+        /* messages: length of 4 bytes (big endian) then a JSON object */
+        _nodiscard bool send(const x::app::Value& message, const std::chrono::milliseconds timeout);
+        _nodiscard std::optional<x::app::Value> receive(const std::chrono::milliseconds timeout); // nullopt: nothing, or closed()
+        // Client side: false when the computer says this device does not have this right
+        _nodiscard bool ask(std::string_view right, const std::chrono::milliseconds timeout);
+        // Computer side: waits for one request, does it when the right is there, answers. false: the connection ended
+        _nodiscard bool serve(const std::function<void(std::string_view right)>& handle, const std::chrono::milliseconds timeout);
+
+        _nodiscard bool closed(void) const;
+        void close(void);
+
+        // ------------ Function ---------- //
+        /* getter */
+        _nodiscard inline const std::string& device(void) const {return this->_device;}; // id of the other side
+        _nodiscard inline x::net::TlsStream& stream(void)       {return this->_stream;}; // for a protocol of its own
+
+        // ---------- Constructor --------- //
+        Connection(x::xid::Store& store, x::net::TlsStream stream, std::string app, std::string device); // Server and connect() make it
+};
+
+// The computer side of one application
+class Server {
+    private:
+        x::xid::Store& _store;
+        std::string _app;
+        x::net::TlsListener _listener;
+
+    public:
+        // ---------- Pre-Function -------- //
+        // nullopt: nobody, or one which is not let in: no certificate of this application, no right of it nor
+        // xid:trust, or revoked
+        _nodiscard std::optional<x::xid::Connection> accept(const std::chrono::milliseconds timeout);
+        _nodiscard std::uint16_t port(void) const; // the one bound, when 0 was asked
+        _nodiscard int fd(void) const;
+
+        // ---------- Constructor --------- //
+        // throws InvalidArgument (app), SocketInit, Encryption
+        _cold Server(x::xid::Store& store, std::string app, const std::string& address, const std::uint16_t port);
+};
+
+//----------------------------------------------------------------//
+/* PROTOTYPE */
+// The device side: to the computer of this id, which must show a certificate of the same application
+_cold _nodiscard std::optional<x::xid::Connection> connect(x::xid::Store& store, std::string_view app, std::string_view computer,
+    const std::string& host, const std::uint16_t port, const std::chrono::milliseconds timeout, x::xid::LinkError& error);
+_nodiscard std::string_view link_error_text(const x::xid::LinkError error);
+
+} // namespace end
+
+#endif /* X_XID_SESSION_H */
