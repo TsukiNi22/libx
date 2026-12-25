@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## v0.8.0 - unreleased
+## v0.8.0 - 2026-12-25
 
 What the applications of the suite needed next: what xdesk and xmouse wrote twice, what an agent needs to see and drive
 a computer, and Windows installers.
