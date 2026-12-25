@@ -20,8 +20,8 @@ File Description:
 #define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
-#include "x/term/console.hpp"
 #include "x/app/process/stop.hpp"
+#include "x/term/console.hpp"
 #include "x/app/text.hpp"
 #include <cstdio>
 
