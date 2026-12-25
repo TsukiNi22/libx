@@ -5,7 +5,8 @@
 #   PACKAGES        names of the packages: '<name> --version' is run for each one
 #   META_PACKAGES   names of the packages which may install no file
 #   INSTALL_CHECK   bash commands run instead of the '--version' ones
-# The dependencies folder holds packages of no repository of the distribution (libutils, built by build-deps.sh)
+# The dependencies folder holds packages of no repository of the distribution (libutils, built by build-deps.sh):
+# it is given to the package manager as a repository, which takes only what the packages depend on
 set -euo pipefail
 
 format="${1:?rpm, deb or arch}"
@@ -36,7 +37,8 @@ fi
 # =========================
 # Install
 # =========================
-extra=()
+repository="$(mktemp -d)"
+chmod 755 "$repository"
 case "$format" in
     rpm)
         dnf install -y -q "${files[@]}"
@@ -44,17 +46,25 @@ case "$format" in
     deb)
         export DEBIAN_FRONTEND=noninteractive
         if [[ -n "$dependencies" ]]; then
-            extra=("$(realpath "$dependencies")"/*.deb)
+            cp "$(realpath "$dependencies")"/*.deb "$repository"
+            for file in "$repository"/*.deb; do
+                dpkg-deb -f "$file"
+                printf 'Filename: ./%s\nSize: %s\n' "${file##*/}" "$(stat -c %s "$file")"
+                printf 'SHA256: %s\n\n' "$(sha256sum "$file" | cut -d ' ' -f 1)"
+            done > "$repository/Packages"
+            echo "deb [trusted=yes] file:$repository ./" > /etc/apt/sources.list.d/x-dependencies.list
         fi
         apt-get update -qq
-        apt-get install -y -qq --no-install-recommends "${extra[@]}" "${files[@]}"
+        apt-get install -y -qq --no-install-recommends "${files[@]}"
         ;;
     arch)
         if [[ -n "$dependencies" ]]; then
-            extra=("$(realpath "$dependencies")"/*.pkg.tar.zst)
+            cp "$(realpath "$dependencies")"/*.pkg.tar.zst "$repository"
+            repo-add -q "$repository/x-dependencies.db.tar.gz" "$repository"/*.pkg.tar.zst > /dev/null
+            printf '\n[x-dependencies]\nSigLevel = Optional TrustAll\nServer = file://%s\n' "$repository" >> /etc/pacman.conf
         fi
         pacman -Syu --noconfirm > /dev/null
-        pacman -U --noconfirm "${extra[@]}" "${files[@]}"
+        pacman -U --noconfirm "${files[@]}"
         ;;
 esac
 
