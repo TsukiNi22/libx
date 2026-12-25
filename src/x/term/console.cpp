@@ -21,8 +21,8 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "x/term/console.hpp"
+#include "x/app/process/stop.hpp"
 #include "x/app/text.hpp"
-#include <csignal>
 #include <cstdio>
 
 //----------------------------------------------------------------//
@@ -48,6 +48,7 @@ static std::optional<std::string> read_line(x::term::RawConsole& console, const 
     std::string typed;
 
     while (std::chrono::steady_clock::now() < end) {
+        if (x::app::wait_stop(std::chrono::milliseconds{0})) return std::nullopt; // asked to stop
         typed.clear();
         if (!console.read(typed, STEP)) return std::nullopt;
         if (typed.starts_with('\x1b')) continue; // an arrow or another key
@@ -91,7 +92,7 @@ std::optional<bool> x::term::ask_yes(std::string_view question, const std::chron
     } catch (const utils::exception::IException&) {
         return std::nullopt; // no terminal
     }
-    if (interrupted) (void)std::raise(SIGINT); // the terminal is given back first
+    if (interrupted) x::app::interrupt(); // the terminal is given back first
     if (!line) return std::nullopt;
 
     const std::string answer = x::app::lower(*line);

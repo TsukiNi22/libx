@@ -48,6 +48,8 @@ enum class Repeat {
 */
 void catch_stop(const x::app::Repeat second = x::app::Repeat::Kills);
 void request_stop(void); // the program asks itself (a "quit" command), from any thread
+// As a Ctrl+C typed, for a program which reads the key itself (raw console): caught by catch_stop(), else the end
+void interrupt(void);
 // Waits at most `timeout`, forever by default. true: asked to stop, and it stays true until catch_stop()
 _nodiscard bool wait_stop(const std::chrono::milliseconds timeout = std::chrono::milliseconds::max());
 

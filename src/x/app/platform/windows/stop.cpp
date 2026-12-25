@@ -65,6 +65,12 @@ void x::app::request_stop(void) // xstyle: ignore CPP-SINGLE-STATEMENT (windows.
     (void)::SetEvent(stop_event());
 }
 
+// Not raise(): the CRT signal would end the program past the handler of catch_stop()
+void x::app::interrupt(void) // xstyle: ignore CPP-SINGLE-STATEMENT (windows.h kept out of the header)
+{
+    (void)::GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0);
+}
+
 bool x::app::wait_stop(const std::chrono::milliseconds timeout)
 {
     const DWORD wait = timeout == std::chrono::milliseconds::max() ? INFINITE

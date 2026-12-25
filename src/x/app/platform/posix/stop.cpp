@@ -84,6 +84,11 @@ void x::app::request_stop(void)
     asked(0);
 }
 
+void x::app::interrupt(void) // xstyle: ignore CPP-SINGLE-STATEMENT (same declaration as on Windows)
+{
+    (void)::raise(SIGINT);
+}
+
 bool x::app::wait_stop(const std::chrono::milliseconds timeout)
 {
     const bool forever = timeout == std::chrono::milliseconds::max();
