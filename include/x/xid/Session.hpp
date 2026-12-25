@@ -66,7 +66,8 @@ class Connection {
 
     public:
         // ---------- Pre-Function -------- //
-        _nodiscard bool allows(std::string_view right) const; // "<app>:<right>" now
+        // A right is given without the name of the application: "write" asks the scope "<app>:write"
+        _nodiscard bool allows(std::string_view right) const; // now
         _nodiscard x::xid::Scopes rights(void) const; // of this application, now
         _nodiscard std::string name(void) const; // of the other device
 
