@@ -21,9 +21,9 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "x/app/process/stop.hpp"
-#include <algorithm>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <algorithm>
 #include <atomic>
 
 //----------------------------------------------------------------//

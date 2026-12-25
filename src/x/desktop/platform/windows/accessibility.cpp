@@ -17,7 +17,6 @@ File Description:
 ##  The controls of a window through UI Automation
 \**************************************************************/
 
-// xstyle: ignore-next 1 CPP-INCLUDE-ORDER (windows.h first)
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #define _Attribute

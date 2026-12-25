@@ -17,7 +17,6 @@ File Description:
 ##  Locked session and sleep of Windows, told to a hidden window
 \**************************************************************/
 
-// xstyle: ignore-next 1 CPP-INCLUDE-ORDER (windows.h first)
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/app/watch/LockWatch.hpp"

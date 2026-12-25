@@ -25,9 +25,9 @@ File Description:
 #include "x/app/platform/windows/ntdll.hpp"
 #include "x/app/platform/system.hpp"
 #include "x/app/platform/child.hpp"
-#include <algorithm>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <algorithm>
 #include <cstring>
 #include <cwctype>
 #include <io.h>

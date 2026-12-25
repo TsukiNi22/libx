@@ -17,7 +17,7 @@ File Description:
 ##  Clipboard of Windows
 \**************************************************************/
 
-#define WIN32_LEAN_AND_MEAN // xstyle: ignore CPP-INCLUDE-ORDER (windows.h first)
+#define WIN32_LEAN_AND_MEAN
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/desktop/platform/windows/wide.hpp"

@@ -24,8 +24,8 @@ File Description:
 #define WIN32_LEAN_AND_MEAN
 #include <winsock2.h>
 #include <ws2tcpip.h>
-#include <iphlpapi.h>
 #include <windows.h>
+#include <iphlpapi.h>
 #include <cerrno>
 
 _nodiscard int x::net::platform::socket(const int family, const int type, const int protocol)

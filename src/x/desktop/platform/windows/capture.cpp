@@ -23,8 +23,8 @@ File Description:
 #include "x/desktop/platform/windows/wide.hpp"
 #include "x/desktop/input/ICapture.hpp"
 #include "x/desktop/input/keymap.hpp"
-#include <condition_variable>
 #include <windows.h>
+#include <condition_variable>
 #include <future>
 #include <thread>
 #include <deque>

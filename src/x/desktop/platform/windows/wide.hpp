@@ -24,8 +24,8 @@ File Description:
     #define WIN32_LEAN_AND_MEAN
     #define _Attribute
     #include <utils/utils.hpp>  // _nodiscard
-    #include <string_view>      // std::string_view, std::wstring_view
     #include <windows.h>        // MultiByteToWideChar, WideCharToMultiByte
+    #include <string_view>      // std::string_view, std::wstring_view
     #include <string>           // std::string, std::wstring
 
 namespace x::desktop { // namespace start

@@ -17,7 +17,7 @@ File Description:
 ##  A window kept out of the screen pictures: Windows
 \**************************************************************/
 
-#include <windows.h> // xstyle: ignore CPP-INCLUDE-ORDER (windows.h first)
+#include <windows.h>
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/ui/overlay/Overlay.hpp"

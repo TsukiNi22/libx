@@ -17,7 +17,6 @@ File Description:
 ##  Windows side of the system calls of x::security
 \**************************************************************/
 
-// xstyle: ignore-next 1 CPP-INCLUDE-ORDER (windows.h first)
 #define _Exception
 #define _Attribute
 #include <utils/utils.hpp>

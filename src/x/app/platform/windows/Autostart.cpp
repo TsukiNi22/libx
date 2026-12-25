@@ -24,9 +24,9 @@ File Description:
 #include "x/app/service/Autostart.hpp"
 #include "x/app/platform/system.hpp"
 #include "x/app/service/Service.hpp"
-#include <system_error>
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <system_error>
 
 static const wchar_t* const RUN_KEY = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 

@@ -28,9 +28,9 @@ File Description:
 #include <utils/utils.hpp>
 #include "x/term/pty/options.hpp"
 #include "x/term/pty/Pty.hpp"
+#include <windows.h>
 #include <condition_variable>
 #include <filesystem>
-#include <windows.h>
 #include <pthread.h>
 #include <algorithm>
 #include <cstdlib>

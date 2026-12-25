@@ -17,7 +17,6 @@ File Description:
 ##  Running program and service of an application (Windows)
 \**************************************************************/
 
-// xstyle: ignore-next 1 CPP-INCLUDE-ORDER (windows.h first)
 #define _Attribute
 #include <utils/utils.hpp>
 #include "x/suite/platform/probe.hpp"
