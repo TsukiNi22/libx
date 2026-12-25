@@ -74,13 +74,16 @@ class Connection {
         _nodiscard x::xid::Scopes rights(void) const; // of this application, now
         _nodiscard std::string name(void) const; // of the other device
 
-        /* messages: length of 4 bytes (big endian) then a JSON object */
+        /* messages: length of 4 bytes (big endian) then a JSON object of X_XID_FRAME_MAX bytes at most, else false */
         _nodiscard bool send(const x::app::Value& message, const std::chrono::milliseconds timeout);
         _nodiscard std::optional<x::app::Value> receive(const std::chrono::milliseconds timeout); // nullopt: nothing, or closed()
         // Client side: false when the computer says this device does not have this right
         _nodiscard bool ask(std::string_view right, const std::chrono::milliseconds timeout);
         // Computer side: waits for one request, does it when the right is there, answers. false: the connection ended
         _nodiscard bool serve(const std::function<void(std::string_view right)>& handle, const std::chrono::milliseconds timeout);
+
+        // What came with the greeting and after, for a protocol of its own: taken before stream() is read
+        _nodiscard std::string take_buffered(void);
 
         void close(void);
 
@@ -91,7 +94,8 @@ class Connection {
         _nodiscard inline x::net::TlsStream& stream(void)       {return this->_stream;}; // for a protocol of its own
 
         // ---------- Constructor --------- //
-        Connection(x::xid::Store& store, x::net::TlsStream stream, std::string app, std::string device); // Server and connect() make it
+        // Server and connect() make it, `buffered`: what they already read of the stream
+        Connection(x::xid::Store& store, x::net::TlsStream stream, std::string app, std::string device, std::string buffered = {});
 };
 
 // The computer side of one application

@@ -28,6 +28,7 @@ File Description:
     #define X_XID_LEASE_DAYS 7            // a list received is believed this long at most
     #define X_XID_NAME_MAX 64             // bytes of the name of a device, printable UTF-8
     #define X_XID_SCOPES_MAX 32           // rights a device may ask for at once
+    #define X_XID_FRAME_MAX 262144        // bytes of one message of a pairing or of a connection
 
     //----------------------------------------------------------------//
     /* INCLUDE */

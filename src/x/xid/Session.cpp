@@ -24,6 +24,7 @@ File Description:
 #include "x/xid/Session.hpp"
 #include "common.hpp"
 #include <algorithm>
+#include <utility>
 #include <thread>
 #include <list>
 
@@ -137,9 +138,15 @@ _nodiscard static bool take_lists(x::net::TlsStream& stream, std::string& buffer
 //----------------------------------------------------------------//
 /* Connection */
 
-x::xid::Connection::Connection(x::xid::Store& store, x::net::TlsStream stream, std::string app, std::string device)
-: _store{store}, _stream{std::move(stream)}, _app{std::move(app)}, _device{std::move(device)}
+x::xid::Connection::Connection(x::xid::Store& store, x::net::TlsStream stream, std::string app, std::string device,
+    std::string buffered)
+: _store{store}, _stream{std::move(stream)}, _app{std::move(app)}, _device{std::move(device)}, _buffer{std::move(buffered)}
 { /* Nothing */ }
+
+_nodiscard std::string x::xid::Connection::take_buffered(void)
+{
+    return std::exchange(this->_buffer, {});
+}
 
 _nodiscard bool x::xid::Connection::allows(std::string_view right) const
 {
@@ -338,7 +345,7 @@ _nodiscard std::optional<x::xid::Connection> x::xid::Server::accept(const std::c
                 continue;
             }
             if (step == Step::Ready && welcome(*client, this->_store, this->_app)) {
-                x::xid::Connection connection(this->_store, std::move(client->stream), this->_app, client->device);
+                x::xid::Connection connection(this->_store, std::move(client->stream), this->_app, client->device, std::move(client->buffer));
 
                 clients.erase(client);
                 return connection;
@@ -397,7 +404,7 @@ _nodiscard std::optional<x::xid::Connection> x::xid::connect(x::xid::Store& stor
     // The computer answers with its lists, or with why not
     if (!take_lists(*stream, buffer, store, deadline)) return failed(error, x::xid::LinkError::Refused);
     if (!store.device(id)) return failed(error, x::xid::LinkError::NotPaired); // its news took it out
-    return x::xid::Connection(store, std::move(*stream), name, id);
+    return x::xid::Connection(store, std::move(*stream), name, id, std::move(buffer));
 }
 
 _nodiscard std::string_view x::xid::link_error_text(const x::xid::LinkError error)

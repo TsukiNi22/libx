@@ -31,7 +31,6 @@ File Description:
 
 //----------------------------------------------------------------//
 /* DEFINE */
-#define X_XID_UPGRADE_TYPE "xid-upgrade"
 #define X_XID_UPGRADE_VERSION 1
 #define X_XID_SECRET_MIN 16             // bytes of an old secret
 #define X_XID_NONCE_SIZE 32

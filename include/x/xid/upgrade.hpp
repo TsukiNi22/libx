@@ -22,6 +22,7 @@ File Description:
     //----------------------------------------------------------------//
     /* DEFINE */
     #define X_XID_UPGRADE_DOMAIN "xid-upgrade-v1"
+    #define X_XID_UPGRADE_TYPE "xid-upgrade" // value of "t" in every message below: an application routes them by it
 
     //----------------------------------------------------------------//
     /* INCLUDE */
