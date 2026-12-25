@@ -22,6 +22,7 @@ File Description:
     //----------------------------------------------------------------//
     /* DEFINE */
     #define X_XID_LIST_MAX (160 * 1024) // of the payload of a list: it travels in one frame
+    #define X_XID_ENTRY_SCOPES_MAX 256
 
     //----------------------------------------------------------------//
     /* INCLUDE */

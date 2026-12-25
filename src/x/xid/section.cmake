@@ -3,6 +3,7 @@ x_section(xid
         common.cpp
         Identity.cpp
         lists.cpp
+        Store.cpp
 
     DEPENDS
         x::net

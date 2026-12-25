@@ -30,9 +30,14 @@ File Description:
     #include <optional>                         // std::optional
     #include <cstdint>                          // std::uint64_t
     #include <chrono>                           // std::chrono::seconds, std::chrono::days
+    #include <memory>                           // std::shared_ptr
     #include <string>                           // std::string
     #include <vector>                           // std::vector
     #include <mutex>                            // std::mutex
+
+namespace x::xid::detail { // namespace start
+struct Loaded; // what was read of the folder, private to the library
+} // namespace end
 
 namespace x::xid { // namespace start
 
@@ -78,6 +83,7 @@ class Store {
         std::chrono::seconds _lease;
         std::uint64_t _seen = 0; // what changed() saw last
         mutable std::mutex _lock;
+        mutable std::shared_ptr<const x::xid::detail::Loaded> _loaded; // until something is written
 
     public:
         // ---------- Pre-Function -------- //

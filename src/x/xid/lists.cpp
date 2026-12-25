@@ -30,7 +30,6 @@ File Description:
 /* DEFINE */
 #define X_XID_INTEGER_MAX ((std::uint64_t{1} << 53) - 1) // exact in every JSON reader
 #define X_XID_SCOPE_PART_MAX 32
-#define X_XID_ENTRY_SCOPES_MAX 256
 
 //----------------------------------------------------------------//
 /* name */
