@@ -137,4 +137,16 @@ endif()
 # The Android application the programs of the desktop build for their phone interface (share/libx/android)
 if(TARGET x_desktop AND NOT WIN32)
     x_data(desktop android/shell android/shell)
+    x_data(desktop android/xid android/xid) # XID=1 of the shell, also taken alone
+    # its native part is built for the phone from the PAKE of x::security: the same sources, installed beside it
+    if(NOT LIBX_PACKAGE)
+        include(GNUInstallDirs)
+        set(x_pairing ${CMAKE_SOURCE_DIR}/src/x/security/pairing)
+        install(FILES ${x_pairing}/Pake.cpp
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/libx/android/xid/native/pairing COMPONENT headers
+        )
+        install(FILES ${x_pairing}/botan/botan_all.h ${x_pairing}/botan/botan_all_linux.cpp ${x_pairing}/botan/license.txt
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/libx/android/xid/native/pairing/botan COMPONENT headers
+        )
+    endif()
 endif()

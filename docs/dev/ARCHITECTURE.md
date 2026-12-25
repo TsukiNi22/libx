@@ -91,6 +91,7 @@ libx/
 ├── design/                   colours, spacing, shortcuts, texts (EN / FR): read by ui/ and web/
 ├── web/                      components/, theme/
 ├── android/shell/            webview, camera, QR, self-update
+├── android/xid/              x::xid on a phone: Java library, JNI on the PAKE of x::security
 ├── cmake/                    modules/, config/: shared with the apps
 └── ci/                       reusable workflows, install and package scripts
 ```

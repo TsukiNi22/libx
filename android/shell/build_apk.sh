@@ -39,6 +39,14 @@ WORK="$OUT/work"
 rm -rf "$WORK"
 mkdir -p "$WORK"/{gen,classes,dex,assets,res/drawable}
 
+# XID=1: the library of android/xid, beside this folder; its native part is built here, with the NDK
+XID_DIR="$SHELL_DIR/../xid"
+if [[ "$XID" == 1 ]]; then
+    [[ -f "$XID_DIR/native/build_native.sh" ]] || die "XID: no library in $XID_DIR"
+    bash "$XID_DIR/native/build_native.sh" "$WORK/xidpake.aar"
+    AAR_FILES+=("$WORK/xidpake.aar")
+fi
+
 # Libraries (first: what the application gives wins over what they bring)
 unpack_aars "$WORK"
 
@@ -73,6 +81,7 @@ fi
 CLASSPATH_JARS="$ANDROID_JAR"
 for jar in "${AAR_JARS[@]}"; do CLASSPATH_JARS+=":$jar"; done
 SOURCE_DIRS=("$SHELL_DIR/src" "$WORK/gen")
+[[ "$XID" != 1 ]] || SOURCE_DIRS+=("$XID_DIR/src")
 [[ -z "$SOURCES" ]] || SOURCE_DIRS+=("$SOURCES")
 find "${SOURCE_DIRS[@]}" -name '*.java' > "$WORK/sources.txt"
 javac --release 11 -encoding UTF-8 -classpath "$CLASSPATH_JARS" -d "$WORK/classes" @"$WORK/sources.txt"

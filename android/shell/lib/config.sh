@@ -22,7 +22,9 @@ load_config() {
     # native code of the application
     HOOK="" SOURCES="" ASSETS="" RES="" PERMISSIONS="" MANIFEST_APPLICATION="" AARS="" ACTIVITY=""
     # package
-    MIN_SDK=24 KEYSTORE="" KEY_ALIAS=""
+    MIN_SDK="" KEYSTORE="" KEY_ALIAS=""
+    # identity of xid (android/xid)
+    XID=0
     source "$CONF_DIR/$(basename "$1")"
 
     [[ "$ID" =~ ^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$ ]] || die "ID must be an application id (a.b.c): '$ID'"
@@ -31,6 +33,9 @@ load_config() {
     [[ "$PORT" =~ ^[0-9]+$ ]] && ((PORT > 0 && PORT < 65536)) || die "PORT out of range: '$PORT'"
     [[ "$ACCENT" =~ ^#[0-9A-Fa-f]{6}$ ]] || die "ACCENT must be #rrggbb: '$ACCENT'"
     [[ -z "$UPDATE_SITE" || "$UPDATE_SITE" == https://*/ ]] || die "UPDATE_SITE must be an https folder ending with /"
+    [[ "$XID" =~ ^[01]$ ]] || die "XID must be 0 or 1: '$XID'"
+    # the identity of xid starts at Android 10, an application which takes older phones guards its calls (Xid.supported())
+    MIN_SDK="${MIN_SDK:-$([[ "$XID" == 1 ]] && echo 29 || echo 24)}"
 
     ICON="$(from_conf "$ICON")"
     [[ -f "$ICON" && ( "$ICON" == *.png || "$ICON" == *.xml ) ]] || die "ICON must be a .png or a vector .xml: '$ICON'"

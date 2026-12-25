@@ -21,6 +21,7 @@ Documentation: <https://tsukini22.github.io/libx/docs/> · [CHANGELOG](CHANGELOG
 | `x::eyes` | hidden browser for an agent, payment signs, private masks, replay, routines, OCR |
 | `x::testkit*` | sandbox, fuzzing, fakes and drivers of each section |
 | `android/shell` | Android application of a program with web pages |
+| `android/xid` | the identity of `x::xid` on a phone: Java library and its native part |
 | `ci` | reusable GitHub workflows, packaging CMake modules |
 
 [Roadmap](docs/dev/ROADMAP.md) · [known limits](docs/dev/LIMITS.md).
@@ -86,7 +87,8 @@ settings.save();
 ```bash
 /usr/share/libx/android/shell/build_apk.sh path/to/app.conf
 ```
-Keys of `app.conf`: [android/shell](android/shell/README.md).
+Keys of `app.conf`: [android/shell](android/shell/README.md). `XID=1` adds the [xid library](android/xid/README.md),
+also taken alone from `/usr/share/libx/android/xid`.
 
 ## Update feed
 Each release publishes `updates.json` and its Ed25519 signature; `x::suite::suite_feed("<app>", state)` gives the

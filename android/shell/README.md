@@ -44,10 +44,18 @@ VERSION_FROM=../CMakeLists.txt    # or VERSION=x.y.z
 | `MANIFEST_APPLICATION` | none | XML added inside `<application>` (services...) |
 | `ACTIVITY` | the connect screen | launcher activity of the application (full Java class name, in `SOURCES`) |
 | `AARS` | none | `.aar` libraries, separated by spaces (ex: `libs/arcore.aar`) |
-| `MIN_SDK` | `24` | oldest Android |
+| `MIN_SDK` | `24`, `29` with `XID=1` | oldest Android |
+| `XID` | `0` | `1`: the identity of xid, see below |
 | `KEYSTORE`, `KEY_ALIAS` | `release.jks`, `SCHEME` | signing key, generated when missing, never committed |
 
 The password of the keystore is `X_KEYSTORE_PASS` (default `<KEY_ALIAS>-local`).
+
+## Identity of xid (`XID`)
+
+`XID=1` adds the [xid Java library](../xid/README.md) to the application: its sources, its native part (needs the
+NDK in `ANDROID_NDK_HOME` and the headers of libutils) and the `<queries>` of `xid.apk`; `INTERNET` is already there.
+Without it the apk does not change. The application must not keep its own copy of the library in `SOURCES`. With a
+`MIN_SDK` under 29, guard every call with `Xid.supported()`.
 
 ## Libraries (`AARS`)
 

@@ -20,7 +20,7 @@
 - The browser cookie is one for a host, whatever the port; with `Secure` it is not sent over plain HTTP.
 - A QR code needs OpenSSL 3.2, as the pairing code does.
 - A list received from another computer is believed 7 days: a change made there is seen at the next connection to it.
-- The Android side is not in libx.
+- The Java library of `android/xid` has no test in libx; pairing needs its native part, built with the NDK.
 
 ## `x::term`
 - `read_secret` reads one line; the typed characters are not hidden when the input is not a terminal.

@@ -34,6 +34,11 @@ write_permissions() {
     done
 }
 
+# XID=1: the application must see xid.apk (package visibility of Android 11), nothing else in the manifest
+write_queries() {
+    [[ "$XID" != 1 ]] || printf '\n\n    <queries>\n        <package android:name="io.github.tsukini22.xid" />\n    </queries>'
+}
+
 # The activity of the shell keeps the name <ID>.MainActivity: shortcuts and launchers of an installed application
 # stay valid. ACTIVITY= names one of the application instead
 write_manifest() {
@@ -47,7 +52,7 @@ write_manifest() {
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="$ID">
 
-$(write_permissions)
+$(write_permissions)$(write_queries)
 
     <application
         android:label="$label"
