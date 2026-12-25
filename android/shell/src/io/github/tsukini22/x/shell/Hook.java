@@ -2,6 +2,7 @@
 package io.github.tsukini22.x.shell;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.webkit.WebView;
 
 public interface Hook {
@@ -13,4 +14,12 @@ public interface Hook {
 
     // The view of the host goes away
     default void closed() {}
+
+    // A button of the connect screen, none when empty
+    default String entry() {return "";}
+
+    default void chosen(Activity activity) {}
+
+    // The results of the activities started by the hook: any request but 8, the file chooser of the pages
+    default void result(Activity activity, int request, int result, Intent data) {}
 }

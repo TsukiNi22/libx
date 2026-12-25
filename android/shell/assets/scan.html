@@ -31,6 +31,7 @@
             const params = new URLSearchParams(location.search);
             const fr = params.get("lang") === "fr";
             const link = new RegExp("^(" + (params.get("scheme") || "https").replace(/[.+-]/g, "\\$&") + "|https)://", "i");
+            const prefix = params.get("prefix") || "";
             const video = document.getElementById("video");
             const canvas = document.createElement("canvas");
             let detector = null;
@@ -51,12 +52,12 @@
             // Links of the application or https ones only: the application checks them (fingerprint, confirmation)
             function found(text) {
                 const value = (text || "").trim();
-                if (!link.test(value)) {
+                if (prefix ? !value.startsWith(prefix) : !link.test(value)) {
                     fail(fr ? "Ce QR code n'est pas un lien de cette application." : "This QR code is not a link of this application.");
                     return false;
                 }
                 for (const track of (video.srcObject ? video.srcObject.getTracks() : [])) track.stop();
-                location.href = value;
+                location.href = prefix ? "shell-found:" + encodeURIComponent(value) : value;
                 return true;
             }
 

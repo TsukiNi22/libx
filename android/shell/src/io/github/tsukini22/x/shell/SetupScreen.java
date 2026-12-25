@@ -77,6 +77,13 @@ final class SetupScreen {
                 "Caméra refusée : tapez l'adresse, ou ouvrez le lien avec l'application appareil photo."))));
             box.addView(scan, Ui.row(app, 48, 10));
         }
+        String label = app.hook().entry();
+
+        if (!label.isEmpty()) {
+            Button entry = Ui.button(app, label, Ui.TEXT, Ui.SURFACE);
+            entry.setOnClickListener(view -> app.hook().chosen(app));
+            box.addView(entry, Ui.row(app, 48, 10));
+        }
         scroll.addView(box);
         return scroll;
     }

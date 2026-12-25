@@ -19,6 +19,7 @@ import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.window.OnBackInvokedDispatcher;
+import java.util.function.Consumer;
 
 public class ShellActivity extends Activity {
     final Handler ui = new Handler(Looper.getMainLooper());
@@ -29,6 +30,8 @@ public class ShellActivity extends Activity {
     private FrameLayout _root;
     private WebScreen _web; // null: another screen
     private WebView _scanner; // null: another screen
+    private WebView _overlay; // scanner of the application, over the screen of the moment
+    private Consumer<String> _found; // waits for the text of the overlay
     private Hook _hook = new Hook() {};
     private String _code = ""; // of a link, given to the pages once
     private boolean _updateChecked = false;
@@ -90,6 +93,10 @@ public class ShellActivity extends Activity {
     }
 
     private void back() {
+        if (this._overlay != null) {
+            this.scanned("");
+            return;
+        }
         if (this._scanner != null) {
             this.showSetup("", this.hosts.last());
             return;
@@ -127,8 +134,11 @@ public class ShellActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request == PageClient.FILES && this._web != null) this._web.client.result(result, data);
+        if (request != PageClient.FILES) this._hook.result(this, request, result, data);
+        else if (this._web != null) this._web.client.result(result, data);
     }
+
+    Hook hook() {return this._hook;}
 
     // ---------------------------------------------------------------- //
     // Hosts
@@ -177,6 +187,7 @@ public class ShellActivity extends Activity {
     // Screens
 
     private void clear() {
+        this.scanned("");
         if (this._web != null) {
             this._hook.closed();
             this._web.view.destroy();
@@ -210,9 +221,36 @@ public class ShellActivity extends Activity {
     void scan(Runnable refused) {
         this.permissions.with(new String[]{Manifest.permission.CAMERA}, () -> {
             this.clear();
-            this._scanner = ScannerScreen.create(this);
+            this._scanner = ScannerScreen.create(this, "");
             this.show(this._scanner);
         }, refused);
+    }
+
+    // For the hook: the certificate fingerprint pinned for this origin, "" when it has none
+    public String pinned(String origin) {
+        return origin.equals(this.hosts.host()) ? this.hosts.pin() : "";
+    }
+
+    // For the hook: scans a QR code whose text starts with prefix ("xid:1?"), over the screen of the moment. found gets
+    // "" when cancelled or when the camera is refused. Needs QR=1 or CAMERA=1
+    public void scan(String prefix, Consumer<String> found) {
+        this.permissions.with(new String[]{Manifest.permission.CAMERA}, () -> {
+            this.scanned("");
+            this._found = found;
+            this._overlay = ScannerScreen.create(this, prefix);
+            this.show(this._overlay);
+        }, () -> found.accept(""));
+    }
+
+    void scanned(String text) {
+        Consumer<String> found = this._found;
+
+        if (this._overlay == null) return;
+        this._root.removeView(this._overlay);
+        this._overlay.destroy();
+        this._overlay = null;
+        this._found = null;
+        found.accept(text);
     }
 
     private void openWeb() {

@@ -31,6 +31,10 @@ renamed.
   dropped in one application only (`Store::drop` / `dropWeb`, remembered until a new yes: `dropped` / `droppedWeb`)
 - `android/xid` (installed in `share/libx`): the Java library of `x::xid` for a phone, its native part built from the
   PAKE of `x::security` with the same Argon2id cost; `XID=1` in `app.conf` adds it to the Android shell
+- `android/xid`: `Session.send` / `receive` for the messages of an application, `XidFailure` may be raised by it
+- Android shell: a hook may add a button to the connect screen, get the results of its activities, read the pinned
+  certificate fingerprint and scan a QR code of its own (`Hook.entry` / `chosen` / `result`, `ShellActivity.pinned` /
+  `scan`)
 - `x::net`: a TLS connection without a pin (`connect_tls_unpinned`), chain and address of the peer, handshake and accept
   with a time limit, `TlsListener::renew`; `ClientRequest::cancelled` gives a `fetch` up before the answer
 - CI: `uninstall <arguments>` of `ci/scripts/make-setup.sh`, the program run before it is removed

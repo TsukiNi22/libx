@@ -12,12 +12,17 @@ import android.webkit.WebViewClient;
 final class ScannerScreen extends WebViewClient {
     static final String ORIGIN = "https://appassets.androidplatform.net";
     private static final String CANCEL = "shell-cancel"; // scheme of the cancel button of the page
+    private static final String FOUND = "shell-found"; // scheme of a text scanned for a prefix
 
     private final ShellActivity _app;
+    private final String _prefix; // of a scan of the hook, "": a link of the application
 
-    private ScannerScreen(ShellActivity app) {this._app = app;}
+    private ScannerScreen(ShellActivity app, String prefix) {
+        this._app = app;
+        this._prefix = prefix;
+    }
 
-    static WebView create(ShellActivity app) {
+    static WebView create(ShellActivity app, String prefix) {
         WebView view = new WebView(app);
         WebSettings settings = view.getSettings();
 
@@ -27,9 +32,9 @@ final class ScannerScreen extends WebViewClient {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         view.setWebChromeClient(new PageClient(app, ORIGIN, false));
-        view.setWebViewClient(new ScannerScreen(app));
+        view.setWebViewClient(new ScannerScreen(app, prefix));
         view.loadUrl(ORIGIN + "/?lang=" + (Ui.french() ? "fr" : "en") + "&scheme=" + Uri.encode(app.config.scheme)
-            + "&accent=" + Uri.encode(String.format("#%06x", app.config.accent & 0xffffff)));
+            + "&accent=" + Uri.encode(String.format("#%06x", app.config.accent & 0xffffff)) + "&prefix=" + Uri.encode(prefix));
         return view;
     }
 
@@ -58,6 +63,12 @@ final class ScannerScreen extends WebViewClient {
         String scheme = request.getUrl().getScheme() == null ? "" : request.getUrl().getScheme();
 
         if (Links.sameOrigin(url, ORIGIN)) return false;
+        if (!this._prefix.isEmpty()) {
+            String text = scheme.equals(FOUND) ? Uri.decode(url.substring(FOUND.length() + 1)) : "";
+
+            this._app.ui.post(() -> this._app.scanned(text));
+            return true;
+        }
         if (scheme.equals(CANCEL)) {
             this._app.ui.post(() -> this._app.showSetup("", this._app.hosts.last()));
             return true;

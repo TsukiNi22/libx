@@ -72,6 +72,17 @@ resolved: the libraries an `.aar` depends on are listed in `AARS` too.
 | `Ui` | `colors(context)` (light or dark), `tr`, `french`, `dp`, `text`, `button`, `row` |
 | `Hook` | native code beside the pages (`HOOK`) |
 
+A hook may also:
+
+| Method | Gives |
+| ------ | ----- |
+| `entry()`, `chosen(activity)` | a button of the connect screen and its tap |
+| `result(activity, request, result, data)` | `onActivityResult` for what it started (request `8` is taken) |
+| `((ShellActivity) activity).pinned(origin)` | the certificate fingerprint pinned for `origin`, `""` when none |
+| `((ShellActivity) activity).scan(prefix, found)` | a QR code starting with `prefix` (`xid:1?`), `""` when cancelled |
+
+`scan` needs `QR=1` or `CAMERA=1`.
+
 With `ACTIVITY`, the screens of the shell are not started: set `QR=0` when the application has no camera, and `UPDATE=0`
 when it does not install packages.
 
