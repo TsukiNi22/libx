@@ -12,6 +12,8 @@
 #   firewall <TCP|UDP:ports[:exe]>       inbound rule for the private and domain networks (repeatable)
 #   path                                 add the install folder to the PATH of the machine
 #   extra <file or folder>               put beside the program (repeatable)
+#   uninstall <arguments[|exe]>          run (as administrator, 60 s at most) before an uninstall removes the files,
+#                                        for what the program set up itself; not when an update replaces it
 # Environment: MAKENSIS. Writes app=, exe=, path= and setup= to $GITHUB_OUTPUT when set
 set -euo pipefail
 
@@ -26,6 +28,7 @@ icon=""
 license=""
 autostart=""
 has_autostart=0
+uninstall=""
 add_path=0
 shortcuts=()
 rules=()
@@ -44,6 +47,7 @@ apply() { # <option> <value>
         shortcut) shortcuts+=("$2") ;;
         autostart) autostart="$2"; has_autostart=1 ;;
         firewall) rules+=("$2") ;;
+        uninstall) uninstall="$2" ;;
         path) add_path=1 ;;
         extra) extras+=("$2") ;;
         *) die "unknown option: $1" ;;
@@ -216,6 +220,16 @@ config="$work/config.nsh"
         echo "!define APP_AUTOSTART"
         echo '!macro X_AUTOSTART'
         printf '    CreateShortcut "$SMSTARTUP\\%s.lnk" "%s" "%s"%s\n' "$app_name" "$target" "$(nsis "$arguments")" "$shortcut_icon"
+        echo '!macroend'
+    fi
+
+    if [[ -n "$uninstall" ]]; then
+        IFS='|' read -r arguments program <<< "$uninstall"
+        [[ "$arguments" != *'`'* ]] || die "uninstall arguments with a backquote: '$arguments'"
+        target="$(installed "${program:-$exe}")"
+        echo "!define HAS_UNINSTALL_HOOK"
+        echo '!macro X_BEFORE_UNINSTALL'
+        printf '    nsExec::ExecToLog /TIMEOUT=60000 `"%s" %s`\n    Pop $0\n' "$target" "$(nsis "$arguments")"
         echo '!macroend'
     fi
 

@@ -98,7 +98,8 @@ source with the public key of the suite, `fetch_feed` verifies it, `download_ass
 from a signed document when there is one.
 
 `ci/scripts/make-setup.sh`, or the `windows-setup` input of `x-packages.yml`, builds a `setup.exe` (NSIS) of that zip.
-Its uninstaller removes the files it installed, never a whole folder.
+Its uninstaller removes the files it installed, never a whole folder; with `uninstall <arguments>` the program first
+undoes what it set up itself (not when an update replaces it).
 
 ## Unit tests
 ```bash

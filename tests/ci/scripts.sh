@@ -183,7 +183,7 @@ export STUB_CONFIG="$work/config.nsh"
 : > bundle/demo.exe
 : > bundle/sub/helper.dll
 printf '# the program\nname demo\nshortcut demo|--gui\nshortcut demo host|host --gui\nautostart --gui\n' > setup.conf
-printf 'firewall TCP:4000\npath\npublisher A $name\n' >> setup.conf
+printf 'firewall TCP:4000\npath\npublisher A $name\nuninstall agent --remove\n' >> setup.conf
 
 MAKENSIS="$work/tools/makensis" GITHUB_OUTPUT="$work/setup-outputs" \
     expect 0 bash "$scripts/make-setup.sh" --config setup.conf bundle
@@ -192,6 +192,7 @@ for line in '!define VERSION "1.2.3"' '!define VERSION_4 "1.2.3.0"' '!define PUB
     '!define ADD_PATH' '!define APP_RUN "demo"' '!define HAS_FIREWALL' '!define APP_AUTOSTART' \
     'CreateShortcut "$SMPROGRAMS\demo\demo host.lnk" "$INSTDIR\demo.exe" "host --gui"' \
     'program="$INSTDIR\demo.exe" protocol=TCP localport=4000' 'Delete "$INSTDIR\sub\helper.dll"' \
+    'nsExec::ExecToLog /TIMEOUT=60000 `"$INSTDIR\demo.exe" agent --remove`' \
     'RMDir "$INSTDIR\sub"' 'Push "demo.exe"' '!define APP_EXE "$INSTDIR\demo.exe"'; do
     expect 0 grep -qF -- "$line" config.nsh
 done
@@ -208,7 +209,7 @@ MAKENSIS="$work/tools/makensis" expect 1 bash "$scripts/make-setup.sh" --name de
 # The template never removes a folder with what it holds, never stops a program and reads the 64-bit registry
 expect 1 grep -E '^[^;]*(RMDir /r|InstallDirRegKey|taskkill)' "$scripts/../windows/setup.nsi"
 expect 1 grep -E '^[^;]*RMDir /r' config.nsh
-for line in 'SetRegView 64' 'SetErrorLevel 2' 'ReadRegStr $0 HKLM "${APP_KEY}" "ListUninstall"'; do
+for line in '/S /UPDATE _?=$INSTDIR' 'SetRegView 64' 'SetErrorLevel 2' 'ReadRegStr $0 HKLM "${APP_KEY}" "ListUninstall"'; do
     expect 0 grep -qF -- "$line" "$scripts/../windows/setup.nsi"
 done
 

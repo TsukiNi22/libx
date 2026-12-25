@@ -136,7 +136,7 @@ Section "${APP_NAME}" SecMain
     ReadRegStr $0 HKLM "${APP_KEY}" "InstallDir"
     StrCmp $0 $INSTDIR 0 overwrite
     IfFileExists "$INSTDIR\uninstall.exe" 0 overwrite
-    ExecWait '"$INSTDIR\uninstall.exe" /S _?=$INSTDIR'
+    ExecWait '"$INSTDIR\uninstall.exe" /S /UPDATE _?=$INSTDIR'
     overwrite:
 
     SetOutPath "$INSTDIR"
@@ -221,6 +221,16 @@ FunctionEnd
 
 Section "Uninstall"
     !insertmacro X_REQUIRE_CLOSED "un."
+
+!ifdef HAS_UNINSTALL_HOOK
+    ; what the program set up itself (a task, a value of Run) stays when the next version replaces it
+    ${GetParameters} $0
+    ClearErrors
+    ${GetOptions} $0 "/UPDATE" $1
+    IfErrors 0 hook_done
+    !insertmacro X_BEFORE_UNINSTALL
+    hook_done:
+!endif
 
 !ifdef HAS_FIREWALL
     nsExec::ExecToLog `"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${APP_NAME}"`
