@@ -59,7 +59,7 @@ _cold _nodiscard std::optional<x::app::Value> x::security::ClientAuth::answer(co
     };
 
     this->_expected = x::security::hmac_sha256(key, server);
-    return message;
+    return std::optional<x::app::Value>{std::in_place, message}; // a plain return of a const value: ambiguous for Clang 23
 }
 
 _nodiscard bool x::security::ClientAuth::verify(const x::app::Value& welcome) const
