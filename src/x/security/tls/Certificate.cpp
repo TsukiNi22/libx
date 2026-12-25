@@ -144,12 +144,15 @@ _cold _nodiscard x::security::Identity x::security::generate_identity(const x::s
         && ::X509_gmtime_adj(::X509_getm_notBefore(cert.get()), -3600) // clocks of the clients
         && ::X509_time_adj_ex(::X509_getm_notAfter(cert.get()), static_cast<int>(options.lifetime.count()), 0, nullptr)
         && ::X509_set_pubkey(cert.get(), key.get()) == 1;
-    X509_NAME* name = done ? ::X509_get_subject_name(cert.get()) : nullptr;
+    // Built apart: the name of a certificate is read only since OpenSSL 4
+    const std::unique_ptr<X509_NAME, decltype(&::X509_NAME_free)> name{::X509_NAME_new(), &::X509_NAME_free};
     const std::string common = (options.app + " " + host).substr(0, 64);
 
-    done = done && ::X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_UTF8, reinterpret_cast<const unsigned char*>(common.c_str()), -1, -1, 0) == 1
-        && ::X509_NAME_add_entry_by_txt(name, "O", MBSTRING_UTF8, reinterpret_cast<const unsigned char*>(options.app.c_str()), -1, -1, 0) == 1
-        && ::X509_set_issuer_name(cert.get(), name) == 1
+    done = done && name
+        && ::X509_NAME_add_entry_by_txt(name.get(), "CN", MBSTRING_UTF8, reinterpret_cast<const unsigned char*>(common.c_str()), -1, -1, 0) == 1
+        && ::X509_NAME_add_entry_by_txt(name.get(), "O", MBSTRING_UTF8, reinterpret_cast<const unsigned char*>(options.app.c_str()), -1, -1, 0) == 1
+        && ::X509_set_subject_name(cert.get(), name.get()) == 1
+        && ::X509_set_issuer_name(cert.get(), name.get()) == 1
         && add_extension(cert.get(), NID_subject_alt_name, alternative_names(options, host))
         && add_extension(cert.get(), NID_basic_constraints, "critical,CA:FALSE")
         && add_extension(cert.get(), NID_key_usage, "critical,digitalSignature")
@@ -192,9 +195,9 @@ _nodiscard bool x::security::certificate_valid_for(std::string_view pem, const s
 
     if (!cert) return false;
 
-    std::time_t until = std::time(nullptr) + static_cast<std::time_t>(duration.count());
+    const std::time_t until = std::time(nullptr) + static_cast<std::time_t>(duration.count());
 
-    return ::X509_cmp_time(::X509_get0_notAfter(cert.get()), &until) > 0;
+    return ::ASN1_TIME_cmp_time_t(::X509_get0_notAfter(cert.get()), until) > 0;
 }
 
 _nodiscard bool x::security::certificate_covers(std::string_view pem, std::string_view name)
