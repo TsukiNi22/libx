@@ -48,6 +48,7 @@ struct Watched {
 class Inotify: public x::app::platform::IWatcher {
     private:
         int _events = -1;
+        int _refused = 0; // errno of inotify_init1 when there is no instance left
         utils::encapsulation::Pipe _woken = x::app::platform::new_pipe();
         std::map<int, Watched> _watched;
 
@@ -74,7 +75,9 @@ class Inotify: public x::app::platform::IWatcher {
 
 Inotify::Inotify(void)
 : _events{::inotify_init1(IN_NONBLOCK | IN_CLOEXEC)}
-{}
+{
+    if (this->_events < 0) this->_refused = errno;
+}
 
 Inotify::~Inotify()
 {
@@ -84,10 +87,11 @@ Inotify::~Inotify()
 // The same folder asked twice is one watch
 Watched* Inotify::add(const std::filesystem::path& folder, std::string& error)
 {
-    const int id = ::inotify_add_watch(this->_events, folder.c_str(), WATCHED);
+    const int id = (this->_events < 0) ? -1 : ::inotify_add_watch(this->_events, folder.c_str(), WATCHED);
 
     if (id < 0) {
-        error = folder.string() + ": " + std::error_code(errno, std::generic_category()).message();
+        const int code = (this->_events < 0) ? this->_refused : errno;
+        error = folder.string() + ": " + std::error_code(code, std::generic_category()).message();
         return nullptr;
     }
 
