@@ -26,8 +26,10 @@ File Description:
 #include <openssl/x509.h>
 #include <openssl/ssl.h>
 #include <openssl/err.h>
+#include <openssl/pem.h>
 #include <algorithm>
 #include <climits>
+#include <memory>
 #include <array>
 
 struct x::security::Session::Impl {
@@ -207,6 +209,36 @@ _nodiscard x::security::Bytes x::security::Session::peerFingerprint(void) const
 
     OPENSSL_free(der);
     return fingerprint;
+}
+
+_nodiscard static std::string pem_of(X509* certificate)
+{
+    const std::unique_ptr<BIO, decltype(&::BIO_free)> bio{::BIO_new(::BIO_s_mem()), &::BIO_free};
+    const char* data = nullptr;
+
+    if (!bio || ::PEM_write_bio_X509(bio.get(), certificate) != 1) return "";
+
+    const long size = ::BIO_get_mem_data(bio.get(), &data);
+
+    return size > 0 ? std::string(data, static_cast<std::size_t>(size)) : std::string();
+}
+
+_nodiscard std::vector<std::string> x::security::Session::peerChain(void) const
+{
+    X509* leaf = ::SSL_get0_peer_certificate(this->_impl->ssl);
+    STACK_OF(X509)* sent = ::SSL_get_peer_cert_chain(this->_impl->ssl);
+    std::vector<std::string> chain;
+
+    if (!this->_impl->established || !leaf) return chain;
+    chain.push_back(pem_of(leaf));
+
+    // A server does not have the leaf in this stack, a client does
+    for (int i = 0; i < sk_X509_num(sent); ++i) {
+        X509* next = sk_X509_value(sent, i);
+
+        if (::X509_cmp(next, leaf) != 0) chain.push_back(pem_of(next));
+    }
+    return chain;
 }
 
 _nodiscard std::string x::security::Session::group(void) const

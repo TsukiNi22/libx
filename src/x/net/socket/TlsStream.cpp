@@ -152,6 +152,11 @@ _nodiscard const x::security::Bytes& x::net::TlsStream::peer(void) const // xsty
     return this->_impl->peer;
 }
 
+_nodiscard std::vector<std::string> x::net::TlsStream::peerChain(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (impl is private to this file)
+{
+    return this->_impl->session.peerChain();
+}
+
 _nodiscard int x::net::TlsStream::fd(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (impl is private to this file)
 {
     return this->_impl->socket.fd();
@@ -229,8 +234,9 @@ x::net::TlsListener::TlsListener(const std::string& address, const std::uint16_t
 
 x::net::TlsListener::~TlsListener() = default;
 
-_nodiscard std::optional<x::net::TlsStream> x::net::connect_tls(const std::string& host, const std::uint16_t port,
-    const x::security::Identity& mine, std::string_view pin, const std::chrono::milliseconds timeout, std::string& error)
+// No pin: whoever answers, the caller checks who it is before it says anything
+_nodiscard static std::optional<x::net::TlsStream> open_tls(const std::string& host, const std::uint16_t port,
+    const x::security::Identity& mine, const std::optional<std::string_view> pin, const std::chrono::milliseconds timeout, std::string& error)
 {
     const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + timeout;
 
@@ -246,7 +252,7 @@ _nodiscard std::optional<x::net::TlsStream> x::net::connect_tls(const std::strin
 
         if (!handshake(*tls, deadline, error)) return std::nullopt;
         // Before our own certificate leaves: a stranger does not learn who called
-        if (!x::security::constant_equal(tls->peer, pin)) {
+        if (pin && !x::security::constant_equal(tls->peer, *pin)) {
             error = "the certificate of the server is not the pinned one";
             return std::nullopt;
         }
@@ -259,4 +265,16 @@ _nodiscard std::optional<x::net::TlsStream> x::net::connect_tls(const std::strin
         error = failure.info();
         return std::nullopt;
     }
+}
+
+_nodiscard std::optional<x::net::TlsStream> x::net::connect_tls(const std::string& host, const std::uint16_t port, // xstyle: ignore CPP-SINGLE-STATEMENT (open_tls is private to this file)
+    const x::security::Identity& mine, std::string_view pin, const std::chrono::milliseconds timeout, std::string& error)
+{
+    return open_tls(host, port, mine, pin, timeout, error);
+}
+
+_nodiscard std::optional<x::net::TlsStream> x::net::connect_tls_unpinned(const std::string& host, const std::uint16_t port, // xstyle: ignore CPP-SINGLE-STATEMENT (open_tls is private to this file)
+    const x::security::Identity& mine, const std::chrono::milliseconds timeout, std::string& error)
+{
+    return open_tls(host, port, mine, std::nullopt, timeout, error);
 }
