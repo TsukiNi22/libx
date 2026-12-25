@@ -69,6 +69,7 @@ jobs:
         run: >-
           dnf install -y json-devel tomlplusplus-devel gtest-devel openssl-devel libX11-devel libXfixes-devel libpng-devel
           libjpeg-turbo-devel pipewire-devel qt6-qtbase-devel qt6-qtbase-gui dejavu-sans-fonts python3 jq openssl
+          && dnf upgrade -y zstd
 
       - name: Cache ccache
         uses: actions/cache@v5

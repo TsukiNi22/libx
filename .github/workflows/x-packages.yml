@@ -142,6 +142,8 @@ jobs:
         run: |
           read -ra packages <<< "$DEPENDENCIES"
           dnf install -y "${packages[@]}"
+          # a dependency can bring a newer libzstd than the zstd of the image: the cache save then fails
+          dnf upgrade -y zstd
 
       - name: Cache ccache
         uses: actions/cache@v5
