@@ -16,6 +16,12 @@
 - `connect_websocket` blocks its caller during the TCP connection.
 - A websocket callback must capture a `weak_ptr` of its socket, not a `shared_ptr`.
 
+## `x::xid`
+- The browser cookie is one for a host, whatever the port; with `Secure` it is not sent over plain HTTP.
+- A QR code needs OpenSSL 3.2, as the pairing code does.
+- A list received from another computer is believed 7 days: a change made there is seen at the next connection to it.
+- The Android side is not in libx.
+
 ## `x::term`
 - `read_secret` reads one line; the typed characters are not hidden when the input is not a terminal.
 - A `Session` lives as long as the process that owns it.

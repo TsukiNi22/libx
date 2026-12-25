@@ -10,6 +10,7 @@ Documentation: <https://tsukini22.github.io/libx/docs/> · [CHANGELOG](CHANGELOG
 | `x::app` | paths, settings (JSON / TOML), logs, command line, service and timer, autostart, doctor, processes, machine, file and lock watch |
 | `x::security` | crypto, secret store, post-quantum TLS 1.3, pairing, QR code, signatures |
 | `x::net` | TCP and local sockets, HTTP(S) and websocket server and client, LAN discovery and exposure |
+| `x::xid` | one key per device, one pairing and its rights for every application, browser cookie |
 | `x::mcp` | MCP server over stdio or HTTP, tools and permission levels |
 | `x::term` | pseudo terminals, screen model, terminal interfaces |
 | `x::design` | colors, sizes, shortcuts and texts (EN / FR) for C++, CSS and JavaScript |
@@ -26,7 +27,7 @@ Documentation: <https://tsukini22.github.io/libx/docs/> · [CHANGELOG](CHANGELOG
 
 ## Dependencies
 - libutils 5.3.0 or newer (the `-pre` packages for now) and [nlohmann/json](https://github.com/nlohmann/json) (public headers)
-- OpenSSL 3 (`security`, `net`, `mcp`, `suite`), libX11 and libXfixes (`desktop`, Linux)
+- OpenSSL 3 (`security`, `net`, `xid`, `mcp`, `suite`), libX11 and libXfixes (`desktop`, Linux)
 - libpng (`desktop`), optional libjpeg (JPEG pictures) and PipeWire headers (screen pictures of GNOME)
 - Qt 6.5 (`ui`, its own packages), Python 3 (`web`: `x_web_pack()`)
 - To build libx only: [toml++](https://github.com/marzer/tomlplusplus) and GoogleTest
@@ -53,7 +54,7 @@ curl -fsSL https://raw.githubusercontent.com/TsukiNi22/libx/main/setup.sh | bash
 CI of an application (job running as root in a Fedora container): signed repositories of libx and libutils,
 key pinned in this repository. The `x-unit-tests` and `x-packages` workflows add them by themselves.
 ```yaml
-- uses: TsukiNi22/libx/.github/actions/package-source@v0.8.1
+- uses: TsukiNi22/libx/.github/actions/package-source@v0.9.0
 - run: dnf install -y libx libx-db libx-as
 ```
 
@@ -66,7 +67,7 @@ sudo cmake --build build --target install_release
 ## Usage
 ```cmake
 find_package(utils 5.3.0 CONFIG REQUIRED)
-find_package(libx 0.8 CONFIG REQUIRED COMPONENTS app web OPTIONAL_COMPONENTS ui)
+find_package(libx 0.9 CONFIG REQUIRED COMPONENTS app web OPTIONAL_COMPONENTS ui)
 target_link_libraries(my_app PRIVATE x::app x::web utils::utils)
 x_web_pack(my_app FOLDER web NAME assets) # x::web::app::assets()
 ```

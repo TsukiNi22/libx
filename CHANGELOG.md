@@ -16,7 +16,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## v0.9.0 - unreleased
 
+One key per device and one pairing, shared by every application of the suite. Nothing of the 0.8.0 API is removed or
+renamed.
+
 ### Added
+- `xid` section (`x::xid`, Linux and Windows): one key per device (`Identity`, the certificates of its applications),
+  signed lists of devices and rights (`Store`: `<app>:<right>` scopes, revocation, this computer wins, a list received
+  believed 7 days), lists swapped at the start of each connection
+- `x::xid`: pairing window of a computer (`Window`: code of digits or QR), pairing from a device (`pair`), upgrade of an
+  old pairing (`UpgradeDevice`, `UpgradeHost`, `OldPairings`)
+- `x::xid`: authenticated connections of an application (`Server`, `connect`, `Connection`: rights asked by name)
+- `x::xid`: one browser cookie for the web interfaces of every application, joined only after a yes on the computer
+- `x::xid`: rights and labels declared by the applications for the accept window (`Rights`), a device or a browser
+  dropped in one application only (`Store::drop` / `dropWeb`, remembered until a new yes: `dropped` / `droppedWeb`)
+- `x::net`: a TLS connection without a pin (`connect_tls_unpinned`), chain and address of the peer, handshake and accept
+  with a time limit, `TlsListener::renew`; `ClientRequest::cancelled` gives a `fetch` up before the answer
+- CI: `uninstall <arguments>` of `ci/scripts/make-setup.sh`, the program run before it is removed
 - `x::security`: pairing with a short code (`PakeClient`, `PakeHost`: SPAKE2+ of RFC 9383 from a vendored part of Botan),
   codes of digits (`CodeKind::Digits`), `HostAuth::tryCode` / `useCode`
 - `PairingCode::replace`: a new code which gives no try of a PAKE back
@@ -27,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `HostPolicy::codeFailures` is 5 by default: a pairing code tried wrongly five times is replaced, and after five runs
   of a PAKE it is dead until the user asks for another one (`PairingCode::rotate`)
 - `ClientAuth::answer` refuses a code of 6 digits, which a false host could find from its proof
+
+### Fixed
+- `x::term::ask_yes` ends when the program is asked to stop (`x::app::wait_stop`), Ctrl+C on Windows included
+- `x::net`: `TlsStream.hpp` includes what it names
 
 ---
 

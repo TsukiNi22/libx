@@ -64,6 +64,7 @@ libx/
 │   │   ├── socket/           TCP, UDP, local (same account only)
 │   │   ├── discovery/        LAN
 │   │   └── exposure/         UPnP, Tailscale, tunnels, relay
+│   ├── xid/                  one key per device, paired devices and rights shared by the applications
 │   ├── term/
 │   │   ├── pty/              process behind a terminal
 │   │   ├── vt/               screen model
@@ -104,6 +105,7 @@ libx/
 | `security`, `desktop` | `app` |
 | `term` | `app`, `design` |
 | `net` | `security`, `app` |
+| `xid` | `net`, `security`, `app` |
 | `eyes` | `desktop`, `net`, `security`, `app` |
 | `web` | `net`, `app`, `design` |
 | `ui` | `app`, `term` (terminal widget), `design` |
@@ -114,7 +116,7 @@ libx/
 No arrow goes the other way. No section uses `testkit`: only tests and tools link it.
 
 ## Conventions
-- Namespace `x::<section>`; `find_package(libx 0.8 COMPONENTS app testkit)`.
+- Namespace `x::<section>`; `find_package(libx 0.9 COMPONENTS app testkit)`.
 - One CMake target and one `find_package` component per section, declared in the section's own folder
   ([SECTIONS.md](SECTIONS.md)).
 - Packages: `libx-op` / `-db` / `-as` hold every section, `libx-dev` the headers and CMake files; a section gets
