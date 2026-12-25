@@ -106,7 +106,8 @@ endmacro()
 # x_package(NAME <base> SUMMARY <text> [COMPONENT <install component>] [ARCH_ANY] [META] [SAME <base>...]
 #           [RPM <requires>...] [DEB <depends>...] [ARCH <depends>...])
 # SAME: packages of the same project (same version and channel). RPM / DEB / ARCH: written as they are
-# META: the package installs no file, it only requires other ones (an empty Arch package is an error without it)
+# META: the package only requires other ones, all it installs is a note (dpkg drops a package with no file at all as soon
+#       as it unpacks another one; an empty Arch package is an error)
 macro(x_package)
     cmake_parse_arguments(X_ONE "ARCH_ANY;META" "NAME;SUMMARY;COMPONENT" "SAME;RPM;DEB;ARCH" ${ARGN})
 
@@ -155,6 +156,15 @@ macro(x_package)
         set(${x_arch_key}_ARCHITECTURE "any")
     endif()
     set(${x_arch_key}_META ${X_ONE_META})
+    if(X_ONE_META)
+        set(x_component "")
+        if(X_ONE_COMPONENT)
+            set(x_component COMPONENT "${X_ONE_COMPONENT}")
+        endif()
+        set(x_note "${CMAKE_BINARY_DIR}/x-meta/${x_name}${X_PKG_CHANNEL}/README")
+        file(WRITE "${x_note}" "A meta package: it only requires other packages.\n${X_PKG_URL}\n")
+        install(FILES "${x_note}" DESTINATION "share/doc/${x_name}${X_PKG_CHANNEL}" ${x_component})
+    endif()
 
     # One channel at a time; a stable package replaces an older pre-release
     if(X_PKG_STABLE)

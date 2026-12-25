@@ -66,6 +66,8 @@ a computer, and Windows installers.
   files listed at install (`<name>-files.txt`), names what stays, and deletes nothing from a folder without that list
 - Packaging: the Arch package of a project without install components held no file (now an error unless the package
   is declared `META`); the DEB packages, built on Fedora, asked for libraries Debian does not have
+- Packaging: a DEB meta package (`libx`, `libx-<section>-dev`) held no file, so `dpkg` dropped it as soon as it unpacked
+  another one; it now holds a note
 - `x::net`: a program started while a connection was accepted could inherit it: every socket is closed to the programs
   started from its creation
 - Exception header generator and clipboard text on Windows, pairing codes typed with blanks, tables too low in `x::ui`

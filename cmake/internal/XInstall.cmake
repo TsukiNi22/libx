@@ -28,7 +28,7 @@ write_basic_package_version_file(
     ARCH_INDEPENDENT
 )
 
-# The global packages hold nothing: they only require other ones
+# The global packages only require other ones (XPackaging gives them their note)
 if(LIBX_PACKAGE OR LIBX_SECTION_PACKAGE)
     return()
 endif()

@@ -3,7 +3,7 @@
 # of the format (as root), install the packages, each must list files, then run the programs.
 # Environment:
 #   PACKAGES        names of the packages: '<name> --version' is run for each one
-#   META_PACKAGES   names of the packages which install no file
+#   META_PACKAGES   names of the packages which may install no file
 #   INSTALL_CHECK   bash commands run instead of the '--version' ones
 # The dependencies folder holds packages of no repository of the distribution (libutils, built by build-deps.sh)
 set -euo pipefail
