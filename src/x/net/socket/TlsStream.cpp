@@ -29,6 +29,7 @@ File Description:
 #include "x/net/socket/Socket.hpp"
 #include <algorithm>
 #include <climits>
+#include <memory>
 
 //----------------------------------------------------------------//
 /* DEFINE */
@@ -42,10 +43,11 @@ struct x::net::TlsStream::Impl {
     std::string wire; // to write on the network
     bool closed = false; // nothing more will arrive
     std::string from{}; // address of the client, of a server side only
+    std::shared_ptr<const x::security::Context> context{}; // of the listener, kept while the handshake may use it
 };
 
 struct x::net::TlsListener::Impl {
-    x::security::Context context;
+    std::shared_ptr<const x::security::Context> context;
     x::net::Socket socket;
 };
 
@@ -230,7 +232,7 @@ _nodiscard std::optional<x::net::TlsStream> x::net::TlsListener::take(const std:
     if (!socket) return std::nullopt;
     try {
         std::unique_ptr<x::net::TlsStream::Impl> tls = std::make_unique<x::net::TlsStream::Impl>(x::net::TlsStream::Impl{
-            std::move(*socket), x::security::Session(this->_impl->context), {}, {}, {}, false, from.address.text()});
+            std::move(*socket), x::security::Session(*this->_impl->context), {}, {}, {}, false, from.address.text(), this->_impl->context});
 
         return x::net::TlsStream(std::move(tls));
     } catch (const utils::exception::IException&) {
@@ -261,11 +263,23 @@ _nodiscard int x::net::TlsListener::fd(void) const // xstyle: ignore CPP-SINGLE-
     return this->_impl->socket.fd();
 }
 
-x::net::TlsListener::TlsListener(const std::string& address, const std::uint16_t port, const x::security::Identity& mine)
-: _impl{std::make_unique<Impl>(Impl{x::security::Context::server(mine), x::net::Socket()})}
+_nodiscard static std::shared_ptr<const x::security::Context> server_context(const x::security::Identity& mine)
 {
-    x::security::detail::require_peer_certificate(this->_impl->context);
+    x::security::Context context = x::security::Context::server(mine);
+
+    x::security::detail::require_peer_certificate(context);
+    return std::make_shared<const x::security::Context>(std::move(context));
+}
+
+x::net::TlsListener::TlsListener(const std::string& address, const std::uint16_t port, const x::security::Identity& mine)
+: _impl{std::make_unique<Impl>(Impl{server_context(mine), x::net::Socket()})}
+{
     this->_impl->socket = x::net::Socket::listen(address, port);
+}
+
+void x::net::TlsListener::renew(const x::security::Identity& mine) // xstyle: ignore CPP-SINGLE-STATEMENT (server_context is private to this file)
+{
+    this->_impl->context = server_context(mine);
 }
 
 x::net::TlsListener::~TlsListener() = default;

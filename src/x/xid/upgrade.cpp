@@ -17,6 +17,7 @@ File Description:
 ##  Upgrade of a pairing made before xid, and the ones still to close
 \**************************************************************/
 
+#define _Attribute
 #define _Exception
 #include <utils/utils.hpp>
 #include "x/security/crypto/random.hpp"

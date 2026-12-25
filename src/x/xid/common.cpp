@@ -121,18 +121,22 @@ _nodiscard bool x::xid::detail::send_frame(x::net::TlsStream& stream, const x::a
 }
 
 _nodiscard std::optional<x::app::Value> x::xid::detail::receive_frame(x::net::TlsStream& stream, std::string& buffer,
-    const std::chrono::steady_clock::time_point deadline, const std::size_t limit, const std::function<bool(void)>& stop)
+    const std::chrono::steady_clock::time_point deadline, const std::size_t limit, const std::function<bool(void)>& stop, bool* broken)
 {
     while (true) {
         if (buffer.size() >= 4) {
             std::size_t size = 0;
 
             for (std::size_t i = 0; i < 4; ++i) size = (size << 8) | static_cast<unsigned char>(buffer[i]);
-            if (size > limit) return std::nullopt;
+            if (size > limit) {
+                if (broken) *broken = true;
+                return std::nullopt;
+            }
             if (buffer.size() - 4 >= size) {
                 std::optional<x::app::Value> value = x::xid::detail::parse_object(std::string_view(buffer).substr(4, size), limit);
 
                 buffer.erase(0, size + 4);
+                if (!value && broken) *broken = true;
                 return value;
             }
         }
@@ -140,6 +144,9 @@ _nodiscard std::optional<x::app::Value> x::xid::detail::receive_frame(x::net::Tl
         const std::chrono::milliseconds left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
 
         if (left.count() <= 0 || (stop && stop())) return std::nullopt;
-        if (!stream.receive(buffer, std::min(left, X_XID_SLICE))) return std::nullopt;
+        if (!stream.receive(buffer, std::min(left, X_XID_SLICE))) {
+            if (broken) *broken = true;
+            return std::nullopt;
+        }
     }
 }

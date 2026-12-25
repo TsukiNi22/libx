@@ -6,6 +6,7 @@ x_section(xid
         Store.cpp
         Window.cpp
         upgrade.cpp
+        Session.cpp
 
     DEPENDS
         x::net

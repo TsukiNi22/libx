@@ -31,6 +31,7 @@ File Description:
     #include <functional>                       // std::function
     #include <optional>                         // std::optional
     #include <cstdint>                          // std::uint16_t
+    #include <memory>                           // std::shared_ptr
     #include <chrono>                           // std::chrono::milliseconds
     #include <string>                           // std::string
 
@@ -63,6 +64,8 @@ class Connection {
         x::net::TlsStream _stream;
         std::string _app;
         std::string _device;
+        std::string _buffer{}; // received, not a whole message yet
+        bool _closed = false;
 
     public:
         // ---------- Pre-Function -------- //
@@ -79,11 +82,11 @@ class Connection {
         // Computer side: waits for one request, does it when the right is there, answers. false: the connection ended
         _nodiscard bool serve(const std::function<void(std::string_view right)>& handle, const std::chrono::milliseconds timeout);
 
-        _nodiscard bool closed(void) const;
         void close(void);
 
         // ------------ Function ---------- //
         /* getter */
+        _nodiscard inline bool closed(void) const               {return this->_closed;};
         _nodiscard inline const std::string& device(void) const {return this->_device;}; // id of the other side
         _nodiscard inline x::net::TlsStream& stream(void)       {return this->_stream;}; // for a protocol of its own
 
@@ -97,14 +100,22 @@ class Server {
         x::xid::Store& _store;
         std::string _app;
         x::net::TlsListener _listener;
+        std::string _certificate{}; // the one served
+        struct Waiting;
+        std::shared_ptr<Waiting> _waiting{}; // who came and is not in yet
 
     public:
         // ---------- Pre-Function -------- //
         // nullopt: nobody, or one which is not let in: no certificate of this application, no right of it nor
         // xid:trust, or revoked
+        // A slow client does not hold the others: the call may last a few seconds more than `timeout` while one
+        // which came is still greeting
         _nodiscard std::optional<x::xid::Connection> accept(const std::chrono::milliseconds timeout);
-        _nodiscard std::uint16_t port(void) const; // the one bound, when 0 was asked
-        _nodiscard int fd(void) const;
+
+        // ------------ Function ---------- //
+        /* getter */
+        _nodiscard inline std::uint16_t port(void) const {return this->_listener.port();}; // the one bound, when 0 was asked
+        _nodiscard inline int fd(void) const             {return this->_listener.fd();};
 
         // ---------- Constructor --------- //
         // throws InvalidArgument (app), SocketInit, Encryption

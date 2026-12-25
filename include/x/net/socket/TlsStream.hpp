@@ -88,6 +88,8 @@ class TlsListener {
         // Somebody came, the handshake not started: handshake() first, on any thread, so that a slow client
         // does not hold the others. nullopt: nobody within `timeout`
         _nodiscard std::optional<x::net::TlsStream> take(const std::chrono::milliseconds timeout);
+        // Another certificate for those who come from now on, the port unchanged. throws Encryption
+        void renew(const x::security::Identity& mine);
         _nodiscard std::uint16_t port(void) const; // the one bound, when 0 was asked
         _nodiscard int fd(void) const;
 

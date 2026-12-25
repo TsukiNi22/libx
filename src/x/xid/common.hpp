@@ -70,7 +70,8 @@ _nodiscard std::string canonical_text(const x::app::Value& value);
 _nodiscard bool send_frame(x::net::TlsStream& stream, const x::app::Value& value, const std::chrono::milliseconds timeout);
 // nullopt: closed, not a JSON object, longer than `limit`, not in time, or `stop` said so. `buffer` keeps what follows
 _nodiscard std::optional<x::app::Value> receive_frame(x::net::TlsStream& stream, std::string& buffer,
-    const std::chrono::steady_clock::time_point deadline, const std::size_t limit, const std::function<bool(void)>& stop = {});
+    const std::chrono::steady_clock::time_point deadline, const std::size_t limit, const std::function<bool(void)>& stop = {},
+    bool* broken = nullptr); // set when nothing more can be read
 
 } // namespace end
 
