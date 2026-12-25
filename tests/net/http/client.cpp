@@ -227,6 +227,19 @@ TEST(fetch, NobodyAnswers)
     EXPECT_EQ(thrown(request), utils::exception::InternalCode::SocketInit);
 }
 
+TEST(fetch, GivenUp)
+{
+    x::net::Socket silent = x::net::Socket::listen("127.0.0.1", 0); // connected by the backlog, never read
+    x::net::ClientRequest request = to("http://127.0.0.1:" + std::to_string(silent.port()) + "/");
+    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+    int asked = 0;
+
+    request.timeout = std::chrono::seconds(60);
+    request.cancelled = [&asked] {return ++asked > 3;};
+    EXPECT_EQ(thrown(request), utils::exception::InternalCode::Socket);
+    EXPECT_LT(std::chrono::steady_clock::now() - start, std::chrono::seconds(10));
+}
+
 TEST(fetch, RefusedRequests)
 {
     const std::vector<std::string> urls = {"127.0.0.1", "ftp://127.0.0.1/", "http:///path", "http://user@127.0.0.1/", "http://127.0.0.1:0/",

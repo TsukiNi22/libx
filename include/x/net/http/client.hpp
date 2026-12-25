@@ -52,6 +52,11 @@ struct ClientRequest {
      * `timeout` then bounds the wait for each piece
     */
     std::function<bool(std::string_view)> chunk;
+    /*
+     * Asked about ten times a second while waiting: true ends the exchange (Socket). Not while connecting, which
+     * `timeout` bounds
+    */
+    std::function<bool(void)> cancelled;
 };
 
 struct ClientResponse {

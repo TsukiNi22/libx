@@ -40,6 +40,7 @@ File Description:
 /* DEFINE */
 #define X_CLIENT_HEAD_LIMIT std::size_t{65536} // bytes of the head of an answer
 #define X_CLIENT_AGENT "libx"
+#define X_CLIENT_STEP 100 // ms between two looks at ClientRequest::cancelled
 
 // Where a request goes
 struct Url {
@@ -337,9 +338,10 @@ _nodiscard x::net::ClientResponse x::net::fetch(const x::net::ClientRequest& req
         pollfd entry = {};
 
         if (left.count() <= 0) refuse(utils::exception::InternalCode::Socket, "No answer in time");
+        if (request.cancelled && request.cancelled()) refuse(utils::exception::InternalCode::Socket, "Request cancelled");
         entry.fd = socket.fd();
         entry.events = static_cast<short>(writing && !wire.empty() ? POLLIN | POLLOUT : POLLIN);
-        if (utils::platform::poll(&entry, 1, static_cast<int>(std::min<long long>(left.count(), INT_MAX))) <= 0) continue;
+        if (utils::platform::poll(&entry, 1, static_cast<int>(std::min<long long>(left.count(), request.cancelled ? X_CLIENT_STEP : INT_MAX))) <= 0) continue;
         if ((entry.revents & (POLLIN | POLLHUP | POLLERR)) == 0) continue;
 
         std::string received;
