@@ -33,11 +33,92 @@ jobs:
       mingw-dependencies: json-devel tomlplusplus-devel mingw64-openssl mingw64-libpng mingw64-libjpeg-turbo mingw64-qt6-qtbase python3
       toolchain: cmake/modules/mingw-w64.cmake
 
+  # What x-unit-tests does not run: the tests with the sanitizers and with the optimizations
+  extra-tests:
+    needs: decide
+    if: needs.decide.outputs.ignore == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: sanitize
+            options: -DCMAKE_BUILD_TYPE=Debug -DX_SANITIZE=address,undefined
+          - name: optimized
+            options: -DCMAKE_BUILD_TYPE=Optimized
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: ghcr.io/tsukini22/unit-tests:latest
+    env:
+      QT_QPA_PLATFORM: offscreen # Qt without display
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Add the libx package source
+        run: bash ci/scripts/add-package-source.sh
+
+      - name: Install the dependencies
+        run: >-
+          dnf install -y json-devel tomlplusplus-devel gtest-devel openssl-devel libX11-devel libXfixes-devel libpng-devel
+          libjpeg-turbo-devel pipewire-devel qt6-qtbase-devel qt6-qtbase-gui dejavu-sans-fonts python3 jq openssl
+
+      - name: Cache ccache
+        uses: actions/cache@v5
+        with:
+          path: /github/home/.cache/ccache
+          key: ccache-${{ matrix.name }}-${{ hashFiles('**/*.cpp', '**/*.hpp', '**/CMakeLists.txt') }}
+          restore-keys: |
+            ccache-${{ matrix.name }}-
+
+      - name: Tests (${{ matrix.name }})
+        env:
+          OPTIONS: ${{ matrix.options }}
+        run: |
+          set -euo pipefail
+          read -ra options <<< "$OPTIONS"
+          cmake -S . -B build "${options[@]}" -DBUILD_TESTS=ON
+          cmake --build build --parallel "$(nproc)"
+          ctest --test-dir build --output-on-failure --timeout 180 --parallel "$(nproc)"
+
+      - name: Sources missing from their section
+        if: matrix.name == 'optimized'
+        run: |
+          set -euo pipefail
+          out="$(cmake --build build --target get_unregistered_files 2>&1)"
+          echo "$out"
+          ! grep -q '\.cpp$' <<< "$out" || { echo "::error::sources missing from their section"; exit 1; }
+
+  android:
+    needs: decide
+    if: needs.decide.outputs.ignore == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Tests of the plain Java of the Android shell
+        run: bash android/shell/check.sh
+
+  # libx itself: every branch push builds the packages and proves their install, only a tag signs them into the
+  # package repositories ([build] of x-decide is for the projects which call these workflows)
   packages:
-    needs: [decide, tests]
-    if: needs.decide.outputs.build == 'true'
+    needs: [decide, tests, extra-tests, android]
+    if: needs.decide.outputs.build == 'true' || (needs.decide.outputs.ignore == 'false' && github.ref_type == 'branch')
     uses: ./.github/workflows/x-packages.yml
     with:
+      publish: ${{ github.ref_type == 'tag' }}
       stable: ${{ needs.decide.outputs.stable }}
       stable-option: LIBX_STABLE_RELEASE
       dependencies: json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel libpng-devel libjpeg-turbo-devel pipewire-devel qt6-qtbase-devel python3

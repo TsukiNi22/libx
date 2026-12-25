@@ -113,10 +113,12 @@ ctest --test-dir build --output-on-failure
 
 | Trigger | Runs |
 | ------- | ---- |
-| push to `main` | lint, tests (Linux Debug and ASan, Windows), documentation |
-| `[build]` in the commit message | and the pre-release packages |
+| push to `main` | lint, tests (Linux Debug, ASan, sanitizers, optimized, Windows, Android shell), packages built and installed in clean containers (not published), documentation |
 | tag `vX.Y.Z-pre` | tests, pre-release packages, GitHub pre-release |
 | tag `vX.Y.Z` | tests, stable packages, GitHub release |
+
+Only a tag publishes the packages of libx. For a project calling these workflows, `[build]` in the commit message
+publishes the pre-release packages without a tag.
 
 `x-packages.yml` builds each format in its own distribution: RPM on Fedora, DEB on Debian 13 (trixie, the oldest
 Debian with Qt 6.5), Arch packages on Arch Linux. Each package is then installed in a clean container, must hold files

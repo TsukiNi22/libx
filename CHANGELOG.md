@@ -44,6 +44,8 @@ a computer, and Windows installers.
 - CMake: `x_windows_resources`, `x_exception_header`, `x_setup_script`
 - CI: Windows `setup.exe` (NSIS) with its smoke test, inputs `windows-setup`, `windows-smoke`, `windows-gui` of
   `x-packages.yml`
+- CI of libx: a push to `main` also runs the sanitizers, optimized, Android shell and package install checks; only a
+  tag publishes packages
 - CI: install proof of every Linux format in a clean container of its distribution, inputs `debian`,
   `debian-dependencies`, `debian-image`, `arch`, `arch-dependencies`, `meta-packages`, `install-check` of
   `x-packages.yml`; CMake: `X_PACKAGE_FORMATS`, `META` of `x_package`
