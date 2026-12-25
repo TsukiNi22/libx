@@ -45,7 +45,7 @@ struct ProcessInfo {
 
 //----------------------------------------------------------------//
 /* PROTOTYPE */
-_nodiscard std::vector<x::app::ProcessInfo> processes(void);
+_nodiscard std::vector<x::app::ProcessInfo> processes(void); // the running ones: ended and not yet collected, not listed
 _nodiscard std::vector<x::app::ProcessInfo> process_tree(const long long pid); // it first, then every descendant; empty: no such process
 _nodiscard std::vector<x::app::ProcessInfo> ancestors(const long long pid); // its parent first
 // The process and every descendant: ended (asked, or killed), frozen and freed. false: one could not be

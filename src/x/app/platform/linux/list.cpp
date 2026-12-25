@@ -34,8 +34,10 @@ static constexpr std::size_t NAME_KEPT = 15; // of the name the kernel keeps
 static std::string contents(const std::filesystem::path& file)
 {
     std::ifstream stream(file, std::ios::binary);
+    std::ostringstream text;
 
-    return std::string(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
+    text << stream.rdbuf(); // a process which ends meanwhile fails the read: nothing thrown
+    return text.str();
 }
 
 static std::chrono::system_clock::time_point boot_time(void)
@@ -85,6 +87,8 @@ std::vector<x::app::ProcessInfo> x::app::processes(void)
         for (std::string field; rest >> field;)
             fields.push_back(field);
         if (fields.size() < 22) continue;
+        // Ended, not yet collected by its parent (a container may never do it): not a process anymore
+        if (fields[0] == "Z" || fields[0] == "X") continue;
 
         process.pid = std::stoll(number);
         process.parent = std::stoll(fields[1]);
