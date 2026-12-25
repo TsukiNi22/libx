@@ -41,6 +41,7 @@ struct x::net::TlsStream::Impl {
     std::string pending; // received, not asked yet
     std::string wire; // to write on the network
     bool closed = false; // nothing more will arrive
+    std::string from{}; // address of the client, of a server side only
 };
 
 struct x::net::TlsListener::Impl {
@@ -82,14 +83,16 @@ _nodiscard static bool flush(x::net::TlsStream::Impl& tls, const std::chrono::st
 }
 
 // Stops at the end of the handshake, its last bytes not sent: the caller looks at the certificate first
-_nodiscard static bool handshake(x::net::TlsStream::Impl& tls, const std::chrono::steady_clock::time_point deadline, std::string& error)
+_nodiscard static x::net::Io advance(x::net::TlsStream::Impl& tls, const std::chrono::steady_clock::time_point deadline, std::string& error)
 {
     while (!tls.session.established()) {
         std::string received;
 
-        if (!flush(tls, deadline) || !ready(tls.socket.fd(), POLLIN, deadline)) {
+        const bool sent = flush(tls, deadline);
+
+        if (!sent || !ready(tls.socket.fd(), POLLIN, deadline)) {
             error = "no TLS answer in time";
-            return false;
+            return sent ? x::net::Io::Later : x::net::Io::Gone;
         }
 
         const x::net::Io result = tls.socket.read(received);
@@ -97,7 +100,7 @@ _nodiscard static bool handshake(x::net::TlsStream::Impl& tls, const std::chrono
         if (result == x::net::Io::Later) continue;
         if (result == x::net::Io::Gone) {
             error = "closed during the TLS handshake";
-            return false;
+            return x::net::Io::Gone;
         }
         if (tls.session.feed(received, tls.pending)) continue;
         if (tls.session.established()) {
@@ -106,10 +109,10 @@ _nodiscard static bool handshake(x::net::TlsStream::Impl& tls, const std::chrono
         }
         (void)flush(tls, std::chrono::steady_clock::now() + X_TLS_CLOSE); // the alert
         error = tls.session.error().empty() ? "closed during the TLS handshake" : tls.session.error();
-        return false;
+        return x::net::Io::Gone;
     }
     tls.peer = tls.session.peerFingerprint();
-    return true;
+    return x::net::Io::Done;
 }
 
 _hot _nodiscard bool x::net::TlsStream::send(std::string_view bytes, const std::chrono::milliseconds timeout)
@@ -162,6 +165,29 @@ _nodiscard int x::net::TlsStream::fd(void) const // xstyle: ignore CPP-SINGLE-ST
     return this->_impl->socket.fd();
 }
 
+_nodiscard const std::string& x::net::TlsStream::address(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (impl is private to this file)
+{
+    return this->_impl->from;
+}
+
+_nodiscard x::net::Io x::net::TlsStream::handshake(const std::chrono::milliseconds timeout)
+{
+    Impl& tls = *this->_impl;
+    const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + timeout;
+    std::string error;
+
+    if (tls.closed || !tls.socket.valid()) return x::net::Io::Gone;
+    try {
+        const x::net::Io result = advance(tls, deadline, error);
+
+        if (result != x::net::Io::Done) return result;
+        if (tls.peer.empty() || !flush(tls, std::chrono::steady_clock::now() + X_TLS_CLOSE)) return x::net::Io::Gone;
+        return x::net::Io::Done;
+    } catch (const utils::exception::IException&) {
+        return x::net::Io::Gone;
+    }
+}
+
 void x::net::TlsStream::close(void)
 {
     Impl& tls = *this->_impl;
@@ -193,26 +219,36 @@ x::net::TlsStream::~TlsStream()
     if (this->_impl) this->close();
 }
 
-_nodiscard std::optional<x::net::TlsStream> x::net::TlsListener::accept(const std::chrono::milliseconds timeout)
+_nodiscard std::optional<x::net::TlsStream> x::net::TlsListener::take(const std::chrono::milliseconds timeout)
 {
-    const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + timeout;
     x::net::Peer from;
-    std::string error;
 
-    if (!ready(this->_impl->socket.fd(), POLLIN, deadline)) return std::nullopt;
+    if (!ready(this->_impl->socket.fd(), POLLIN, std::chrono::steady_clock::now() + timeout)) return std::nullopt;
 
     std::optional<x::net::Socket> socket = this->_impl->socket.accept(from);
 
     if (!socket) return std::nullopt;
     try {
         std::unique_ptr<x::net::TlsStream::Impl> tls = std::make_unique<x::net::TlsStream::Impl>(x::net::TlsStream::Impl{
-            std::move(*socket), x::security::Session(this->_impl->context), {}, {}, {}, false});
+            std::move(*socket), x::security::Session(this->_impl->context), {}, {}, {}, false, from.address.text()});
 
-        if (!handshake(*tls, deadline, error) || tls->peer.empty() || !flush(*tls, deadline)) return std::nullopt;
         return x::net::TlsStream(std::move(tls));
     } catch (const utils::exception::IException&) {
         return std::nullopt;
     }
+}
+
+_nodiscard std::optional<x::net::TlsStream> x::net::TlsListener::accept(const std::chrono::milliseconds timeout)
+{
+    const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + timeout;
+    std::optional<x::net::TlsStream> stream = this->take(timeout);
+
+    if (!stream) return std::nullopt;
+
+    const std::chrono::milliseconds left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
+
+    if (stream->handshake(std::max(left, std::chrono::milliseconds{0})) != x::net::Io::Done) return std::nullopt;
+    return stream;
 }
 
 _nodiscard std::uint16_t x::net::TlsListener::port(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (impl is private to this file)
@@ -250,7 +286,7 @@ _nodiscard static std::optional<x::net::TlsStream> open_tls(const std::string& h
         std::unique_ptr<x::net::TlsStream::Impl> tls = std::make_unique<x::net::TlsStream::Impl>(x::net::TlsStream::Impl{
             std::move(socket), x::security::Session(context, host), {}, {}, {}, false});
 
-        if (!handshake(*tls, deadline, error)) return std::nullopt;
+        if (advance(*tls, deadline, error) != x::net::Io::Done) return std::nullopt;
         // Before our own certificate leaves: a stranger does not learn who called
         if (pin && !x::security::constant_equal(tls->peer, *pin)) {
             error = "the certificate of the server is not the pinned one";

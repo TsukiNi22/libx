@@ -23,7 +23,9 @@ File Description:
 #include "x/security/crypto/bytes.hpp"
 #include "x/security/crypto/hash.hpp"
 #include "x/xid/Identity.hpp"
+#include "x/xid/Window.hpp"
 #include "common.hpp"
+#include <algorithm>
 #include <thread>
 #include <chrono>
 
@@ -31,6 +33,7 @@ File Description:
 /* DEFINE */
 #define X_XID_LOCK_TRIES 500 // of 20 ms
 #define X_XID_JSON_DEPTH 16  // no message and no file of xid is nested deeper than 4
+#define X_XID_SLICE std::chrono::milliseconds{100} // how soon a wait sees that it must stop
 
 x::xid::detail::FolderLock::FolderLock(const std::filesystem::path& home)
 : _lock{home / "lock"}
@@ -84,4 +87,59 @@ _nodiscard std::optional<x::app::Value> x::xid::detail::parse_object(std::string
 
     if (value.is_discarded() || !value.is_object()) return std::nullopt;
     return value;
+}
+
+_nodiscard std::string x::xid::detail::canonical_text(const x::app::Value& value)
+{
+    if (!value.is_structured()) return value.dump(-1, ' ', true, x::app::Value::error_handler_t::replace);
+
+    std::string text(value.is_object() ? "{" : "[");
+    bool first = true;
+
+    for (const auto& [key, item]: value.items()) {
+        if (!first) text += ", ";
+        first = false;
+        if (value.is_object()) {
+            text += x::app::Value(key).dump(-1, ' ', true, x::app::Value::error_handler_t::replace);
+            text += ": ";
+        }
+        text += x::xid::detail::canonical_text(item);
+    }
+    text += value.is_object() ? '}' : ']';
+    return text;
+}
+
+_nodiscard bool x::xid::detail::send_frame(x::net::TlsStream& stream, const x::app::Value& value, const std::chrono::milliseconds timeout)
+{
+    const std::string body = value.dump(-1, ' ', false, x::app::Value::error_handler_t::replace);
+    std::string frame;
+
+    if (body.size() > X_XID_FRAME_MAX) return false;
+    for (int shift = 24; shift >= 0; shift -= 8) frame += static_cast<char>((body.size() >> shift) & 0xFF);
+    frame += body;
+    return stream.send(frame, timeout);
+}
+
+_nodiscard std::optional<x::app::Value> x::xid::detail::receive_frame(x::net::TlsStream& stream, std::string& buffer,
+    const std::chrono::steady_clock::time_point deadline, const std::size_t limit, const std::function<bool(void)>& stop)
+{
+    while (true) {
+        if (buffer.size() >= 4) {
+            std::size_t size = 0;
+
+            for (std::size_t i = 0; i < 4; ++i) size = (size << 8) | static_cast<unsigned char>(buffer[i]);
+            if (size > limit) return std::nullopt;
+            if (buffer.size() - 4 >= size) {
+                std::optional<x::app::Value> value = x::xid::detail::parse_object(std::string_view(buffer).substr(4, size), limit);
+
+                buffer.erase(0, size + 4);
+                return value;
+            }
+        }
+
+        const std::chrono::milliseconds left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
+
+        if (left.count() <= 0 || (stop && stop())) return std::nullopt;
+        if (!stream.receive(buffer, std::min(left, X_XID_SLICE))) return std::nullopt;
+    }
 }

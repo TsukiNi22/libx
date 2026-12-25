@@ -53,6 +53,10 @@ class TlsStream {
         _nodiscard const x::security::Bytes& peer(void) const; // fingerprint of its certificate
         _nodiscard std::vector<std::string> peerChain(void) const; // PEM of what it showed, its leaf first
         _nodiscard int fd(void) const; // for a poll; receive(out, 0ms) may hold bytes without the fd being readable
+        _nodiscard const std::string& address(void) const; // it came from (TlsListener), "": a client
+        // Of a stream from TlsListener::take(), called until Done or Gone (failed, closed, no certificate).
+        // Later: not finished within `timeout`. Nothing is sent nor received before Done
+        _nodiscard x::net::Io handshake(const std::chrono::milliseconds timeout);
         void close(void);
 
         // ------------ Operator ---------- //
@@ -81,6 +85,9 @@ class TlsListener {
         // ---------- Pre-Function -------- //
         // nullopt: nobody came, or the handshake failed within `timeout`
         _nodiscard std::optional<x::net::TlsStream> accept(const std::chrono::milliseconds timeout);
+        // Somebody came, the handshake not started: handshake() first, on any thread, so that a slow client
+        // does not hold the others. nullopt: nobody within `timeout`
+        _nodiscard std::optional<x::net::TlsStream> take(const std::chrono::milliseconds timeout);
         _nodiscard std::uint16_t port(void) const; // the one bound, when 0 was asked
         _nodiscard int fd(void) const;
 

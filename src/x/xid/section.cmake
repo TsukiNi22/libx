@@ -4,6 +4,8 @@ x_section(xid
         Identity.cpp
         lists.cpp
         Store.cpp
+        Window.cpp
+        upgrade.cpp
 
     DEPENDS
         x::net
