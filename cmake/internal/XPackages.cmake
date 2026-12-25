@@ -37,13 +37,13 @@ if(LIBX_SECTION_PACKAGE)
     string(REPLACE "_" "-" x_section_name "${LIBX_SECTION_PACKAGE}") # no _ in a Debian name
     set(CPACK_PACKAGE_NAME "libx-${x_section_name}-dev") # its own file name
     x_package(NAME libx-${x_section_name}-dev SUMMARY "libx (dependencies of the section ${LIBX_SECTION_PACKAGE})"
-        ARCH_ANY SAME libx-dev
+        ARCH_ANY META SAME libx-dev
         RPM ${x_own_RPM}
         DEB ${x_own_DEB}
         ARCH ${x_own_ARCH}
     )
 elseif(LIBX_PACKAGE)
-    x_package(NAME libx SUMMARY "libx (headers & optimized libraries)" ARCH_ANY SAME libx-dev libx-op)
+    x_package(NAME libx SUMMARY "libx (headers & optimized libraries)" ARCH_ANY META SAME libx-dev libx-op)
 elseif(LIBX_DEV_PACKAGE)
     x_libutils_requires(x_utils_rpm x_utils_deb x_utils_arch "-dev")
     set(x_json_rpm "json-devel")

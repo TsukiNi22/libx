@@ -26,14 +26,26 @@ macro(x_packaging_begin)
     set(CPACK_PROJECT_CONFIG_FILE "${X_PACKAGING_DIR}/CPackProjectConfig.cmake")
     set(CPACK_COMPONENTS_ALL "")
 
-    set(CPACK_GENERATOR "RPM;DEB")
+    # The shared libraries of a package are those of the system that builds it: the CI builds each format in its own
+    # distribution, with X_PACKAGE_FORMATS set to this format
+    set(X_PACKAGE_FORMATS "" CACHE STRING "Formats of the packages: RPM, DEB, ARCH (empty: all of them)")
+    set(x_formats ${X_PACKAGE_FORMATS})
     find_program(BSDTAR_PROGRAM bsdtar)
-    if(NOT WIN32 AND BSDTAR_PROGRAM)
-        list(APPEND CPACK_GENERATOR "External")
+    if(NOT x_formats)
+        set(x_formats RPM DEB)
+        if(NOT WIN32 AND BSDTAR_PROGRAM)
+            list(APPEND x_formats ARCH)
+        elseif(NOT WIN32)
+            message(STATUS "Arch packages skipped: bsdtar (libarchive) not found")
+        endif()
+    elseif("ARCH" IN_LIST x_formats AND (WIN32 OR NOT BSDTAR_PROGRAM))
+        message(FATAL_ERROR "Arch packages need bsdtar (libarchive) and a Linux build")
+    endif()
+    set(CPACK_GENERATOR ${x_formats})
+    if("ARCH" IN_LIST x_formats)
+        list(TRANSFORM CPACK_GENERATOR REPLACE "^ARCH$" "External")
         set(CPACK_EXTERNAL_ENABLE_STAGING ON)
         set(CPACK_EXTERNAL_PACKAGE_SCRIPT "${X_PACKAGING_DIR}/CPackArch.cmake")
-    elseif(NOT WIN32)
-        message(STATUS "Arch packages skipped: bsdtar (libarchive) not found")
     endif()
 
     if(WIN32)
@@ -59,6 +71,11 @@ macro(x_packaging_begin)
         set(X_PKG_PREFIX "")
         # A package built where dpkg is missing has no architecture, and apt ignores it
         set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "amd64")
+        # On Debian, the dependencies of the programs are read from their shared libraries
+        find_program(X_SHLIBDEPS_PROGRAM dpkg-shlibdeps)
+        if(X_SHLIBDEPS_PROGRAM)
+            set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+        endif()
     endif()
 
     set(X_PKG_NUMBER 0) # 0 is impossible for a CI run number
@@ -86,11 +103,12 @@ macro(x_packaging_begin)
     set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "${X_PKG_URL}")
 endmacro()
 
-# x_package(NAME <base> SUMMARY <text> [COMPONENT <install component>] [ARCH_ANY] [SAME <base>...]
+# x_package(NAME <base> SUMMARY <text> [COMPONENT <install component>] [ARCH_ANY] [META] [SAME <base>...]
 #           [RPM <requires>...] [DEB <depends>...] [ARCH <depends>...])
 # SAME: packages of the same project (same version and channel). RPM / DEB / ARCH: written as they are
+# META: the package installs no file, it only requires other ones (an empty Arch package is an error without it)
 macro(x_package)
-    cmake_parse_arguments(X_ONE "ARCH_ANY" "NAME;SUMMARY;COMPONENT" "SAME;RPM;DEB;ARCH" ${ARGN})
+    cmake_parse_arguments(X_ONE "ARCH_ANY;META" "NAME;SUMMARY;COMPONENT" "SAME;RPM;DEB;ARCH" ${ARGN})
 
     set(x_name "${X_PKG_PREFIX}${X_ONE_NAME}")
     set(x_rpm ${X_ONE_RPM})
@@ -136,6 +154,7 @@ macro(x_package)
     if(X_ONE_ARCH_ANY)
         set(${x_arch_key}_ARCHITECTURE "any")
     endif()
+    set(${x_arch_key}_META ${X_ONE_META})
 
     # One channel at a time; a stable package replaces an older pre-release
     if(X_PKG_STABLE)
