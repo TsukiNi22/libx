@@ -92,7 +92,8 @@ Each release publishes `updates.json` and its Ed25519 signature; `x::suite::suit
 source with the public key of the suite, `fetch_feed` verifies it, `download_asset` checks the file.
 
 ## Windows install
-`ci/scripts/install.ps1` installs a program from its zip (`-Uninstall` removes it). A downloaded zip is checked against
+`ci/scripts/install.ps1` installs a program from its zip. `-Uninstall` removes the files it installed (listed in
+`<name>-files.txt` of the folder), never a whole folder: what else is there stays and is named. A downloaded zip is checked against
 `-Sha256`, else against the `SHA256SUMS` of the release: that proves the download, not its publisher, so give `-Sha256`
 from a signed document when there is one.
 

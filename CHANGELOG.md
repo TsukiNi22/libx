@@ -60,6 +60,8 @@ a computer, and Windows installers.
 - `run_attached` and `Command` start the `.cmd` and `.bat` files found in the PATH on Windows
 
 ### Fixed
+- CI: `install.ps1 -Uninstall` removed the whole prefix, files it had not installed included. It now removes only the
+  files listed at install (`<name>-files.txt`), names what stays, and deletes nothing from a folder without that list
 - Packaging: the Arch package of a project without install components held no file (now an error unless the package
   is declared `META`); the DEB packages, built on Fedora, asked for libraries Debian does not have
 - `x::net`: a program started while a connection was accepted could inherit it: every socket is closed to the programs

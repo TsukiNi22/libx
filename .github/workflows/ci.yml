@@ -128,6 +128,14 @@ jobs:
             -PathEntry true -Window '--gui' -Seconds 5 `
             -AppCommand '& $env:SMOKE_EXE --check "$env:SMOKE_FOLDER\LICENSE"'
 
+      - name: Uninstall of install.ps1 removes only what it installed (PowerShell)
+        shell: pwsh
+        run: tests/ci/install_script.ps1
+
+      - name: Same with Windows PowerShell
+        shell: powershell
+        run: tests/ci/install_script.ps1
+
   release:
     needs: [packages, installer-smoke]
     if: github.ref_type == 'tag'

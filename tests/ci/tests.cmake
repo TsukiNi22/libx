@@ -2,6 +2,13 @@
 if(NOT WIN32)
     add_test(NAME Ci.Scripts COMMAND bash ${CMAKE_CURRENT_LIST_DIR}/scripts.sh ${CMAKE_SOURCE_DIR}/ci/scripts)
     set_tests_properties(Ci.Scripts PROPERTIES TIMEOUT 120)
+
+    # install.ps1, where PowerShell is installed; the CI also runs it on Windows
+    find_program(X_PWSH_EXECUTABLE pwsh)
+    if(X_PWSH_EXECUTABLE)
+        add_test(NAME Ci.InstallScript COMMAND ${X_PWSH_EXECUTABLE} -NoProfile -File ${CMAKE_CURRENT_LIST_DIR}/install_script.ps1)
+        set_tests_properties(Ci.InstallScript PROPERTIES TIMEOUT 120)
+    endif()
 endif()
 
 add_test(NAME Ci.ExceptionHeader
