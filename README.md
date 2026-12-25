@@ -53,7 +53,7 @@ curl -fsSL https://raw.githubusercontent.com/TsukiNi22/libx/main/setup.sh | bash
 CI of an application (job running as root in a Fedora container): signed repositories of libx and libutils,
 key pinned in this repository. The `x-unit-tests` and `x-packages` workflows add them by themselves.
 ```yaml
-- uses: TsukiNi22/libx/.github/actions/package-source@v0.8.0
+- uses: TsukiNi22/libx/.github/actions/package-source@v0.8.1
 - run: dnf install -y libx libx-db libx-as
 ```
 

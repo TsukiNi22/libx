@@ -14,6 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## v0.8.1 - 2026-12-25
+
+Fixes of the shared workflows only, the library does not change.
+
+### Fixed
+- CI: the Arch build of an application with OpenCV installs libutils (`usr/include/utils.h` is also a file of
+  `cdparanoia`)
+- CI: the DEB and Arch install checks install what the packages depend on, not every libutils package built
+- CI: the compiler cache of the Linux jobs is saved again when a dependency brings a newer libzstd
+
+---
+
 ## v0.8.0 - 2026-12-25
 
 What the applications of the suite needed next: what xdesk and xmouse wrote twice, what an agent needs to see and drive

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 set(TARGET libx)
 set(CMAKE_CXX_COMPILER clang++)
-project(${TARGET} VERSION 0.8.0 LANGUAGES CXX)
+project(${TARGET} VERSION 0.8.1 LANGUAGES CXX)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake/modules" "${CMAKE_SOURCE_DIR}/cmake/internal")
 
