@@ -1,0 +1,63 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 25/12/2026 by @author Tsukini
+
+File Name:
+##  @file common.hpp
+
+File Description:
+##  What the sources of x::xid share
+\**************************************************************/
+
+#ifndef X_XID_COMMON_H
+    #define X_XID_COMMON_H
+    //----------------------------------------------------------------//
+    /* DEFINE */
+    #define X_XID_LIST_MAX (160 * 1024) // of the payload of a list: it travels in one frame
+
+    //----------------------------------------------------------------//
+    /* INCLUDE */
+    #define _Attribute
+    #include <utils/utils.hpp>                      // _nodiscard
+    #include <x/app/service/InstanceLock.hpp>       // x::app::InstanceLock
+    #include <x/app/settings/access.hpp>            // x::app::Value
+    #include <string_view>                          // std::string_view
+    #include <filesystem>                           // std::filesystem::path
+    #include <optional>                             // std::optional
+    #include <cstddef>                              // std::size_t
+    #include <string>                               // std::string
+
+namespace x::xid::detail { // namespace start
+
+//----------------------------------------------------------------//
+/* CLASS */
+
+// The folder of an identity, held by one process and one thread at a time. Never taken twice by the same caller
+class FolderLock {
+    private:
+        x::app::InstanceLock _lock;
+
+    public:
+        // ---------- Constructor --------- //
+        explicit FolderLock(const std::filesystem::path& home); // waits for the others, throws Write
+};
+
+//----------------------------------------------------------------//
+/* PROTOTYPE */
+// Name of an entry of the secret store: the keyring is shared by every folder, the default one keeps the short name
+_nodiscard std::string secret_name(const std::filesystem::path& home, std::string_view name);
+
+// nullopt: not a JSON object, longer than `limit` or nested too deep
+_nodiscard std::optional<x::app::Value> parse_object(std::string_view text, const std::size_t limit);
+
+} // namespace end
+
+#endif /* X_XID_COMMON_H */
