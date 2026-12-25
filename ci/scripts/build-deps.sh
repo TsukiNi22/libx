@@ -79,7 +79,8 @@ fi
 if [[ "$family" == debian ]]; then
     apt-get install -y -qq --no-install-recommends "$folder"/libutils/*.deb
 else
-    pacman -U --noconfirm "$folder"/libutils/*.pkg.tar.zst
+    # cdparanoia (pulled by opencv) owns usr/include/utils.h as libutils-dev does: build container only
+    pacman -U --noconfirm --overwrite usr/include/utils.h "$folder"/libutils/*.pkg.tar.zst
 fi
 
 # =========================
