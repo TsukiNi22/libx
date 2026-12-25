@@ -25,6 +25,7 @@ File Description:
     #include <utils/utils.hpp>                  // _hot, _nodiscard
     #include <x/security/tls/Certificate.hpp>   // x::security::Identity
     #include <x/security/crypto/bytes.hpp>      // x::security::Bytes
+    #include "Socket.hpp"                       // x::net::Io
     #include <string_view>                      // std::string_view
     #include <optional>                         // std::optional
     #include <cstdint>                          // std::uint16_t
