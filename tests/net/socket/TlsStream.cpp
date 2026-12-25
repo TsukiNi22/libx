@@ -54,6 +54,8 @@ TEST(TlsStream, BothSidesShowTheirCertificate)
     ASSERT_TRUE(accepted.has_value());
     EXPECT_EQ(stream->peer(), pin);
     EXPECT_EQ(accepted->peer(), x::security::certificate_fingerprint(caller.certificate));
+    EXPECT_EQ(stream->address(), "127.0.0.1");
+    EXPECT_EQ(accepted->address(), "127.0.0.1");
     EXPECT_TRUE(accepted->receive(received, std::chrono::milliseconds(0))); // nothing yet
     EXPECT_EQ(received, "");
 

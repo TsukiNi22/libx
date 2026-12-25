@@ -42,7 +42,7 @@ struct x::net::TlsStream::Impl {
     std::string pending; // received, not asked yet
     std::string wire; // to write on the network
     bool closed = false; // nothing more will arrive
-    std::string from{}; // address of the client, of a server side only
+    std::string from{}; // address of the other side
     std::shared_ptr<const x::security::Context> context{}; // of the listener, kept while the handshake may use it
 };
 
@@ -300,6 +300,7 @@ _nodiscard static std::optional<x::net::TlsStream> open_tls(const std::string& h
         std::unique_ptr<x::net::TlsStream::Impl> tls = std::make_unique<x::net::TlsStream::Impl>(x::net::TlsStream::Impl{
             std::move(socket), x::security::Session(context, host), {}, {}, {}, false});
 
+        tls->from = tls->socket.peerAddress();
         if (advance(*tls, deadline, error) != x::net::Io::Done) return std::nullopt;
         // Before our own certificate leaves: a stranger does not learn who called
         if (pin && !x::security::constant_equal(tls->peer, *pin)) {

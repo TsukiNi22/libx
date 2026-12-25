@@ -226,6 +226,15 @@ _nodiscard std::uint16_t x::net::Socket::port(void) const
     return from_native(storage).port;
 }
 
+_nodiscard std::string x::net::Socket::peerAddress(void) const
+{
+    sockaddr_storage storage{};
+    socklen_t size = sizeof(storage);
+
+    if (utils::platform::getpeername(this->_fd, reinterpret_cast<sockaddr*>(&storage), &size) != 0) return "";
+    return from_native(storage).address.text();
+}
+
 x::net::Socket& x::net::Socket::operator=(Socket&& other) noexcept
 {
     if (this == &other) return *this;

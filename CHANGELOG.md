@@ -36,7 +36,8 @@ renamed.
   certificate fingerprint and scan a QR code of its own (`Hook.entry` / `chosen` / `result`, `ShellActivity.pinned` /
   `scan`)
 - `x::net`: a TLS connection without a pin (`connect_tls_unpinned`), chain and address of the peer, handshake and accept
-  with a time limit, `TlsListener::renew`; `ClientRequest::cancelled` gives a `fetch` up before the answer
+  with a time limit, `TlsListener::renew`; `ClientRequest::cancelled` gives a `fetch` up before the answer;
+  `TlsStream::address` of a client gives the server it reached (`Socket::peerAddress`)
 - CI: `uninstall <arguments>` of `ci/scripts/make-setup.sh`, the program run before it is removed
 - `x::security`: pairing with a short code (`PakeClient`, `PakeHost`: SPAKE2+ of RFC 9383 from a vendored part of Botan),
   codes of digits (`CodeKind::Digits`), `HostAuth::tryCode` / `useCode`

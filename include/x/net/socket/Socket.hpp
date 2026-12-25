@@ -73,6 +73,7 @@ class Socket {
 
         /* getter */
         _nodiscard std::uint16_t port(void) const; // local
+        _nodiscard std::string peerAddress(void) const; // of the other side, "": not connected
 
         // ------------ Function ---------- //
         /* getter */
