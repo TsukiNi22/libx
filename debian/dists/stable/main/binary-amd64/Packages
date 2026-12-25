@@ -55,6 +55,25 @@ Priority: optional
 Homepage: https://github.com/TsukiNi22/libx
 Description: libx (headers & optimized libraries)
 
+Package: libx
+Version: 0.8.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 17
+Depends: libx-dev (>= 0.8.0), libx-op (>= 0.8.0)
+Conflicts: libx-pre
+Breaks: libx-pre
+Replaces: libx-pre (<= 0.8.0)
+Filename: pool/main/libx_0.8.0-1_amd64.deb
+Size: 844
+MD5sum: e03409252a7c02f432d3b714d94768d4
+SHA1: 77b560668fd32bec37b2d52bfa9f96cd3ff4f498
+SHA256: 75abca1e8503a16ffb67ad20d02577272ad2298140e0ff8503ebec68150b3a40
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libx
+Description: libx (headers & optimized libraries)
+
 Package: libx-as
 Version: 0.1.0-1
 Architecture: amd64
@@ -107,6 +126,25 @@ Size: 41855786
 MD5sum: e50148da71202d9b734dbf12ef9870f8
 SHA1: b6c3e8d961a17b6a96019e5df8f3a727b83d0b94
 SHA256: 36349dfeb6fa3ee7e4d965e08b42416bfc4df39af12ae55789da62d00242ba28
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libx
+Description: libx (Asan libraries)
+
+Package: libx-as
+Version: 0.8.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 329957
+Depends: libutils-as (>= 5.3.0) | libutils-as-pre (>= 5.3.0), libx-dev (>= 0.8.0)
+Conflicts: libx-as-pre
+Breaks: libx-as-pre
+Replaces: libx-as-pre (<= 0.8.0)
+Filename: pool/main/libx-as_0.8.0-1_amd64.deb
+Size: 60112258
+MD5sum: 7333935690e8f8eb2179634ef569a21d
+SHA1: 693827d1e3001615c7db47c22f14830998e014c6
+SHA256: 7bf9548a2cb5f23d30f46aff2d79520d43c4e5bd20f8cec7508768a8f4cfb208
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/libx
@@ -169,6 +207,25 @@ Priority: optional
 Homepage: https://github.com/TsukiNi22/libx
 Description: libx (Debug libraries)
 
+Package: libx-db
+Version: 0.8.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 280136
+Depends: libutils-db (>= 5.3.0) | libutils-db-pre (>= 5.3.0), libx-dev (>= 0.8.0)
+Conflicts: libx-db-pre
+Breaks: libx-db-pre
+Replaces: libx-db-pre (<= 0.8.0)
+Filename: pool/main/libx-db_0.8.0-1_amd64.deb
+Size: 50385100
+MD5sum: 621270f0b3597ce5f620d0e8743dc3b2
+SHA1: e4c09be9f746622e853b2f1122ca2753f42719e2
+SHA256: e5be1e7c1c3a23b53c06b2de7e71f2a5f9b95d0ad6fd5f6cf9d6591c0348e17c
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libx
+Description: libx (Debug libraries)
+
 Package: libx-dev
 Version: 0.1.0-1
 Architecture: amd64
@@ -221,6 +278,25 @@ Size: 213282
 MD5sum: 865c0ad4873763a8de038605e322cd92
 SHA1: e2018867c7c70a4905b629b88d6ed27a4d103413
 SHA256: 878e61d4260a2ff59c2a76723c128c7a3c58b62548ca14dead2dce7ad41f2177
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libx
+Description: libx (headers/cmake)
+
+Package: libx-dev
+Version: 0.8.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 1499
+Depends: libutils-dev (>= 5.3.0) | libutils-dev-pre (>= 5.3.0), nlohmann-json3-dev, libssl-dev, libx11-dev, libxfixes-dev, libpng-dev, libjpeg-dev, python3
+Conflicts: libx-dev-pre
+Breaks: libx-dev-pre
+Replaces: libx-dev-pre (<= 0.8.0)
+Filename: pool/main/libx-dev_0.8.0-1_amd64.deb
+Size: 241708
+MD5sum: 9c362e3bb0a6547a810777c7adb99356
+SHA1: 8d3456b1468130d7e4eddcc39fae2478db8c7558
+SHA256: 69a51df679749df6906cc5f9a1b2c8261b481a6f0c122c6210bc50ef82d3e746
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/libx
@@ -283,6 +359,25 @@ Priority: optional
 Homepage: https://github.com/TsukiNi22/libx
 Description: libx (Optimized libraries)
 
+Package: libx-op
+Version: 0.8.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 25091
+Depends: libutils-op (>= 5.3.0) | libutils-op-pre (>= 5.3.0), libx-dev (>= 0.8.0)
+Conflicts: libx-op-pre
+Breaks: libx-op-pre
+Replaces: libx-op-pre (<= 0.8.0)
+Filename: pool/main/libx-op_0.8.0-1_amd64.deb
+Size: 6128368
+MD5sum: 6653a5ed786c4901f0aabcd618421cce
+SHA1: de99f17e423d47c51bcc1496f16186e9fd9d2ddc
+SHA256: 4f820321c3854c82ba32e63ef9979b68a31a58330477054ad628257f5ada10b1
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libx
+Description: libx (Optimized libraries)
+
 Package: libx-testkit-ui-dev
 Version: 0.6.0-1
 Architecture: amd64
@@ -321,6 +416,25 @@ Priority: optional
 Homepage: https://github.com/TsukiNi22/libx
 Description: libx (dependencies of the section testkit_ui)
 
+Package: libx-testkit-ui-dev
+Version: 0.8.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 17
+Depends: qt6-base-dev, libx-dev (>= 0.8.0)
+Conflicts: libx-testkit-ui-dev-pre
+Breaks: libx-testkit-ui-dev-pre
+Replaces: libx-testkit-ui-dev-pre (<= 0.8.0)
+Filename: pool/main/libx-testkit-ui-dev_0.8.0-1_amd64.deb
+Size: 880
+MD5sum: 786e1f155634fe350c4001074e1fe3d7
+SHA1: f5d7b2051b54f911a6d6d2b9ec7f31d91dc0c068
+SHA256: b37b909004469149a988f6610681948cc2e5f2fc24c04e9d55e1d7537f1fa62a
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libx
+Description: libx (dependencies of the section testkit_ui)
+
 Package: libx-ui-dev
 Version: 0.6.0-1
 Architecture: amd64
@@ -354,6 +468,25 @@ Size: 636
 MD5sum: d87d15764ea9fa2aba2a6f612522f09c
 SHA1: 2fe352027317953e34210579f1782fb014e66047
 SHA256: 6382a1bb9b846a769f2d37cd03337193d1acfd6b05f62a5bd8e7aeae7ee94445
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libx
+Description: libx (dependencies of the section ui)
+
+Package: libx-ui-dev
+Version: 0.8.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 17
+Depends: qt6-base-dev, libx-dev (>= 0.8.0)
+Conflicts: libx-ui-dev-pre
+Breaks: libx-ui-dev-pre
+Replaces: libx-ui-dev-pre (<= 0.8.0)
+Filename: pool/main/libx-ui-dev_0.8.0-1_amd64.deb
+Size: 862
+MD5sum: 3460c5a4033a9f5cafebcfc3f9c5ac00
+SHA1: ff6789651b44e66231370ca0e0cef09ca4d7b128
+SHA256: d6483e117017b80a8a70dbdeb7c90214c58ff92ba4680fc19eed23cd88f6d4da
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/libx
@@ -416,6 +549,25 @@ Priority: optional
 Homepage: https://github.com/TsukiNi22/libx
 Description: libx (headers & optimized libraries)
 
+Package: mingw64-libx
+Version: 0.8.0-1
+Architecture: all
+Maintainer: TsukiNi22
+Installed-Size: 21
+Depends: mingw64-libx-dev (>= 0.8.0), mingw64-libx-op (>= 0.8.0)
+Conflicts: mingw64-libx-pre
+Breaks: mingw64-libx-pre
+Replaces: mingw64-libx-pre (<= 0.8.0)
+Filename: pool/main/mingw64-libx_0.8.0-1_all.deb
+Size: 902
+MD5sum: f12eb5a242884139f5d17f19becbfbd0
+SHA1: c6aade8860640004023d04434ff231ae137dab15
+SHA256: 252a4009bc8222dbb964f8aa1d28fc7bbbd1a6e3012b4b46ce86e789e356424b
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libx
+Description: libx (headers & optimized libraries)
+
 Package: mingw64-libx-db
 Version: 0.1.0-1
 Architecture: all
@@ -468,6 +620,25 @@ Size: 68450960
 MD5sum: 3d0f38d6243e5bb1e1626c1b32c8ae47
 SHA1: 84c2d4c663be7fb99132e3e2a007c5334a8ac40d
 SHA256: 90a253d14562cdd8f1eaa4897d9e5961e33c76a1b1c4448236bc1842fa51e680
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libx
+Description: libx (Debug libraries)
+
+Package: mingw64-libx-db
+Version: 0.8.0-1
+Architecture: all
+Maintainer: TsukiNi22
+Installed-Size: 606065
+Depends: mingw64-libutils-db (>= 5.3.0) | mingw64-libutils-db-pre (>= 5.3.0), mingw64-libx-dev (>= 0.8.0)
+Conflicts: mingw64-libx-db-pre
+Breaks: mingw64-libx-db-pre
+Replaces: mingw64-libx-db-pre (<= 0.8.0)
+Filename: pool/main/mingw64-libx-db_0.8.0-1_all.deb
+Size: 92882904
+MD5sum: b3bcb400c6b9ea9703c9572430ddd713
+SHA1: c1544f2df2cdd98bd91e29474cfdc86a4e0a7e7e
+SHA256: 59e5810cbabadf38ad9251c10a35dca18633e8cdf7ec1e19bb6c5ce682398df1
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/libx
@@ -530,6 +701,25 @@ Priority: optional
 Homepage: https://github.com/TsukiNi22/libx
 Description: libx (headers/cmake)
 
+Package: mingw64-libx-dev
+Version: 0.8.0-1
+Architecture: all
+Maintainer: TsukiNi22
+Installed-Size: 2073
+Depends: mingw64-libutils-dev (>= 5.3.0) | mingw64-libutils-dev-pre (>= 5.3.0)
+Conflicts: mingw64-libx-dev-pre
+Breaks: mingw64-libx-dev-pre
+Replaces: mingw64-libx-dev-pre (<= 0.8.0)
+Filename: pool/main/mingw64-libx-dev_0.8.0-1_all.deb
+Size: 295652
+MD5sum: 4a47632ceedaf5c082ca9ad534468817
+SHA1: 48a4f390a7504da4080755b7c0e2e73e82fe98a3
+SHA256: 75a7fa283dfbcca44e7180c5cdcc299af61f6b8ff02a63e47ab4b08b884ce5db
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libx
+Description: libx (headers/cmake)
+
 Package: mingw64-libx-op
 Version: 0.1.0-1
 Architecture: all
@@ -582,6 +772,25 @@ Size: 4256452
 MD5sum: 32e9847780295e9ae07529d243363694
 SHA1: 9606a233a4438fb5d307b39b69649591d83a1c4b
 SHA256: bc6097cbfd947822fbcbb2d6663afd0e5476208ab79a8177bd8054254433e1e4
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libx
+Description: libx (Optimized libraries)
+
+Package: mingw64-libx-op
+Version: 0.8.0-1
+Architecture: all
+Maintainer: TsukiNi22
+Installed-Size: 18766
+Depends: mingw64-libutils-op (>= 5.3.0) | mingw64-libutils-op-pre (>= 5.3.0), mingw64-libx-dev (>= 0.8.0)
+Conflicts: mingw64-libx-op-pre
+Breaks: mingw64-libx-op-pre
+Replaces: mingw64-libx-op-pre (<= 0.8.0)
+Filename: pool/main/mingw64-libx-op_0.8.0-1_all.deb
+Size: 5891774
+MD5sum: 0f1fd9e8a1e07be6a033cb78b02e3e5a
+SHA1: a3a10167ce9a57bc6529beb420a7101dbe7b14e8
+SHA256: a4cc1362485e928af966cd1c0087147188a8be2e67eba0b22f1d2e2f6e8dbb4e
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/libx
