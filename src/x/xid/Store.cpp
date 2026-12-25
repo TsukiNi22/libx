@@ -29,6 +29,7 @@ File Description:
 #include <system_error>
 #include <algorithm>
 #include <utility>
+#include <set>
 
 //----------------------------------------------------------------//
 /* DEFINE */
@@ -306,6 +307,58 @@ _nodiscard static x::xid::List base_of(const Loaded& loaded)
     return list;
 }
 
+_nodiscard static std::string app_of(std::string_view scope)
+{
+    return std::string(scope.substr(0, scope.find(':')));
+}
+
+/* applications which dropped a device: {"<id>": ["<app>"]} */
+_nodiscard static x::app::Value read_dropped(const x::xid::Identity& identity)
+{
+    const std::optional<std::string> text = x::app::read_file(identity.home() / "store" / "dropped.json", X_XID_WEB_MAX);
+    std::optional<x::app::Value> value = text ? x::xid::detail::parse_object(*text, X_XID_WEB_MAX) : std::nullopt;
+
+    return value ? *value : x::app::Value::object();
+}
+
+// The "dropped" array of a JSON object, or of a browser
+_nodiscard static std::set<std::string, std::less<>> names_of(const x::app::Value& object, std::string_view name)
+{
+    std::set<std::string, std::less<>> names;
+
+    if (!object.is_object()) return names;
+
+    const x::app::Value::const_iterator found = object.find(name);
+
+    if (found == object.end() || !found->is_array()) return names;
+    for (const x::app::Value& app: *found) {
+        if (app.is_string()) names.insert(app.get<std::string>());
+    }
+    return names;
+}
+
+static void write_dropped(const x::xid::Identity& identity, const x::app::Value& dropped)
+{
+    x::app::write_file(identity.home() / "store" / "dropped.json", dropped.dump(), x::app::Access::Private);
+}
+
+// A new yes of the user: what these rights name is no longer dropped
+static void forget_drops(const x::xid::Identity& identity, const std::string& id, const x::xid::Scopes& given)
+{
+    x::app::Value dropped = read_dropped(identity);
+    std::set<std::string, std::less<>> names = names_of(dropped, id);
+    std::size_t forgotten = 0;
+
+    for (const std::string& scope: given) forgotten += names.erase(app_of(scope));
+    if (forgotten == 0) return;
+    if (names.empty()) {
+        dropped.erase(id);
+    } else {
+        dropped[id] = names;
+    }
+    write_dropped(identity, dropped);
+}
+
 // Its id, "": not a device, this device, a revoked key or too many rights
 _nodiscard static std::string accept_device(const x::xid::Identity& identity, const std::chrono::seconds lease,
     std::string_view certificate, std::string_view name, const x::xid::Scopes& scopes, const bool adding)
@@ -334,6 +387,7 @@ _nodiscard static std::string accept_device(const x::xid::Identity& identity, co
     if (entry.scopes.size() > X_XID_ENTRY_SCOPES_MAX) return {};
     list.devices.insert_or_assign(id, std::move(entry));
     write_own(identity, lease, std::move(list));
+    forget_drops(identity, id, scopes);
     return id;
 }
 
@@ -402,14 +456,17 @@ _nodiscard static std::string web_id(std::string_view cookie)
     return x::security::to_hex(x::security::sha256(cookie));
 }
 
-_nodiscard static x::app::Value web_entry(std::string_view name, x::xid::Scopes kept, const x::xid::Scopes& added)
+_nodiscard static x::app::Value web_entry(std::string_view name, x::xid::Scopes kept, const x::xid::Scopes& added,
+    std::set<std::string, std::less<>> dropped)
 {
     const std::chrono::seconds age = std::chrono::days{X_XID_WEB_DAYS};
 
     for (const std::string& scope: added) {
-        if (web_scope(scope)) kept.insert(scope);
+        if (!web_scope(scope)) continue;
+        kept.insert(scope);
+        dropped.erase(app_of(scope));
     }
-    return {{"name", std::string(name)}, {"scopes", kept}, {"until", now_seconds() + age.count()}};
+    return {{"name", std::string(name)}, {"scopes", kept}, {"dropped", dropped}, {"until", now_seconds() + age.count()}};
 }
 
 // The ended ones are dropped
@@ -537,6 +594,17 @@ _nodiscard bool x::xid::Store::replace(std::string_view old, std::string_view id
     return true;
 }
 
+_nodiscard bool x::xid::Store::dropped(std::string_view id, std::string_view app) const
+{
+    const std::lock_guard<std::mutex> guard(this->_lock);
+
+    try {
+        return names_of(read_dropped(this->_identity), id).contains(app);
+    } catch (const utils::exception::IException&) {
+        return true;
+    }
+}
+
 _nodiscard bool x::xid::Store::drop(std::string_view id, std::string_view app)
 {
     const std::lock_guard<std::mutex> guard(this->_lock);
@@ -549,7 +617,13 @@ _nodiscard bool x::xid::Store::drop(std::string_view id, std::string_view app)
     while (found->scopes.size() > X_XID_ENTRY_SCOPES_MAX) found->scopes.erase(std::prev(found->scopes.end()));
 
     x::xid::List list = base_of(*loaded);
+    x::app::Value dropped = read_dropped(this->_identity);
+    std::set<std::string, std::less<>> names = names_of(dropped, found->id);
 
+    // Remembered before the list says it: who sees the change finds why
+    names.insert(std::string(app));
+    dropped[found->id] = names;
+    write_dropped(this->_identity, dropped);
     list.devices.insert_or_assign(found->id, x::xid::Entry{std::move(found->certificate), std::move(found->name), std::move(found->scopes)});
     write_own(this->_identity, this->_lease, std::move(list));
     return true;
@@ -675,7 +749,8 @@ void x::xid::Store::grantWeb(std::string_view cookie, std::string_view name, con
     x::app::Value web = read_web(this->_identity);
     const std::string id = web_id(cookie);
     const x::app::Value* known = web_find(web, id);
-    const x::app::Value entry = web_entry(x::xid::clean_name(name), known ? web_scopes(*known) : x::xid::Scopes{}, scopes);
+    const x::app::Value entry = web_entry(x::xid::clean_name(name), known ? web_scopes(*known) : x::xid::Scopes{}, scopes,
+        known ? names_of(*known, "dropped") : std::set<std::string, std::less<>>{});
 
     web[id] = entry;
     write_web(this->_identity, web);
@@ -693,9 +768,13 @@ _nodiscard bool x::xid::Store::extendWeb(std::string_view cookie, const x::xid::
     const std::string id = web_id(cookie);
     const x::app::Value* known = web_find(web, id);
 
-    if (!known) return false;
+    if (!known || web_scopes(*known).empty()) return false;
 
-    const x::app::Value entry = web_entry(web_name(*known), web_scopes(*known), scopes);
+    const std::set<std::string, std::less<>> dropped = names_of(*known, "dropped");
+
+    if (std::ranges::any_of(scopes, [&dropped](const std::string& scope) {return dropped.contains(app_of(scope));})) return false;
+
+    const x::app::Value entry = web_entry(web_name(*known), web_scopes(*known), scopes, dropped);
 
     web[id] = entry;
     write_web(this->_identity, web);
@@ -713,7 +792,7 @@ _nodiscard std::optional<x::xid::Device> x::xid::Store::web(std::string_view coo
         const std::string id = web_id(cookie);
         const x::app::Value* known = web_find(web, id);
 
-        if (!known) return std::nullopt;
+        if (!known || web_scopes(*known).empty()) return std::nullopt;
         return x::xid::Device{id, "", web_name(*known), web_scopes(*known), ""};
     } catch (const utils::exception::IException&) {
         return std::nullopt;
@@ -736,7 +815,7 @@ _nodiscard std::vector<x::xid::Device> x::xid::Store::webDevices(void) const
         const x::app::Value web = read_web(this->_identity);
 
         for (const auto& [id, entry]: web.items()) {
-            if (web_live(entry)) found.push_back({id, "", web_name(entry), web_scopes(entry), ""});
+            if (web_live(entry) && !web_scopes(entry).empty()) found.push_back({id, "", web_name(entry), web_scopes(entry), ""});
         }
     } catch (const utils::exception::IException&) {
         found.clear();
@@ -759,7 +838,11 @@ void x::xid::Store::setWebScopes(std::string_view id, const x::xid::Scopes& scop
     if (kept.empty()) {
         web.erase(key);
     } else {
+        std::set<std::string, std::less<>> dropped = names_of(web[key], "dropped");
+
+        for (const std::string& scope: kept) dropped.erase(app_of(scope));
         web[key]["scopes"] = kept;
+        web[key]["dropped"] = dropped;
     }
     write_web(this->_identity, web);
 }
@@ -777,13 +860,28 @@ _nodiscard bool x::xid::Store::dropWeb(std::string_view id, std::string_view app
     x::xid::Scopes scopes = web_scopes(*entry);
 
     if (!drop_app(scopes, app)) return false;
-    if (scopes.empty()) {
-        web.erase(key);
-    } else {
-        web[key]["scopes"] = scopes;
-    }
+
+    std::set<std::string, std::less<>> dropped = names_of(*entry, "dropped");
+
+    dropped.insert(std::string(app));
+    web[key]["scopes"] = scopes;
+    web[key]["dropped"] = dropped;
     write_web(this->_identity, web);
     return true;
+}
+
+_nodiscard bool x::xid::Store::droppedWeb(std::string_view id, std::string_view app) const
+{
+    const std::lock_guard<std::mutex> guard(this->_lock);
+
+    try {
+        const x::app::Value web = read_web(this->_identity);
+        const x::app::Value* known = web_find(web, std::string(id));
+
+        return known != nullptr && names_of(*known, "dropped").contains(app);
+    } catch (const utils::exception::IException&) {
+        return true;
+    }
 }
 
 void x::xid::Store::revokeWeb(std::string_view id)

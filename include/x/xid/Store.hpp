@@ -105,6 +105,8 @@ class Store {
         // Revoked in one application: every "<app>:*" right removed here, no linked list gives it back. The device is
         // named by this list with the rights left, even none. false: unknown or no such right
         _nodiscard bool drop(std::string_view id, std::string_view app);
+        // drop() took this application away and no grant() nor add() gave a right of it since: not to be offered again
+        _nodiscard bool dropped(std::string_view id, std::string_view app) const; // yes when in doubt
         _nodiscard bool replace(std::string_view old, std::string_view id); // both named: `id` gets the rights of `old`, which is revoked
         void renew(void); // new end date of the list of this device once half of the lease is gone
 
@@ -122,13 +124,17 @@ class Store {
         */
         // A browser the application let in itself (its code, an old pairing): the rights add to those it has
         void grantWeb(std::string_view cookie, std::string_view name, const x::xid::Scopes& scopes);
-        // Adds rights to a browser already known. false: unknown, revoked or ended
+        // Adds rights to a browser already known. false: unknown, revoked or ended, or one of these rights is of an
+        // application which dropped it
         _nodiscard bool extendWeb(std::string_view cookie, const x::xid::Scopes& scopes);
         _nodiscard std::optional<x::xid::Device> web(std::string_view cookie) const; // the browser of this cookie
         _nodiscard bool allowsWeb(std::string_view cookie, std::string_view scope) const;
         _nodiscard std::vector<x::xid::Device> webDevices(void) const; // id: the hash, no certificate
-        void setWebScopes(std::string_view id, const x::xid::Scopes& scopes); // replaces them; none: revoked
-        _nodiscard bool dropWeb(std::string_view id, std::string_view app); // as drop(); no right left: forgotten
+        void setWebScopes(std::string_view id, const x::xid::Scopes& scopes); // replaces them; none: revoked. A right given clears its drop
+        // As drop(), remembered with the browser until grantWeb() or setWebScopes() gives a right of the application.
+        // A browser with no right left is neither shown nor known by web() until then
+        _nodiscard bool dropWeb(std::string_view id, std::string_view app);
+        _nodiscard bool droppedWeb(std::string_view id, std::string_view app) const; // yes when in doubt
         void revokeWeb(std::string_view id); // every application
 
         /* news */

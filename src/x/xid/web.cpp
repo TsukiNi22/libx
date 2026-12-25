@@ -55,6 +55,10 @@ _nodiscard bool x::xid::web_join(x::xid::Store& store, std::string_view token, c
 
     if (!browser || scopes.empty() || of_xid) return false;
     if (std::ranges::includes(browser->scopes, scopes)) return true;
+    // Dropped by the application: only its own grantWeb() brings it back, never an offer
+    if (std::ranges::any_of(scopes, [&store, &browser](const std::string& scope) {
+        return store.droppedWeb(browser->id, scope.substr(0, scope.find(':')));
+    })) return false;
     if (!ask || !ask(*browser)) return false;
     return store.extendWeb(token, scopes); // false: revoked while the user was asked
 }

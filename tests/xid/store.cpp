@@ -161,7 +161,10 @@ TEST(XidStore, RevokedInOneApplicationOnly)
     allow(laptop, phone, {"notes:read", "mouse:input", "mouse:clipboard"});
     EXPECT_TRUE(desk.store.accept(list_of(laptop)));
     EXPECT_FALSE(desk.store.drop(id, "desk")); // no right of it
+    EXPECT_FALSE(desk.store.dropped(id, "mouse"));
     EXPECT_TRUE(desk.store.drop(id, "mouse")); // named by a linked list only
+    EXPECT_TRUE(desk.store.dropped(id, "mouse"));
+    EXPECT_FALSE(desk.store.dropped(id, "notes"));
     EXPECT_FALSE(desk.store.drop(id, "mouse"));
     EXPECT_FALSE(desk.store.allows(id, "mouse:input"));
     EXPECT_FALSE(desk.store.allows(id, "mouse:clipboard"));
@@ -173,6 +176,9 @@ TEST(XidStore, RevokedInOneApplicationOnly)
     EXPECT_FALSE(desk.store.allows(id, "notes:read"));
     EXPECT_FALSE(desk.store.allows(id, "mouse:input"));
     EXPECT_FALSE(desk.store.revoked(id)); // may be given rights again
+    EXPECT_EQ(desk.store.add(phone.identity.certificate(), "phone", {"mouse:input"}), id); // a new yes
+    EXPECT_FALSE(desk.store.dropped(id, "mouse"));
+    EXPECT_TRUE(desk.store.dropped(id, "notes"));
     EXPECT_FALSE(desk.store.drop(std::string(64, 'a'), "notes"));
 }
 
@@ -397,8 +403,19 @@ TEST(XidStore, BrowserRevokedInOneApplicationOnly)
     EXPECT_FALSE(desk.store.dropWeb(id, "mouse"));
     EXPECT_FALSE(desk.store.allowsWeb("cookie", "mouse:input"));
     EXPECT_TRUE(desk.store.allowsWeb("cookie", "notes:read"));
-    EXPECT_TRUE(desk.store.dropWeb(id, "notes")); // nothing left: forgotten
+    EXPECT_TRUE(desk.store.droppedWeb(id, "mouse"));
+    EXPECT_FALSE(desk.store.extendWeb("cookie", {"mouse:input"})); // remembered
+    EXPECT_FALSE(x::xid::web_join(desk.store, "cookie", {"mouse:input"}, [](const x::xid::Device&) {return true;}));
+    EXPECT_TRUE(x::xid::Store(desk.identity).droppedWeb(id, "mouse")); // after a restart too
+    desk.store.grantWeb("cookie", "browser", {"mouse:input"}); // a new yes of the application
+    EXPECT_FALSE(desk.store.droppedWeb(id, "mouse"));
+    EXPECT_TRUE(desk.store.allowsWeb("cookie", "mouse:input"));
+    EXPECT_TRUE(desk.store.dropWeb(id, "mouse"));
+    EXPECT_TRUE(desk.store.dropWeb(id, "notes")); // nothing left: not shown, the drops stay
     EXPECT_FALSE(desk.store.web("cookie"));
+    EXPECT_TRUE(desk.store.webDevices().empty());
+    EXPECT_FALSE(desk.store.extendWeb("cookie", {"desk:view"}));
+    EXPECT_TRUE(desk.store.droppedWeb(id, "notes"));
     EXPECT_FALSE(desk.store.dropWeb(id, "notes"));
 }
 

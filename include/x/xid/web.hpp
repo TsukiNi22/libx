@@ -59,7 +59,8 @@ _nodiscard inline std::string new_web_token(void) {return x::security::random_id
 _nodiscard std::string web_set_cookie(std::string_view token, const bool secure);
 _nodiscard std::string web_clear_cookie(const bool secure);
 // A known browser asks for more: `ask` is the yes of the user of the computer (blocking: not on a network loop).
-// false: unknown or revoked browser, a right of "xid", or refused. throws Read, Write
+// false: unknown or revoked browser, an application which dropped it (never asked), a right of "xid", or refused.
+// throws Read, Write
 _nodiscard bool web_join(x::xid::Store& store, std::string_view token, const x::xid::Scopes& scopes,
     const std::function<bool(const x::xid::Device& browser)>& ask);
 
