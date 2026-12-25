@@ -24,6 +24,7 @@ File Description:
 #include "x/security/crypto/hash.hpp"
 #include "x/app/paths/files.hpp"
 #include "x/xid/Store.hpp"
+#include "x/xid/web.hpp"
 #include "common.hpp"
 #include <system_error>
 #include <algorithm>
@@ -363,6 +364,54 @@ _nodiscard static x::xid::Scopes web_scopes(const x::app::Value& entry)
     return scopes;
 }
 
+// Not ended: an entry without a date is not believed
+_nodiscard static bool web_live(const x::app::Value& entry)
+{
+    return entry.is_object() && entry.contains("until") && entry["until"].is_number_integer() && entry["until"].get<std::int64_t>() > now_seconds();
+}
+
+// nullptr: unknown or ended
+_nodiscard static const x::app::Value* web_find(const x::app::Value& web, const std::string& id)
+{
+    const x::app::Value::const_iterator found = web.find(id);
+
+    return found != web.end() && web_live(*found) ? &*found : nullptr;
+}
+
+_nodiscard static std::string web_name(const x::app::Value& entry)
+{
+    const bool named = entry.is_object() && entry.contains("name") && entry["name"].is_string();
+
+    return named ? x::xid::clean_name(entry["name"].get<std::string>()) : "";
+}
+
+_nodiscard static std::string web_id(std::string_view cookie)
+{
+    return x::security::to_hex(x::security::sha256(cookie));
+}
+
+_nodiscard static x::app::Value web_entry(std::string_view name, x::xid::Scopes kept, const x::xid::Scopes& added)
+{
+    const std::chrono::seconds age = std::chrono::days{X_XID_WEB_DAYS};
+
+    for (const std::string& scope: added) {
+        if (web_scope(scope)) kept.insert(scope);
+    }
+    return {{"name", std::string(name)}, {"scopes", kept}, {"until", now_seconds() + age.count()}};
+}
+
+// The ended ones are dropped
+static void write_web(const x::xid::Identity& identity, const x::app::Value& web)
+{
+    x::app::Value live = x::app::Value::object();
+
+    for (const auto& [id, entry]: web.items()) {
+        if (web_live(entry)) live[id] = entry;
+    }
+    x::app::write_file(identity.home() / "store" / "web.json", live.dump(), x::app::Access::Private);
+    bump(identity);
+}
+
 //----------------------------------------------------------------//
 /* CLASS */
 
@@ -594,30 +643,58 @@ void x::xid::Store::grantWeb(std::string_view cookie, std::string_view name, con
     const std::lock_guard<std::mutex> guard(this->_lock);
     const x::xid::detail::FolderLock lock(this->_identity.home());
     x::app::Value web = read_web(this->_identity);
-    x::xid::Scopes kept;
+    const std::string id = web_id(cookie);
+    const x::app::Value* known = web_find(web, id);
+    const x::app::Value entry = web_entry(x::xid::clean_name(name), known ? web_scopes(*known) : x::xid::Scopes{}, scopes);
 
-    for (const std::string& scope: scopes) {
-        if (web_scope(scope)) kept.insert(scope);
-    }
-    web[x::security::to_hex(x::security::sha256(cookie))] = {{"name", x::xid::clean_name(name)}, {"scopes", kept}};
-    x::app::write_file(this->_identity.home() / "store" / "web.json", web.dump(), x::app::Access::Private);
-    bump(this->_identity);
+    web[id] = entry;
+    write_web(this->_identity, web);
 }
 
-_nodiscard bool x::xid::Store::allowsWeb(std::string_view cookie, std::string_view scope) const
+_nodiscard bool x::xid::Store::extendWeb(std::string_view cookie, const x::xid::Scopes& scopes)
+{
+    const std::lock_guard<std::mutex> guard(this->_lock);
+
+    if (cookie.empty() || current(this->_identity, this->_lease, this->_loaded)->state != x::xid::StoreState::Ok) return false;
+
+    // Read under the lock: a browser revoked while the user was asked stays revoked
+    const x::xid::detail::FolderLock lock(this->_identity.home());
+    x::app::Value web = read_web(this->_identity);
+    const std::string id = web_id(cookie);
+    const x::app::Value* known = web_find(web, id);
+
+    if (!known) return false;
+
+    const x::app::Value entry = web_entry(web_name(*known), web_scopes(*known), scopes);
+
+    web[id] = entry;
+    write_web(this->_identity, web);
+    return true;
+}
+
+_nodiscard std::optional<x::xid::Device> x::xid::Store::web(std::string_view cookie) const
 {
     const std::lock_guard<std::mutex> guard(this->_lock);
 
     try {
-        if (cookie.empty() || current(this->_identity, this->_lease, this->_loaded)->state != x::xid::StoreState::Ok) return false;
+        if (cookie.empty() || current(this->_identity, this->_lease, this->_loaded)->state != x::xid::StoreState::Ok) return std::nullopt;
 
         const x::app::Value web = read_web(this->_identity);
-        const std::string id = x::security::to_hex(x::security::sha256(cookie));
+        const std::string id = web_id(cookie);
+        const x::app::Value* known = web_find(web, id);
 
-        return web.contains(id) && web_scopes(web[id]).contains(scope);
+        if (!known) return std::nullopt;
+        return x::xid::Device{id, "", web_name(*known), web_scopes(*known), ""};
     } catch (const utils::exception::IException&) {
-        return false;
+        return std::nullopt;
     }
+}
+
+_nodiscard bool x::xid::Store::allowsWeb(std::string_view cookie, std::string_view scope) const
+{
+    const std::optional<x::xid::Device> browser = this->web(cookie);
+
+    return browser && browser->scopes.contains(std::string(scope));
 }
 
 _nodiscard std::vector<x::xid::Device> x::xid::Store::webDevices(void) const
@@ -629,14 +706,32 @@ _nodiscard std::vector<x::xid::Device> x::xid::Store::webDevices(void) const
         const x::app::Value web = read_web(this->_identity);
 
         for (const auto& [id, entry]: web.items()) {
-            const bool named = entry.is_object() && entry.contains("name") && entry["name"].is_string();
-
-            found.push_back({id, "", named ? x::xid::clean_name(entry["name"].get<std::string>()) : "", web_scopes(entry), ""});
+            if (web_live(entry)) found.push_back({id, "", web_name(entry), web_scopes(entry), ""});
         }
     } catch (const utils::exception::IException&) {
         found.clear();
     }
     return found;
+}
+
+void x::xid::Store::setWebScopes(std::string_view id, const x::xid::Scopes& scopes)
+{
+    const std::lock_guard<std::mutex> guard(this->_lock);
+    const x::xid::detail::FolderLock lock(this->_identity.home());
+    x::app::Value web = read_web(this->_identity);
+    const std::string key(id);
+    x::xid::Scopes kept;
+
+    if (!web_find(web, key)) return;
+    for (const std::string& scope: scopes) {
+        if (web_scope(scope)) kept.insert(scope);
+    }
+    if (kept.empty()) {
+        web.erase(key);
+    } else {
+        web[key]["scopes"] = kept;
+    }
+    write_web(this->_identity, web);
 }
 
 void x::xid::Store::revokeWeb(std::string_view id)
@@ -646,8 +741,7 @@ void x::xid::Store::revokeWeb(std::string_view id)
     x::app::Value web = read_web(this->_identity);
 
     if (web.erase(std::string(id)) == 0) return;
-    x::app::write_file(this->_identity.home() / "store" / "web.json", web.dump(), x::app::Access::Private);
-    bump(this->_identity);
+    write_web(this->_identity, web);
 }
 
 /* news */

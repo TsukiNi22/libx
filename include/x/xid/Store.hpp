@@ -113,12 +113,17 @@ class Store {
         _nodiscard bool accept(const x::xid::SignedList& document);
 
         /*
-         * A browser paired before xid: known by the SHA-256 of its cookie, on this computer only, never in a
-         * list and never with a right of "xid"
+         * Browsers (web.hpp): known by the SHA-256 of their cookie, on this computer only, never in a list and never
+         * with a right of "xid". An entry ends X_XID_WEB_DAYS after the last grantWeb() or extendWeb()
         */
+        // A browser the application let in itself (its code, an old pairing): the rights add to those it has
         void grantWeb(std::string_view cookie, std::string_view name, const x::xid::Scopes& scopes);
+        // Adds rights to a browser already known. false: unknown, revoked or ended
+        _nodiscard bool extendWeb(std::string_view cookie, const x::xid::Scopes& scopes);
+        _nodiscard std::optional<x::xid::Device> web(std::string_view cookie) const; // the browser of this cookie
         _nodiscard bool allowsWeb(std::string_view cookie, std::string_view scope) const;
         _nodiscard std::vector<x::xid::Device> webDevices(void) const; // id: the hash, no certificate
+        void setWebScopes(std::string_view id, const x::xid::Scopes& scopes); // replaces them; none: revoked
         void revokeWeb(std::string_view id);
 
         /* news */

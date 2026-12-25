@@ -7,6 +7,7 @@ x_section(xid
         Window.cpp
         upgrade.cpp
         Session.cpp
+        web.cpp
 
     DEPENDS
         x::net

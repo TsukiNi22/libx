@@ -20,6 +20,7 @@ File Description:
 #define _Exception
 #define _Attribute
 #include <utils/utils.hpp>
+#include "x/xid/web.hpp"
 #include "devices.hpp"
 #include <fstream>
 
@@ -304,4 +305,49 @@ TEST(XidStore, BrowsersPairedBefore)
     EXPECT_TRUE(desk.store.devices().empty()); // never in a list
     desk.store.revokeWeb(desk.store.webDevices().front().id);
     EXPECT_FALSE(desk.store.allowsWeb("cookie", "notes:read"));
+}
+
+TEST(XidStore, OneBrowserForEveryApplication)
+{
+    const x::testkit::Sandbox sandbox;
+    Device desk(sandbox.path("desk"));
+    const std::string token = x::xid::new_web_token();
+    const std::function<bool(const x::xid::Device&)> yes = [](const x::xid::Device&) {return true;};
+    int asked = 0;
+
+    EXPECT_FALSE(x::xid::web_join(desk.store, token, {"mouse:input"}, yes)); // nobody knows it yet
+    desk.store.grantWeb(token, "browser", {"notes:read"});
+    EXPECT_FALSE(x::xid::web_join(desk.store, token, {"mouse:input"}, [&asked](const x::xid::Device&) {return ++asked == 0;}));
+    EXPECT_EQ(asked, 1);
+    EXPECT_FALSE(desk.store.allowsWeb(token, "mouse:input"));
+    EXPECT_FALSE(x::xid::web_join(desk.store, token, {X_XID_SCOPE_TRUST}, yes));
+    EXPECT_TRUE(x::xid::web_join(desk.store, token, {"mouse:input"}, yes));
+    EXPECT_TRUE(desk.store.allowsWeb(token, "mouse:input"));
+    EXPECT_TRUE(desk.store.allowsWeb(token, "notes:read")); // nothing taken away
+    // Removed in one application, the others keep theirs
+    ASSERT_EQ(desk.store.webDevices().size(), 1U);
+    desk.store.setWebScopes(desk.store.webDevices().front().id, {"notes:read"});
+    EXPECT_FALSE(desk.store.allowsWeb(token, "mouse:input"));
+    EXPECT_TRUE(desk.store.allowsWeb(token, "notes:read"));
+    // Revoked while the user is being asked: the yes gives nothing
+    EXPECT_FALSE(x::xid::web_join(desk.store, token, {"mouse:input"}, [&desk](const x::xid::Device& browser) {
+        desk.store.revokeWeb(browser.id);
+        return true;
+    }));
+    EXPECT_FALSE(desk.store.allowsWeb(token, "notes:read"));
+    EXPECT_FALSE(desk.store.web(token));
+}
+
+TEST(XidStore, CookieOfABrowser)
+{
+    const std::string token = x::xid::new_web_token();
+    const std::string cookie = x::xid::web_set_cookie(token, true);
+
+    EXPECT_TRUE(cookie.starts_with(std::string(X_XID_WEB_COOKIE "=") + token + ";"));
+    EXPECT_NE(cookie.find("HttpOnly"), std::string::npos);
+    EXPECT_NE(cookie.find("SameSite=Strict"), std::string::npos);
+    EXPECT_NE(cookie.find("Secure"), std::string::npos);
+    EXPECT_EQ(x::xid::web_set_cookie(token, false).find("Secure"), std::string::npos);
+    EXPECT_NE(x::xid::web_clear_cookie(false).find("Max-Age=0;"), std::string::npos);
+    EXPECT_THROW((void)x::xid::web_set_cookie("a; Path=/x", false), utils::exception::IException);
 }
