@@ -35,6 +35,7 @@ File Description:
 #include <algorithm>
 #include <cstring>
 #include <memory>
+#include <ctime>
 
 //----------------------------------------------------------------//
 /* DEFINE */
@@ -44,6 +45,7 @@ using CertificatePtr = std::unique_ptr<X509, decltype(&::X509_free)>;
 using KeyPtr = std::unique_ptr<EVP_PKEY, decltype(&::EVP_PKEY_free)>;
 using BioPtr = std::unique_ptr<BIO, decltype(&::BIO_free)>;
 using DigestPtr = std::unique_ptr<EVP_MD_CTX, decltype(&::EVP_MD_CTX_free)>;
+using NamePtr = std::unique_ptr<X509_NAME, decltype(&::X509_NAME_free)>;
 
 //----------------------------------------------------------------//
 /* OpenSSL */
@@ -141,9 +143,13 @@ _nodiscard static bool add_extension(X509* certificate, X509* issuer, const int 
     return added;
 }
 
-_nodiscard static bool set_name(X509_NAME* name, const std::string& common)
+// Built apart: the names of a certificate are read only since OpenSSL 4
+_nodiscard static NamePtr common_name(const std::string& common)
 {
-    return ::X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_UTF8, reinterpret_cast<const unsigned char*>(common.c_str()), -1, -1, 0) == 1;
+    NamePtr name{::X509_NAME_new(), &::X509_NAME_free};
+
+    if (name && ::X509_NAME_add_entry_by_txt(name.get(), "CN", MBSTRING_UTF8, reinterpret_cast<const unsigned char*>(common.c_str()), -1, -1, 0) != 1) name.reset();
+    return name;
 }
 
 // `device` nullptr: the certificate of the device itself (`subject` is `signer`), else one of its application `app`
@@ -162,12 +168,14 @@ _nodiscard static std::string issue(EVP_PKEY* subject, EVP_PKEY* signer, X509* d
     ::BN_free(number);
 
     X509* above = device ? device : certificate.get();
+    const NamePtr own = common_name(device ? "xid app " + app : issuer);
+    const NamePtr by = common_name(issuer);
     bool done = numbered && ::X509_set_version(certificate.get(), 2) == 1
         && ::X509_gmtime_adj(::X509_getm_notBefore(certificate.get()), -86400) // clocks of the peers
         && ::X509_time_adj_ex(::X509_getm_notAfter(certificate.get()), device ? X_XID_APP_DAYS : X_XID_DEVICE_DAYS, 0, nullptr)
         && ::X509_set_pubkey(certificate.get(), subject) == 1
-        && set_name(::X509_get_subject_name(certificate.get()), device ? "xid app " + app : issuer)
-        && set_name(::X509_get_issuer_name(certificate.get()), issuer)
+        && own && ::X509_set_subject_name(certificate.get(), own.get()) == 1
+        && by && ::X509_set_issuer_name(certificate.get(), by.get()) == 1
         && add_extension(certificate.get(), above, NID_basic_constraints, device ? "critical,CA:FALSE" : "critical,CA:TRUE,pathlen:0")
         && add_extension(certificate.get(), above, NID_key_usage, device ? "critical,digitalSignature" : "critical,digitalSignature,keyCertSign")
         && add_extension(certificate.get(), above, NID_subject_key_identifier, "hash")
@@ -271,10 +279,12 @@ _nodiscard std::optional<std::string> x::xid::app_device(const std::vector<std::
 
     if (id.empty() || !leaf || !device) return std::nullopt;
 
+    const std::time_t now = std::time(nullptr);
+    const int started = ::ASN1_TIME_cmp_time_t(::X509_get0_notBefore(leaf.get()), now); // -2: unreadable
     const bool valid = ::X509_verify(leaf.get(), ::X509_get0_pubkey(device.get())) == 1
         && (::X509_get_extension_flags(leaf.get()) & EXFLAG_CA) == 0
-        && ::X509_cmp_current_time(::X509_get0_notBefore(leaf.get())) < 0
-        && ::X509_cmp_current_time(::X509_get0_notAfter(leaf.get())) > 0
+        && (started == -1 || started == 0)
+        && ::ASN1_TIME_cmp_time_t(::X509_get0_notAfter(leaf.get()), now) == 1
         && named_app(leaf.get()) == app;
 
     ::ERR_clear_error();
