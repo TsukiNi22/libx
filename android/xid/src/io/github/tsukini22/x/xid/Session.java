@@ -24,6 +24,7 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.List;
 import javax.net.ssl.SSLException;
@@ -164,6 +165,40 @@ public final class Session implements Closeable {
             return answer.optBoolean("done");
         } catch (IOException | JSONException e) {
             throw new XidFailure(XidFailure.Why.UNREACHABLE);
+        }
+    }
+
+    // A message of the application, read by x::xid::Connection::receive on the computer. One thread may send while another
+    // one receives
+    public void send(JSONObject message) throws XidFailure {
+        if (message.toString().getBytes(StandardCharsets.UTF_8).length > Frames.MAX) throw new XidFailure(XidFailure.Why.PROTOCOL);
+        try {
+            Frames.send(this._socket.getOutputStream(), message);
+        } catch (IOException e) {
+            this.drop();
+            throw new XidFailure(XidFailure.Why.UNREACHABLE);
+        }
+    }
+
+    // timeout in milliseconds, 0: without end. A failure closes the session: a message cut by the timeout cannot be
+    // read again
+    public JSONObject receive(int timeout) throws XidFailure {
+        try {
+            return Frames.receive(this._socket, Frames.MAX, timeout);
+        } catch (IOException e) {
+            this.drop();
+            throw new XidFailure(XidFailure.Why.UNREACHABLE);
+        } catch (XidFailure e) {
+            this.drop();
+            throw e;
+        }
+    }
+
+    private void drop() {
+        try {
+            this._socket.close();
+        } catch (IOException e) {
+            // Already failing
         }
     }
 

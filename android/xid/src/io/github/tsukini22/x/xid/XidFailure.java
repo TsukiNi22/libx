@@ -29,7 +29,8 @@ public final class XidFailure extends Exception {
 
     public final Why why;
 
-    XidFailure(Why why) {
+    // Public: an application raises NO_RIGHT and the others with the words of the library
+    public XidFailure(Why why) {
         super(text(why, Locale.getDefault().getLanguage().equals("fr")));
         this.why = why;
     }

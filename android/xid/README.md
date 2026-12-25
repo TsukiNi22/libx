@@ -65,6 +65,11 @@ try (Session session = xid.connect(computer.id, host, port, 10_000)) {
 
 `host` and `port` of `connect` are those of the server of the application, not those of the pairing. `pair`,
 `connect` and `ask` throw `XidFailure`: `why` says what happened, `getMessage()` says it in English or French.
+An application may throw one too (`new XidFailure(XidFailure.Why.NO_RIGHT)`).
+
+A server which speaks JSON after `ask` (`Connection::send` / `receive` in C++) is answered with `session.send(json)`
+and `session.receive(timeout)`: one message of 256 KiB at most. A failure of one of them, a silence longer than the
+timeout included, closes the session. One thread may send while another one receives.
 
 ## Installed after a pairing
 When `xid.apk` comes after an application which paired alone, `refresh` moves to the key of `xid` and reports
