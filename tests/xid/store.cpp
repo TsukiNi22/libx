@@ -148,6 +148,49 @@ TEST(XidStore, ThisComputerWins)
     EXPECT_FALSE(desk.store.allows(phone.identity.id(), "mouse:input"));
 }
 
+TEST(XidStore, RevokedInOneApplicationOnly)
+{
+    const x::testkit::Sandbox sandbox;
+    Device desk(sandbox.path("desk"));
+    Device laptop(sandbox.path("laptop"));
+    const Device phone(sandbox.path("phone"));
+    const std::string& id = phone.identity.id();
+
+    believe(desk, laptop);
+    allow(laptop, phone, {"notes:read", "mouse:input", "mouse:clipboard"});
+    EXPECT_TRUE(desk.store.accept(list_of(laptop)));
+    EXPECT_FALSE(desk.store.drop(id, "desk")); // no right of it
+    EXPECT_TRUE(desk.store.drop(id, "mouse")); // named by a linked list only
+    EXPECT_FALSE(desk.store.drop(id, "mouse"));
+    EXPECT_FALSE(desk.store.allows(id, "mouse:input"));
+    EXPECT_FALSE(desk.store.allows(id, "mouse:clipboard"));
+    EXPECT_TRUE(desk.store.allows(id, "notes:read"));
+    allow(laptop, phone, {"notes:read", "mouse:input"}); // still given there
+    EXPECT_TRUE(desk.store.accept(list_of(laptop)));
+    EXPECT_FALSE(desk.store.allows(id, "mouse:input"));
+    EXPECT_TRUE(desk.store.drop(id, "notes")); // named here now, down to nothing
+    EXPECT_FALSE(desk.store.allows(id, "notes:read"));
+    EXPECT_FALSE(desk.store.allows(id, "mouse:input"));
+    EXPECT_FALSE(desk.store.revoked(id)); // may be given rights again
+    EXPECT_FALSE(desk.store.drop(std::string(64, 'a'), "notes"));
+}
+
+TEST(XidStore, RightAddedKeepsThoseOfTheOthers)
+{
+    const x::testkit::Sandbox sandbox;
+    Device desk(sandbox.path("desk"));
+    Device laptop(sandbox.path("laptop"));
+    const Device phone(sandbox.path("phone"));
+    const std::string& id = phone.identity.id();
+
+    believe(desk, laptop);
+    allow(laptop, phone, {"notes:read"});
+    EXPECT_TRUE(desk.store.accept(list_of(laptop)));
+    EXPECT_EQ(desk.store.add(phone.identity.certificate(), "phone", {"mouse:input"}), id);
+    EXPECT_TRUE(desk.store.allows(id, "mouse:input"));
+    EXPECT_TRUE(desk.store.allows(id, "notes:read"));
+}
+
 TEST(XidStore, RevocationBeatsTheGrantsOfTheOthers)
 {
     const x::testkit::Sandbox sandbox;
@@ -336,6 +379,26 @@ TEST(XidStore, OneBrowserForEveryApplication)
     }));
     EXPECT_FALSE(desk.store.allowsWeb(token, "notes:read"));
     EXPECT_FALSE(desk.store.web(token));
+}
+
+TEST(XidStore, BrowserRevokedInOneApplicationOnly)
+{
+    const x::testkit::Sandbox sandbox;
+    Device desk(sandbox.path("desk"));
+
+    desk.store.grantWeb("cookie", "browser", {"notes:read", "mouse:input"});
+    ASSERT_EQ(desk.store.webDevices().size(), 1U);
+
+    const std::string id = desk.store.webDevices().front().id;
+
+    EXPECT_FALSE(desk.store.dropWeb(id, "desk")); // no right of it
+    EXPECT_TRUE(desk.store.dropWeb(id, "mouse"));
+    EXPECT_FALSE(desk.store.dropWeb(id, "mouse"));
+    EXPECT_FALSE(desk.store.allowsWeb("cookie", "mouse:input"));
+    EXPECT_TRUE(desk.store.allowsWeb("cookie", "notes:read"));
+    EXPECT_TRUE(desk.store.dropWeb(id, "notes")); // nothing left: forgotten
+    EXPECT_FALSE(desk.store.web("cookie"));
+    EXPECT_FALSE(desk.store.dropWeb(id, "notes"));
 }
 
 TEST(XidStore, CookieOfABrowser)

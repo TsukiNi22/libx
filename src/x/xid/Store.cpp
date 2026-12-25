@@ -321,9 +321,13 @@ _nodiscard static std::string accept_device(const x::xid::Identity& identity, co
     if (list.revoked.contains(id)) return {};
 
     x::xid::Entry entry{std::string(certificate), x::xid::clean_name(name), {}};
-    const auto known = list.devices.find(id);
 
-    if (adding && known != list.devices.end()) entry.scopes = known->second.scopes;
+    // What it may do now, named here or only by trusted lists
+    if (adding) {
+        std::optional<x::xid::Device> known = find_device(*loaded, identity.id(), id, now_seconds());
+
+        if (known) entry.scopes = std::move(known->scopes);
+    }
     for (const std::string& scope: scopes) {
         if (x::xid::valid_scope(scope)) entry.scopes.insert(scope);
     }
@@ -331,6 +335,14 @@ _nodiscard static std::string accept_device(const x::xid::Identity& identity, co
     list.devices.insert_or_assign(id, std::move(entry));
     write_own(identity, lease, std::move(list));
     return id;
+}
+
+// Every "<app>:*" right out, false: there was none
+_nodiscard static bool drop_app(x::xid::Scopes& scopes, std::string_view app)
+{
+    const std::string prefix = std::string(app) + ':';
+
+    return std::erase_if(scopes, [&prefix](const std::string& scope) {return scope.starts_with(prefix);}) != 0;
 }
 
 //----------------------------------------------------------------//
@@ -521,6 +533,24 @@ _nodiscard bool x::xid::Store::replace(std::string_view old, std::string_view id
     if (after->second.scopes.size() > X_XID_ENTRY_SCOPES_MAX) return false;
     list.revoked.try_emplace(before->first, now_seconds());
     list.devices.erase(before);
+    write_own(this->_identity, this->_lease, std::move(list));
+    return true;
+}
+
+_nodiscard bool x::xid::Store::drop(std::string_view id, std::string_view app)
+{
+    const std::lock_guard<std::mutex> guard(this->_lock);
+    const x::xid::detail::FolderLock lock(this->_identity.home());
+    const std::shared_ptr<const Loaded> loaded = load(this->_identity, this->_lease);
+    std::optional<x::xid::Device> found = find_device(*loaded, this->_identity.id(), id, now_seconds());
+
+    if (!found || !drop_app(found->scopes, app)) return false;
+    // Rights of several lists together may be more than one entry holds: the last ones are lost, never added
+    while (found->scopes.size() > X_XID_ENTRY_SCOPES_MAX) found->scopes.erase(std::prev(found->scopes.end()));
+
+    x::xid::List list = base_of(*loaded);
+
+    list.devices.insert_or_assign(found->id, x::xid::Entry{std::move(found->certificate), std::move(found->name), std::move(found->scopes)});
     write_own(this->_identity, this->_lease, std::move(list));
     return true;
 }
@@ -732,6 +762,28 @@ void x::xid::Store::setWebScopes(std::string_view id, const x::xid::Scopes& scop
         web[key]["scopes"] = kept;
     }
     write_web(this->_identity, web);
+}
+
+_nodiscard bool x::xid::Store::dropWeb(std::string_view id, std::string_view app)
+{
+    const std::lock_guard<std::mutex> guard(this->_lock);
+    const x::xid::detail::FolderLock lock(this->_identity.home());
+    x::app::Value web = read_web(this->_identity);
+    const std::string key(id);
+    const x::app::Value* entry = web_find(web, key);
+
+    if (entry == nullptr) return false;
+
+    x::xid::Scopes scopes = web_scopes(*entry);
+
+    if (!drop_app(scopes, app)) return false;
+    if (scopes.empty()) {
+        web.erase(key);
+    } else {
+        web[key]["scopes"] = scopes;
+    }
+    write_web(this->_identity, web);
+    return true;
 }
 
 void x::xid::Store::revokeWeb(std::string_view id)

@@ -68,7 +68,8 @@ struct Device {
  * identity. Every method reads what is on disk: what another process wrote counts at once
  *
  * Rights of a device:
- *  - named by the list of this device: what this list says, nothing from another list ("this computer wins")
+ *  - named by the list of this device: what this list says, nothing from another list ("this computer wins"). A device
+ *    named only by trusted lists is copied into it with what they give when this computer changes its rights
  *  - else: what the lists of the devices trusted (xid:trust) say, never xid:trust nor xid:intro (one hop only),
  *    and only xid:host from the list of an xid:intro one
  *  - minus everything revoked by this device. A revocation of a trusted list is copied into it before that list is
@@ -101,6 +102,9 @@ class Store {
         // Same, adding these rights to the ones it has
         _nodiscard std::string add(std::string_view certificate, std::string_view name, const x::xid::Scopes& scopes);
         void revoke(std::string_view id); // the key is refused for ever, here and wherever this list is believed
+        // Revoked in one application: every "<app>:*" right removed here, no linked list gives it back. The device is
+        // named by this list with the rights left, even none. false: unknown or no such right
+        _nodiscard bool drop(std::string_view id, std::string_view app);
         _nodiscard bool replace(std::string_view old, std::string_view id); // both named: `id` gets the rights of `old`, which is revoked
         void renew(void); // new end date of the list of this device once half of the lease is gone
 
@@ -124,7 +128,8 @@ class Store {
         _nodiscard bool allowsWeb(std::string_view cookie, std::string_view scope) const;
         _nodiscard std::vector<x::xid::Device> webDevices(void) const; // id: the hash, no certificate
         void setWebScopes(std::string_view id, const x::xid::Scopes& scopes); // replaces them; none: revoked
-        void revokeWeb(std::string_view id);
+        _nodiscard bool dropWeb(std::string_view id, std::string_view app); // as drop(); no right left: forgotten
+        void revokeWeb(std::string_view id); // every application
 
         /* news */
         // true since the last call: something was written, here or by another process, or a lease ended. A session
