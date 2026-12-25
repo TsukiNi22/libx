@@ -117,6 +117,9 @@ TEST(XidPairing, Digits)
     Device desk(sandbox.path("desk"));
     Device phone(sandbox.path("phone"));
     x::xid::PairRequest asked;
+
+    x::xid::Rights(desk.store.folder()).declare("notes", {{"notes:read", "Read the notes"}});
+
     x::xid::Window window(desk.store, test::window_options(), [&asked](const x::xid::PairRequest& request) -> std::optional<x::xid::Scopes> {
         asked = request;
         return x::xid::Scopes{"notes:read"};
@@ -133,6 +136,8 @@ TEST(XidPairing, Digits)
     EXPECT_EQ(window.paired(), phone.identity.id());
     EXPECT_EQ(asked.device, phone.identity.id());
     EXPECT_TRUE(asked.typed);
+    ASSERT_EQ(asked.declared.size(), 1U);
+    EXPECT_EQ(asked.declared.front().scope, "notes:read");
     EXPECT_TRUE(desk.store.allows(phone.identity.id(), "notes:read"));
     EXPECT_TRUE(phone.store.allows(desk.identity.id(), X_XID_SCOPE_HOST));
     EXPECT_FALSE(phone.store.allows(desk.identity.id(), X_XID_SCOPE_TRUST)); // never by default

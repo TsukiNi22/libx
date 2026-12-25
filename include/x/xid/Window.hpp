@@ -27,13 +27,13 @@ File Description:
     #define X_XID_WINDOW_CONNECTIONS 8   // at once, the oldest is dropped
     #define X_XID_CODE_DIGITS 6          // typed, proven by a PAKE only
     #define X_XID_QR_LENGTH 26           // characters of the secret of the QR code (130 bits)
-    #define X_XID_FRAME_MAX 262144       // bytes of one message
 
     //----------------------------------------------------------------//
     /* INCLUDE */
     #define _Attribute
     #include <utils/utils.hpp>                  // _cold, _nodiscard
     #include "Identity.hpp"                     // x::xid::Identity
+    #include "Rights.hpp"                       // x::xid::Right
     #include "Store.hpp"                        // x::xid::Store
     #include "lists.hpp"                        // x::xid::Scopes
     #include <string_view>                      // std::string_view
@@ -43,6 +43,7 @@ File Description:
     #include <chrono>                           // std::chrono::seconds, std::chrono::milliseconds
     #include <memory>                           // std::unique_ptr
     #include <string>                           // std::string
+    #include <vector>                           // std::vector
 
 namespace x::xid { // namespace start
 
@@ -75,6 +76,7 @@ struct PairRequest {
     x::xid::Scopes wanted;
     std::string address;
     bool typed = false; // with the digits, else the QR code
+    std::vector<x::xid::Right> declared; // what the applications of this computer can give, see Rights
 };
 
 struct WindowOptions {
@@ -111,7 +113,7 @@ struct PairResult {
 
 //----------------------------------------------------------------//
 /* TYPEDEF */
-// The rights given, every one asked for ticked at first; nullopt: refused. Called from a thread of the window
+// The rights given, every one asked for or declared ticked at first; nullopt: refused. Called from a thread of the window
 using Approve = std::function<std::optional<x::xid::Scopes>(const x::xid::PairRequest&)>;
 
 //----------------------------------------------------------------//

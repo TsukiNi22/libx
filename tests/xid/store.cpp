@@ -20,6 +20,7 @@ File Description:
 #define _Exception
 #define _Attribute
 #include <utils/utils.hpp>
+#include "x/xid/Rights.hpp"
 #include "x/xid/web.hpp"
 #include "devices.hpp"
 #include <fstream>
@@ -413,4 +414,30 @@ TEST(XidStore, CookieOfABrowser)
     EXPECT_EQ(x::xid::web_set_cookie(token, false).find("Secure"), std::string::npos);
     EXPECT_NE(x::xid::web_clear_cookie(false).find("Max-Age=0;"), std::string::npos);
     EXPECT_THROW((void)x::xid::web_set_cookie("a; Path=/x", false), utils::exception::IException);
+}
+
+/* ------------------------------- Rights ------------------------------- */
+
+TEST(XidRights, DeclaredByTheApplications)
+{
+    const x::testkit::Sandbox sandbox;
+    Device desk(sandbox.path("desk"));
+    x::xid::Rights rights(desk.store.folder());
+
+    EXPECT_TRUE(rights.list().empty());
+    rights.declare("notes", {{"notes:write", "Write"}, {"notes:read", "Read"}});
+    rights.declare("mouse", {{"mouse:input", "Move the mouse"}});
+
+    const std::vector<x::xid::Right> declared = x::xid::Rights(desk.store.folder()).list();
+
+    ASSERT_EQ(declared.size(), 3U);
+    EXPECT_EQ(declared[0].scope, "mouse:input");
+    EXPECT_EQ(declared[1].scope, "notes:read");
+    EXPECT_EQ(declared[1].label, "Read");
+    rights.declare("notes", {});
+    EXPECT_EQ(rights.list().size(), 1U);
+    EXPECT_THROW(rights.declare("notes", {{"mouse:input", "Not its own"}}), utils::exception::IException);
+    EXPECT_THROW(rights.declare("notes", {{X_XID_SCOPE_TRUST, "Never"}}), utils::exception::IException);
+    EXPECT_THROW(rights.declare("xid", {{X_XID_SCOPE_TRUST, "Never"}}), utils::exception::IException);
+    EXPECT_TRUE(desk.store.devices().empty()); // nothing given by it
 }

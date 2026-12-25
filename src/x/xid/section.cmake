@@ -3,6 +3,7 @@ x_section(xid
         common.cpp
         Identity.cpp
         lists.cpp
+        Rights.cpp
         Store.cpp
         Window.cpp
         upgrade.cpp

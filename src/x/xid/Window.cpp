@@ -233,7 +233,8 @@ static void accept_device(x::xid::Window::Impl& window, x::net::TlsStream& strea
     std::optional<x::xid::Scopes> granted;
 
     try {
-        granted = window.approve({hello.id, hello.name, hello.wanted, stream.address(), !hello.share.empty()});
+        granted = window.approve({hello.id, hello.name, hello.wanted, stream.address(), !hello.share.empty(),
+            x::xid::Rights(window.store.folder()).list()});
     } catch (const std::exception&) {
         granted.reset(); // the dialog failed: refused
     }
