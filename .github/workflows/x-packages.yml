@@ -1,8 +1,11 @@
 name: x - Packages (CI/CD)
 
-# Packages of the calling project (target package_release): RPM, DEB and Arch, plus the mingw64- ones,
-# checked, uploaded as artifacts, their RPM signed (the artifacts are what x-release.yml attaches), then
-# published on its gh-pages (fedora/, debian/, arch/).
+# Packages of the calling project (target package_release): RPM, DEB and Arch, plus the mingw64- ones. Each Linux
+# format is built in its own distribution (RPM Fedora, DEB Debian 13 trixie, Arch Arch Linux), then installed in a
+# clean container of it, where every package must list files and every program answer '--version'. Uploaded as
+# artifacts, their RPM signed (the artifacts are what x-release.yml attaches), then published on its gh-pages
+# (fedora/, debian/, arch/).
+# DEB and Arch: libutils and libx are built from their sources (ci/scripts/build-deps.sh).
 # Windows: windows-bundle gives the zip, windows-setup its installer, which is installed, run and uninstalled on a
 # Windows runner before anything is signed, published or released.
 # Secrets: GPG_PRIVATE_KEY (base64), GPG_KEY_ID, GPG_PASSPHRASE; without them the RPM stay unsigned.
@@ -26,6 +29,32 @@ on:
         required: true
       dependencies:
         description: "Fedora packages the Linux build needs, space separated"
+        type: string
+        default: ""
+      debian:
+        type: boolean
+        default: true
+      debian-dependencies:
+        description: "Debian packages the build needs beside those of libx, space separated"
+        type: string
+        default: ""
+      debian-image:
+        description: "Oldest Debian with Qt 6.5 (x::ui) and a compiler building libutils and libx"
+        type: string
+        default: debian:trixie
+      arch:
+        type: boolean
+        default: true
+      arch-dependencies:
+        description: "Arch Linux packages the build needs beside those of libx, space separated"
+        type: string
+        default: ""
+      meta-packages:
+        description: "Packages of 'packages' which install no file, space separated, without the -pre suffix"
+        type: string
+        default: ""
+      install-check:
+        description: "Bash commands run once the packages are installed in the clean container; empty: '<name> --version' for each one of 'packages'"
         type: string
         default: ""
       windows-bundle:
@@ -128,7 +157,8 @@ jobs:
           STABLE: ${{ inputs.stable }}
         run: |
           set -euo pipefail
-          cmake -S . -B build -D"$STABLE_OPTION=$STABLE" -DPACKAGE_RELEASE="$GITHUB_RUN_NUMBER"
+          cmake -S . -B build -D"$STABLE_OPTION=$STABLE" -DPACKAGE_RELEASE="$GITHUB_RUN_NUMBER" \
+            -DX_PACKAGE_FORMATS=RPM
           cmake --build build --target package_release --parallel "$(nproc)"
         timeout-minutes: 40
 
@@ -137,17 +167,312 @@ jobs:
           PACKAGES: ${{ inputs.packages }}
         run: |
           read -ra packages <<< "$PACKAGES"
-          bash .libx/ci/scripts/check-packages.sh build deb,pkg.tar.zst "${packages[@]}"
+          bash .libx/ci/scripts/check-packages.sh build rpm "${packages[@]}"
 
       - name: Upload compiled packages
         uses: actions/upload-artifact@v6
         with:
-          name: compiled-packages
-          path: |
-            build/*.rpm
-            build/*.deb
-            build/*.pkg.tar.zst
+          name: linux-packages-rpm
+          path: build/*.rpm
           retention-days: 1
+
+  linux-deb:
+    if: inputs.debian
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: ${{ inputs.debian-image }}
+
+    steps:
+      - name: Install git
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git ca-certificates
+
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Checkout the CI scripts
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .libx
+
+      - name: Cache libutils and libx
+        uses: actions/cache@v5
+        with:
+          path: .x-deps
+          key: x-deps-debian-${{ job.workflow_sha }}
+
+      - name: Install the dependencies, libutils and libx
+        env:
+          DEPENDENCIES: ${{ inputs.debian-dependencies }}
+          SELF: ${{ github.repository == job.workflow_repository }}
+        run: |
+          set -euo pipefail
+          read -ra packages <<< "$DEPENDENCIES"
+          if [[ "$SELF" != true ]]; then
+            export LIBX_SOURCE="$PWD/.libx"
+          fi
+          bash .libx/ci/scripts/build-deps.sh .x-deps "${packages[@]}"
+        timeout-minutes: 60
+
+      - name: Build packages (Release)
+        env:
+          STABLE_OPTION: ${{ inputs.stable-option }}
+          STABLE: ${{ inputs.stable }}
+        run: |
+          set -euo pipefail
+          cmake -S . -B build -D"$STABLE_OPTION=$STABLE" -DPACKAGE_RELEASE="$GITHUB_RUN_NUMBER" \
+            -DX_PACKAGE_FORMATS=DEB
+          cmake --build build --target package_release --parallel "$(nproc)"
+        timeout-minutes: 60
+
+      - name: Check packages
+        env:
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          read -ra packages <<< "$PACKAGES"
+          bash .libx/ci/scripts/check-packages.sh build deb "${packages[@]}"
+
+      - name: Upload compiled packages
+        uses: actions/upload-artifact@v6
+        with:
+          name: linux-packages-debian
+          path: build/*.deb
+          retention-days: 1
+
+      # libutils is in no repository of the distribution: the clean container gets the packages built here
+      - name: Upload the libutils packages
+        if: github.repository == job.workflow_repository
+        uses: actions/upload-artifact@v6
+        with:
+          name: libutils-debian
+          path: .x-deps/libutils/*.deb
+          include-hidden-files: true
+          retention-days: 1
+
+  linux-arch:
+    if: inputs.arch
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: archlinux:latest
+
+    steps:
+      - name: Install git
+        run: pacman -Syu --noconfirm --needed git
+
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Checkout the CI scripts
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .libx
+
+      - name: Cache libutils and libx
+        uses: actions/cache@v5
+        with:
+          path: .x-deps
+          key: x-deps-arch-${{ job.workflow_sha }}
+
+      - name: Install the dependencies, libutils and libx
+        env:
+          DEPENDENCIES: ${{ inputs.arch-dependencies }}
+          SELF: ${{ github.repository == job.workflow_repository }}
+        run: |
+          set -euo pipefail
+          read -ra packages <<< "$DEPENDENCIES"
+          if [[ "$SELF" != true ]]; then
+            export LIBX_SOURCE="$PWD/.libx"
+          fi
+          bash .libx/ci/scripts/build-deps.sh .x-deps "${packages[@]}"
+        timeout-minutes: 60
+
+      - name: Build packages (Release)
+        env:
+          STABLE_OPTION: ${{ inputs.stable-option }}
+          STABLE: ${{ inputs.stable }}
+        run: |
+          set -euo pipefail
+          cmake -S . -B build -D"$STABLE_OPTION=$STABLE" -DPACKAGE_RELEASE="$GITHUB_RUN_NUMBER" \
+            -DX_PACKAGE_FORMATS=ARCH
+          cmake --build build --target package_release --parallel "$(nproc)"
+        timeout-minutes: 60
+
+      - name: Check packages
+        env:
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          read -ra packages <<< "$PACKAGES"
+          bash .libx/ci/scripts/check-packages.sh build pkg.tar.zst "${packages[@]}"
+
+      - name: Upload compiled packages
+        uses: actions/upload-artifact@v6
+        with:
+          name: linux-packages-arch
+          path: build/*.pkg.tar.zst
+          retention-days: 1
+
+      # libutils is in no repository of the distribution: the clean container gets the packages built here
+      - name: Upload the libutils packages
+        if: github.repository == job.workflow_repository
+        uses: actions/upload-artifact@v6
+        with:
+          name: libutils-arch
+          path: .x-deps/libutils/*.pkg.tar.zst
+          include-hidden-files: true
+          retention-days: 1
+
+  check-rpm:
+    needs: linux
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: fedora:44
+
+    steps:
+      - name: Install git
+        run: dnf install -y -q git
+
+      - name: Checkout the calling repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Checkout the CI scripts
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .libx
+
+      - name: Download the packages
+        uses: actions/download-artifact@v7
+        with:
+          name: linux-packages-rpm
+          path: .packages
+
+      - name: Add the libx package source
+        run: bash .libx/ci/scripts/add-package-source.sh
+
+      - name: Install in a clean container and run
+        env:
+          PACKAGES: ${{ inputs.packages }}
+          META_PACKAGES: ${{ inputs.meta-packages }}
+          INSTALL_CHECK: ${{ inputs.install-check }}
+        run: bash .libx/ci/scripts/check-install.sh rpm .packages
+
+  check-deb:
+    needs: linux-deb
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: ${{ inputs.debian-image }}
+
+    steps:
+      - name: Install git
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git ca-certificates
+
+      - name: Checkout the calling repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Checkout the CI scripts
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .libx
+
+      - name: Download the packages
+        uses: actions/download-artifact@v7
+        with:
+          name: linux-packages-debian
+          path: .packages
+
+      - name: Download the libutils packages
+        if: github.repository == job.workflow_repository
+        uses: actions/download-artifact@v7
+        with:
+          name: libutils-debian
+          path: .libutils
+
+      - name: Install in a clean container and run
+        env:
+          PACKAGES: ${{ inputs.packages }}
+          META_PACKAGES: ${{ inputs.meta-packages }}
+          INSTALL_CHECK: ${{ inputs.install-check }}
+        run: bash .libx/ci/scripts/check-install.sh deb .packages "$([[ -d .libutils ]] && echo .libutils || true)"
+
+  check-arch:
+    needs: linux-arch
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: archlinux:latest
+
+    steps:
+      - name: Install git
+        run: pacman -Syu --noconfirm --needed git
+
+      - name: Checkout the calling repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Checkout the CI scripts
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .libx
+
+      - name: Download the packages
+        uses: actions/download-artifact@v7
+        with:
+          name: linux-packages-arch
+          path: .packages
+
+      - name: Download the libutils packages
+        if: github.repository == job.workflow_repository
+        uses: actions/download-artifact@v7
+        with:
+          name: libutils-arch
+          path: .libutils
+
+      - name: Install in a clean container and run
+        env:
+          PACKAGES: ${{ inputs.packages }}
+          META_PACKAGES: ${{ inputs.meta-packages }}
+          INSTALL_CHECK: ${{ inputs.install-check }}
+        run: bash .libx/ci/scripts/check-install.sh arch .packages "$([[ -d .libutils ]] && echo .libutils || true)"
 
   windows:
     if: inputs.windows
@@ -214,7 +539,7 @@ jobs:
           PACKAGES: ${{ inputs.mingw-packages }}
         run: |
           read -ra packages <<< "$PACKAGES"
-          bash .libx/ci/scripts/check-packages.sh build deb "${packages[@]}"
+          bash .libx/ci/scripts/check-packages.sh build rpm,deb "${packages[@]}"
 
       - name: Bundle the program (zip with its DLLs)
         if: inputs.windows-bundle != ''
@@ -295,9 +620,11 @@ jobs:
 
   # A job of its own: the secrets never reach the one running the build of the project
   sign:
-    needs: [linux, windows, windows-smoke]
+    needs: [linux, linux-deb, linux-arch, check-rpm, check-deb, check-arch, windows, windows-smoke]
     if: >-
-      !cancelled() && needs.linux.result == 'success'
+      !cancelled() && needs.check-rpm.result == 'success'
+      && (needs.check-deb.result == 'success' || (!inputs.debian && needs.check-deb.result == 'skipped'))
+      && (needs.check-arch.result == 'success' || (!inputs.arch && needs.check-arch.result == 'skipped'))
       && (needs.windows.result == 'success' || needs.windows.result == 'skipped')
       && (needs.windows-smoke.result == 'success' || needs.windows-smoke.result == 'skipped')
     runs-on: ${{ inputs.runner }}
@@ -319,7 +646,8 @@ jobs:
       - name: Download the Linux packages
         uses: actions/download-artifact@v7
         with:
-          name: compiled-packages
+          pattern: linux-packages-*
+          merge-multiple: true
           path: linux
 
       - name: Download the Windows packages
@@ -339,13 +667,11 @@ jobs:
           mkdir -p linux windows
           bash .libx/ci/scripts/sign-rpms.sh linux windows
 
-      - name: Replace the Linux packages by the signed ones
-        if: steps.sign.outputs.signed == 'true'
+      - name: Upload the Linux packages (RPM signed)
         uses: actions/upload-artifact@v6
         with:
           name: compiled-packages
           path: linux/*
-          overwrite: true
           retention-days: 1
 
       - name: Replace the Windows packages by the signed ones
@@ -360,7 +686,7 @@ jobs:
   publish:
     needs: [linux, windows, windows-smoke, sign]
     if: >-
-      !cancelled() && inputs.publish && needs.linux.result == 'success' && needs.sign.result == 'success'
+      !cancelled() && inputs.publish && needs.sign.result == 'success'
       && (needs.windows.result == 'success' || needs.windows.result == 'skipped')
       && (needs.windows-smoke.result == 'success' || needs.windows-smoke.result == 'skipped')
     runs-on: ${{ inputs.runner }}

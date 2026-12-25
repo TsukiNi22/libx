@@ -48,7 +48,7 @@ curl -fsSL https://raw.githubusercontent.com/TsukiNi22/libx/main/setup.sh | bash
 ```
 
 > [!WARNING]
-> Debian / Ubuntu: the packages can't be used yet. `apt` can't install the libutils 5 packages `libx` needs, and static libraries built on Fedora need its recent libstdc++ and nlohmann/json. Build libutils and `libx` from their sources meanwhile.
+> Debian / Ubuntu: the packages can't be used yet. `apt` can't install the libutils 5 packages `libx` needs, and Build libutils and `libx` from their sources meanwhile (`x-packages.yml` does so for the DEB of an application).
 
 CI of an application (job running as root in a Fedora container): signed repositories of libx and libutils,
 key pinned in this repository. The `x-unit-tests` and `x-packages` workflows add them by themselves.
@@ -116,6 +116,11 @@ ctest --test-dir build --output-on-failure
 | `[build]` in the commit message | and the pre-release packages |
 | tag `vX.Y.Z-pre` | tests, pre-release packages, GitHub pre-release |
 | tag `vX.Y.Z` | tests, stable packages, GitHub release |
+
+`x-packages.yml` builds each format in its own distribution: RPM on Fedora, DEB on Debian 13 (trixie, the oldest
+Debian with Qt 6.5), Arch packages on Arch Linux. Each package is then installed in a clean container, must hold files
+(unless listed in `meta-packages`) and `<name> --version` must run (`install-check` replaces it). What a build needs
+beside libx goes in `dependencies` (Fedora), `debian-dependencies` and `arch-dependencies`.
 
 ## License
 [MIT](LICENSE), third party code in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md).

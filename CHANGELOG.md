@@ -44,8 +44,13 @@ a computer, and Windows installers.
 - CMake: `x_windows_resources`, `x_exception_header`, `x_setup_script`
 - CI: Windows `setup.exe` (NSIS) with its smoke test, inputs `windows-setup`, `windows-smoke`, `windows-gui` of
   `x-packages.yml`
+- CI: install proof of every Linux format in a clean container of its distribution, inputs `debian`,
+  `debian-dependencies`, `debian-image`, `arch`, `arch-dependencies`, `meta-packages`, `install-check` of
+  `x-packages.yml`; CMake: `X_PACKAGE_FORMATS`, `META` of `x_package`
 
 ### Changed
+- CI: each package format is built in its own distribution (RPM on Fedora, DEB on Debian 13 trixie, Arch packages on
+  Arch Linux), its dependencies computed there; `compiled-packages` still holds all the Linux packages
 - The packages and `find_package(libx)` require libutils 5.3.0 or newer (the `-pre` packages for now): the libraries
   do not link with an older one. Arch packages depend on the `-pre` ones
 - `desktop` needs libpng, and uses libjpeg when it is there; screen pictures of GNOME need the PipeWire headers at build
@@ -55,6 +60,8 @@ a computer, and Windows installers.
 - `run_attached` and `Command` start the `.cmd` and `.bat` files found in the PATH on Windows
 
 ### Fixed
+- Packaging: the Arch package of a project without install components held no file (now an error unless the package
+  is declared `META`); the DEB packages, built on Fedora, asked for libraries Debian does not have
 - `x::net`: a program started while a connection was accepted could inherit it: every socket is closed to the programs
   started from its creation
 - Exception header generator and clipboard text on Windows, pairing codes typed with blanks, tables too low in `x::ui`
