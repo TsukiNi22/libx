@@ -36,7 +36,7 @@ _nodiscard static std::optional<x::net::Socket> open(const std::string& address,
     }
 }
 
-static void pause(void)
+static void back_off(void)
 {
     std::this_thread::sleep_for(std::chrono::milliseconds(2));
 }
@@ -49,7 +49,7 @@ _nodiscard static bool write_all(x::net::Socket& socket, std::string_view data, 
 
         data.remove_prefix(written);
         if (io == x::net::Io::Gone || std::chrono::steady_clock::now() > deadline) return false;
-        if (io == x::net::Io::Later) pause();
+        if (io == x::net::Io::Later) back_off();
     }
     return true;
 }
@@ -66,7 +66,7 @@ _nodiscard std::string x::testkit::exchange(const std::uint16_t port, std::strin
         const x::net::Io io = socket->read(answer);
 
         if (io == x::net::Io::Gone) break;
-        if (io == x::net::Io::Later) pause();
+        if (io == x::net::Io::Later) back_off();
     }
     return answer;
 }
@@ -93,7 +93,7 @@ _nodiscard std::string x::testkit::tls_exchange(const std::uint16_t port, std::s
 
         if (!network.empty() && !session.feed(network, answer)) break;
         if (io == x::net::Io::Gone) break;
-        if (io == x::net::Io::Later) pause();
+        if (io == x::net::Io::Later) back_off();
     }
     return answer;
 }
@@ -123,7 +123,7 @@ _nodiscard bool x::testkit::wait_for(const std::function<bool(void)>& condition,
 
     while (!condition()) {
         if (std::chrono::steady_clock::now() >= deadline) return false;
-        pause();
+        back_off();
     }
     return true;
 }
