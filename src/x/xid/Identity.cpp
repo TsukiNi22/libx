@@ -182,7 +182,7 @@ _nodiscard static std::string issue(EVP_PKEY* subject, EVP_PKEY* signer, X509* d
         && add_extension(certificate.get(), above, NID_authority_key_identifier, "keyid:always");
 
     if (device) {
-        done = done && add_extension(certificate.get(), above, NID_subject_alt_name, X_XID_APP_URI + app)
+        done = done && add_extension(certificate.get(), above, NID_subject_alt_name, "URI:" X_XID_APP_URI + app)
             && add_extension(certificate.get(), above, NID_ext_key_usage, "clientAuth,serverAuth");
     }
     if (!done || ::X509_sign(certificate.get(), signer, ::EVP_sha256()) <= 0) fail("Certificate generation failed");
