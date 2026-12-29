@@ -94,27 +94,29 @@ _hot static bool press_dead(std::vector<x::desktop::KeyTap>& taps, const x::desk
 }
 
 // No key types it: the unicode input of gtk / ibus (ctrl + shift + u, the hex code, space)
-_cold static void press_code(std::vector<x::desktop::KeyTap>& taps, const x::desktop::Layout& layout, const char32_t character)
+_cold static bool press_code(std::vector<x::desktop::KeyTap>& taps, const x::desktop::Layout& layout, const char32_t character)
 {
     const std::string hex = std::format("{:x}", static_cast<std::uint32_t>(character));
 
     for (const char digit: hex)
-        if (!layout.find(static_cast<char32_t>(digit))) return;
+        if (!layout.find(static_cast<char32_t>(digit))) return false;
     taps.push_back({{EV_LEFTCTRL, true}, {EV_LEFTSHIFT, true}, {EV_U, true}, {EV_U, false}, {EV_LEFTSHIFT, false}, {EV_LEFTCTRL, false}});
     for (const char digit: hex)
         taps.push_back(press(*layout.find(static_cast<char32_t>(digit))));
     taps.push_back(press({EV_SPACE, false, false}));
+    return true;
 }
 
 //----------------------------------------------------------------//
 /* FUNCTION */
 
-std::vector<x::desktop::KeyTap> x::desktop::plan_text(const x::desktop::Layout& layout, std::string_view text)
+std::vector<x::desktop::KeyTap> x::desktop::plan_text(const x::desktop::Layout& layout, std::string_view text, std::size_t* dropped)
 {
     const std::u32string characters = x::app::to_utf32(text);
     std::vector<x::desktop::KeyTap> taps;
 
     taps.reserve(characters.size());
+    std::size_t lost = 0;
     for (std::size_t i = 0; i < characters.size(); ++i) {
         const char32_t character = characters[i];
         if (character == U'\r' && i + 1 < characters.size() && characters[i + 1] == U'\n') continue; // the "\n" types the Enter
@@ -128,11 +130,13 @@ std::vector<x::desktop::KeyTap> x::desktop::plan_text(const x::desktop::Layout& 
         if (!layout.isLoaded()) {
             const std::optional<x::desktop::TextKey> key = x::desktop::text_key(character);
             if (key) taps.push_back(press({x::desktop::key_info(key->code)->evdev, key->shift, false}));
+            else ++lost;
             continue;
         }
 
         if (const std::optional<x::desktop::LayoutKey> key = layout.find(character)) {taps.push_back(press(*key)); continue;}
-        if (!press_dead(taps, layout, character)) press_code(taps, layout, character);
+        if (!press_dead(taps, layout, character) && !press_code(taps, layout, character)) ++lost;
     }
+    if (dropped != nullptr) *dropped = lost;
     return taps;
 }

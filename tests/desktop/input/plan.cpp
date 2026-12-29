@@ -32,7 +32,10 @@ static x::desktop::KeyTap tap(const int evdev)
 
 TEST(PlanText, UsLayoutWhenUnknown)
 {
-    const std::vector<x::desktop::KeyTap> taps = x::desktop::plan_text(x::desktop::Layout(), "aA\r\n\t é");
+    std::size_t dropped = 0;
+    const std::vector<x::desktop::KeyTap> taps = x::desktop::plan_text(x::desktop::Layout(), "aA\r\n\t é", &dropped);
+
+    EXPECT_EQ(dropped, 1u); // told, not lost unseen
 
     ASSERT_EQ(taps.size(), 5u); // "é" is not of the US layout
     EXPECT_EQ(taps[0], tap(30));
@@ -83,5 +86,7 @@ TEST(PlanText, UnicodeInputForTheRest)
     EXPECT_EQ(taps[0], (x::desktop::KeyTap{{29, true}, {42, true}, {22, true}, {22, false}, {42, false}, {29, false}}));
     EXPECT_EQ(taps[1], tap(3));
     EXPECT_EQ(taps[5], tap(57));
-    EXPECT_TRUE(x::desktop::plan_text(layout, "é").empty()); // U+00E9: no key for "e" and "9"
+    std::size_t dropped = 0;
+    EXPECT_TRUE(x::desktop::plan_text(layout, "é", &dropped).empty()); // U+00E9: no key for "e" and "9"
+    EXPECT_EQ(dropped, 1u);
 }

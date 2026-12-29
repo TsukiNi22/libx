@@ -77,7 +77,7 @@ class IInjector {
         _hot virtual void text(std::string_view text) = 0; // UTF-8, whatever the layout
         _cold virtual void releaseAll(void) = 0;
         _cold _nodiscard virtual std::string name(void) const = 0; // "uinput", "xtest", "sendinput", "cgevent"
-        _cold _nodiscard virtual std::string error(void) const = 0; // of the last failed write, "" = none
+        _cold _nodiscard virtual std::string error(void) const = 0; // last failed write, or text() not typed whole, "" = none
 
         // ------------ Function ---------- //
         /* layout of the session, "" = unknown */

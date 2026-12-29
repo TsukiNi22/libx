@@ -69,6 +69,7 @@ class UInputInjector final: public x::desktop::IInjector {
         const x::desktop::InjectorOptions _options;
         const x::desktop::Layout _layout;
         std::string _error;
+        std::size_t _dropped = 0; // characters of the last text with no key
         std::atomic<bool> _frozen{false};
         int _pointer = -1;
         int _keyboard = -1;
@@ -343,7 +344,14 @@ void UInputInjector::key(std::string_view code, const bool down)
 
 void UInputInjector::text(std::string_view text)
 {
-    for (const x::desktop::KeyTap& tap: x::desktop::plan_text(this->_layout, text)) {
+    std::size_t dropped = 0;
+    const std::vector<x::desktop::KeyTap> taps = x::desktop::plan_text(this->_layout, text, &dropped);
+
+    {
+        std::lock_guard<std::mutex> lock(this->_lock);
+        this->_dropped = dropped;
+    }
+    for (const x::desktop::KeyTap& tap: taps) {
         if (this->_frozen.load()) return;
         Batch batch = {this->_keyboard, {}, true};
         for (const x::desktop::KeyStep& step: tap) {
@@ -376,6 +384,8 @@ std::string UInputInjector::error(void) const
     std::lock_guard<std::mutex> lock(this->_lock);
 
     if (this->_frozen.load()) return FROZEN;
+    if (this->_error.empty() && this->_dropped != 0)
+        return std::to_string(this->_dropped) + " character(s) of the text cannot be typed with this keyboard layout";
     return this->_error;
 }
 

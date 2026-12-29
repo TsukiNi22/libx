@@ -25,6 +25,7 @@ File Description:
     #include <utils/utils.hpp>  // _hot, _nodiscard
     #include "Layout.hpp"       // x::desktop::Layout
     #include <string_view>      // std::string_view
+    #include <cstddef>          // std::size_t
     #include <vector>           // std::vector
 
 namespace x::desktop { // namespace start
@@ -46,7 +47,8 @@ using KeyTap = std::vector<x::desktop::KeyStep>; // one character: a few balance
 /* PROTOTYPE */
 
 // Layout loaded: its keys, its dead keys, ctrl + shift + u for the rest. Else ASCII through the US layout
-_hot _nodiscard std::vector<x::desktop::KeyTap> plan_text(const x::desktop::Layout& layout, std::string_view text);
+// `dropped`: the characters with no way to be typed, none of them in the result
+_hot _nodiscard std::vector<x::desktop::KeyTap> plan_text(const x::desktop::Layout& layout, std::string_view text, std::size_t* dropped = nullptr);
 
 } // namespace end
 
