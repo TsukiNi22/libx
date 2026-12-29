@@ -65,7 +65,8 @@ case "$format" in
             printf '\n[x-dependencies]\nSigLevel = Optional TrustAll\nServer = file://%s\n' "$repository" >> /etc/pacman.conf
         fi
         pacman -Syu --noconfirm > /dev/null
-        pacman -U --noconfirm "${files[@]}"
+        # cdparanoia (a dependency of OpenCV) and the libutils dev package both own usr/include/utils.h
+        pacman -U --noconfirm --overwrite usr/include/utils.h "${files[@]}"
         ;;
 esac
 

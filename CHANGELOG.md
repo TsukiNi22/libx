@@ -26,6 +26,7 @@ Fixes of the X11 backends, of `setup.sh` and of the shared workflows. No API cha
   `IScreen::grabWindow` refuses a window which is not shown
 
 ### Fixed
+- CI: the Arch install check of a package whose dependencies hold OpenCV failed on a file two packages own
 - `x::desktop`, X11: closing an input, capture, clipboard or screen backend no longer crashes (the libraries
   of the X server are never unloaded)
 - `x::desktop`, X11: a character the keyboard layout lacks is typed (a free key takes it for the time of the
