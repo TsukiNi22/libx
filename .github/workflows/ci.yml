@@ -4,7 +4,7 @@ name: CI/CD
 # 'uses: TsukiNi22/libx/.github/workflows/x-<name>.yml@<tag>' and 'secrets: inherit'
 on:
   push:
-    branches: [main]
+    branches: [main, '0.8'] # 0.8 carries the next version: every job, nothing published
     tags: ['v*']
 
 permissions:
@@ -278,7 +278,7 @@ jobs:
 
   docs:
     needs: decide
-    if: needs.decide.outputs.ignore == 'false' && github.ref_type == 'branch'
+    if: needs.decide.outputs.ignore == 'false' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/x-docs.yml
     with:
       exclude: dev
