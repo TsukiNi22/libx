@@ -75,6 +75,10 @@ renamed.
 - Package sites (`ci/scripts/prune-packages.sh`, one rule for every app): kept are the 5 last major releases, the 3
   last minor ones, the last fix, the last pre-release, the newest of each package and what a kept package requires.
   `x-packages.yml` removes the rest with `prune: true`, else it only lists it
+- Packages: no distribution version written by hand. The supported releases are read at each run, packages are proven
+  on each of them, and the site holds one copy of each package with the metadata of every Fedora version, old
+  addresses kept (`ci/packages`, workflow `Packages - Repository (CD)`, input `debian-floor` of `x-packages.yml`)
+- `setup.sh --pre` installs the pre-release channel; a Fedora newer than the repository uses the newest one served
 - Android shell: the theme of the application follows the one of the system (pages stayed dark on a light phone)
 - Web theme: the button of a file field is styled, a row of the top bar no longer wraps, a bar which wraps grows
 

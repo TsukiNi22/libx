@@ -2,7 +2,9 @@
 # Register the libx package repository (and the libutils one it depends on), then install libx
 set -euo pipefail
 
-NAME="libx"
+NAME="libx"    # package repository
+PACKAGE="libx" # global package, read by ci/packages/check-install.sh too
+CHANNEL=""     # "-pre" with --pre
 SUDO="sudo"
 INSTALL=false
 PREFIX="" # "mingw64-" with --windows
@@ -11,8 +13,9 @@ PREFIX="" # "mingw64-" with --windows
 # Parse arguments
 # =========================
 usage() {
-    echo "Usage: $0 [--install] [--windows] [--no-sudo]"
+    echo "Usage: $0 [--install] [--pre] [--windows] [--no-sudo]"
     echo "  --install   Install $NAME once its repository is registered"
+    echo "  --pre       With --install: the pre-release packages"
     echo "  --windows   With --install: the MinGW packages (cross build for Windows)"
     echo "  --no-sudo   Run without sudo (requires the script to be run as root already)"
     exit "${1:-1}"
@@ -21,6 +24,7 @@ usage() {
 for arg in "$@"; do
     case "$arg" in
         --install) INSTALL=true ;;
+        --pre) CHANNEL="-pre" ;;
         --windows) PREFIX="mingw64-" ;;
         --no-sudo) SUDO="" ;;
         -h | --help) usage 0 ;;
@@ -58,12 +62,46 @@ is_arch_based() {
 # Repositories (<name> of TsukiNi22.github.io/<name>)
 # =========================
 url() {
-    echo "https://tsukini22.github.io/$1"
+    if [[ "$1" == "$NAME" && -n "${PACKAGES_URL:-}" ]]; then
+        echo "$PACKAGES_URL" # PACKAGES_URL: another copy of the repository
+    else
+        echo "https://tsukini22.github.io/$1"
+    fi
 }
 
 add_rpm_repo() {
-    $SUDO curl -fsSL -o "/etc/yum.repos.d/$1.repo" "$(url "$1")/$1.repo"
+    local file="/etc/yum.repos.d/$1.repo"
+
+    $SUDO curl -fsSL -o "$file" "$(url "$1")/$1.repo"
+    # the .repo of a repository holds its published address
+    if [[ "$1" == "$NAME" && -n "${PACKAGES_URL:-}" ]]; then
+        $SUDO sed -i -E "s#^(baseurl|gpgkey)=.*/(fedora/|RPM-GPG-KEY)#\1=$PACKAGES_URL/\2#" "$file"
+    fi
     $SUDO rpm --import "$(url "$1")/RPM-GPG-KEY-tsukini"
+    serve_fedora "$1" "$file"
+}
+
+# served <repository url> <fedora version>: the repository has packages for it
+served() {
+    curl -fsI -o /dev/null "$1/fedora/$2/$(uname -m)/repodata/repomd.xml"
+}
+
+# serve_fedora <name> <.repo file>: a repository with nothing for this Fedora yet is read from the newest older one
+serve_fedora() {
+    [[ "$OS_ID" == fedora ]] || return 0
+    local repository version older
+    repository="$(url "$1")"
+    version="$(rpm -E %fedora)"
+
+    served "$repository" "$version" && return 0
+    for older in $((version - 1)) $((version - 2)) $((version - 3)); do
+        if served "$repository" "$older"; then
+            echo "Warning: $1 has no packages for Fedora $version yet: those of Fedora $older are used." >&2
+            $SUDO sed -i "s#/fedora/[$]releasever/#/fedora/$older/#" "$2"
+            return 0
+        fi
+    done
+    echo "Warning: $1 has no packages for Fedora $version ($(uname -m)), the installation will probably fail." >&2
 }
 
 add_deb_repo() {
@@ -95,7 +133,7 @@ add_arch_repo() {
 if is_rpm_based; then
     add_rpm_repo libutils
     add_rpm_repo "$NAME"
-    command="$SUDO dnf install -y ${PREFIX}$NAME"
+    command="$SUDO dnf install -y ${PREFIX}$PACKAGE$CHANNEL"
 elif is_deb_based; then
     # built on Debian 13: older systems have neither its C library nor Qt 6.5
     OS_VERSION="$(. /etc/os-release && echo "${VERSION_ID:-0}")"
@@ -107,7 +145,7 @@ elif is_deb_based; then
     add_deb_repo "$NAME" # with the libutils it needs
     if [[ -n "$PREFIX" ]]; then add_deb_repo libutils; fi
     $SUDO apt-get update
-    command="$SUDO apt-get install -y ${PREFIX}$NAME"
+    command="$SUDO apt-get install -y ${PREFIX}$PACKAGE$CHANNEL"
 elif is_arch_based; then
     if [[ -n "$PREFIX" ]]; then
         echo "Error: no Windows (mingw64-) packages for Arch based distributions." >&2
@@ -116,7 +154,7 @@ elif is_arch_based; then
     add_arch_repo libutils
     add_arch_repo "$NAME"
     $SUDO pacman -Sy
-    command="$SUDO pacman -S --noconfirm $NAME"
+    command="$SUDO pacman -S --noconfirm $PACKAGE$CHANNEL"
 else
     echo "Error: unsupported distribution (ID=$OS_ID, ID_LIKE=$OS_ID_LIKE)." >&2
     echo "Supported: Fedora/RHEL-based (rpm), Debian/Ubuntu-based (deb) and Arch-based (pacman)." >&2

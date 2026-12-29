@@ -1,0 +1,166 @@
+name: Packages - Repository (CD)
+
+# Package repository (gh-pages): one copy of each package, the metadata of every supported Fedora and one apt suite
+# for Debian / Ubuntu (ci/packages/repo.sh), then the installation from the published site on each of them.
+# Called by Build - Packages, every week (a new Fedora appears without a release) and by hand.
+on:
+  workflow_call:
+    inputs:
+      artifacts:
+        description: 'Add the compiled-packages* artifacts of the run'
+        type: boolean
+        default: false
+  workflow_dispatch: # By hand, or by Sync Packages of the gh-pages branch
+  schedule:
+    - cron: '17 4 * * 1'
+
+jobs:
+  plan:
+    # Don't run on template repository
+    if: github.repository != 'TsukiNi22/cpp_project_template'
+    runs-on: ${{ vars.RUNNER }}
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: ghcr.io/tsukini22/ci:latest
+
+    outputs:
+      fedora_versions: ${{ steps.plan.outputs.fedora_versions }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      url: ${{ steps.plan.outputs.url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Supported distributions
+        id: plan
+        run: |
+          set -euo pipefail
+          source ci/packages/packages.sh
+          python3 ci/packages/releases.py plan --floor "$PKG_DEB_FLOOR" --github >> "$GITHUB_OUTPUT"
+          url="${{ vars.PACKAGES_URL }}"
+          echo "url=${url:-https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}}" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: plan
+    permissions:
+      contents: write
+    concurrency:
+      group: packages-repo-${{ github.repository }}
+      cancel-in-progress: false # queue the publications, never cancel one
+
+    runs-on: ${{ vars.RUNNER }}
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: ghcr.io/tsukini22/package:latest
+
+    outputs:
+      manifest: ${{ steps.index.outputs.manifest }}
+      published: ${{ steps.index.outputs.published }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          path: src
+
+      - name: Checkout repository - gh-pages
+        uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+          path: gh-pages
+          fetch-depth: 1
+
+      - name: Download compiled packages
+        if: inputs.artifacts
+        uses: actions/download-artifact@v7
+        with:
+          pattern: compiled-packages*
+          merge-multiple: true
+          path: incoming
+
+      - name: Import GPG key
+        run: |
+          set -euo pipefail
+          echo "${{ secrets.GPG_PRIVATE_KEY }}" | base64 -d | gpg --batch --import
+          echo "allow-loopback-pinentry" >> ~/.gnupg/gpg-agent.conf
+          echo "pinentry-mode loopback" >> ~/.gnupg/gpg.conf
+
+      - name: Sign, store and index the packages
+        id: index
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          FEDORA_VERSIONS: ${{ needs.plan.outputs.fedora_versions }}
+        run: |
+          set -euo pipefail
+          if [ -d incoming ]; then
+            bash src/ci/packages/repo.sh gh-pages incoming
+          else
+            bash src/ci/packages/repo.sh gh-pages
+          fi
+          echo "manifest=$(sha256sum gh-pages/packages.manifest | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          if grep -qE '\.(rpm|deb|pkg\.tar\.zst)$' gh-pages/packages.manifest; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit and push
+        working-directory: gh-pages
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to sync."
+            exit 0
+          fi
+          git commit -m "chore: sync packages from main (${{ github.sha }})"
+          # gh-pages can move meanwhile (docs or manual push): rebase on it and retry
+          for attempt in 1 2 3 4 5; do
+            if git push origin gh-pages; then
+              exit 0
+            fi
+            echo "Push refused: rebase on the new gh-pages and retry ($attempt/5)..."
+            git pull --rebase origin gh-pages
+          done
+          echo "::error title=Push::gh-pages not pushed after 5 attempts"
+          exit 1
+
+  # Installation from the published repository, on every supported distribution
+  check:
+    needs: [plan, publish]
+    if: needs.publish.outputs.published == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    continue-on-error: ${{ matrix.experimental }}
+
+    runs-on: ${{ vars.RUNNER }}
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: ${{ matrix.image }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Install, run and remove the packages
+        env:
+          EXPECTED_MANIFEST: ${{ needs.publish.outputs.manifest }}
+        run: bash ci/packages/check-install.sh "${{ needs.plan.outputs.url }}"
+        timeout-minutes: 40

@@ -1,10 +1,11 @@
 name: x - Packages (CI/CD)
 
 # Packages of the calling project (target package_release): RPM, DEB and Arch, plus the mingw64- ones. Each Linux
-# format is built in its own distribution (RPM Fedora, DEB Debian 13 trixie, Arch Arch Linux), then installed in a
-# clean container of it, where every package must list files and every program answer '--version'. Uploaded as
-# artifacts, their RPM signed (the artifacts are what x-release.yml attaches), then published on its gh-pages
-# (fedora/, debian/, arch/).
+# format is built in its own distribution (RPM Fedora, DEB the oldest supported Debian / Ubuntu at or after
+# debian-floor, Arch Arch Linux), then installed in a clean container of every supported release, where every package
+# must list files and every program answer '--version'. No release is written here: ci/packages/releases.py reads
+# them at each run. Uploaded as artifacts, their RPM signed (the artifacts are what x-release.yml attaches), then
+# published on its gh-pages, one copy of each package (ci/packages/repo.sh).
 # DEB and Arch: libutils and libx are built from their sources (ci/scripts/build-deps.sh).
 # Windows: windows-bundle gives the zip, windows-setup its installer, which is installed, run and uninstalled on a
 # Windows runner before anything is signed, published or released.
@@ -38,14 +39,18 @@ on:
         description: "Debian packages the build needs beside those of libx, space separated"
         type: string
         default: ""
+      debian-floor:
+        description: "Oldest Debian / Ubuntu able to build the project (13: Qt 6.5 of x::ui)"
+        type: string
+        default: debian:13
       debian-image:
-        description: "Oldest Debian with Qt 6.5 (x::ui) and a compiler building libutils and libx"
+        description: "Image the DEBs are built in; empty: the oldest supported release at or after debian-floor"
         type: string
-        default: debian:trixie
+        default: ""
       debian-check-images:
-        description: "Systems the DEBs are installed and proven on, a JSON list of images; empty string: debian-image"
+        description: "Systems the DEBs are proven on, a JSON list of images; empty: every supported Debian and Ubuntu"
         type: string
-        default: '[""]'
+        default: ""
       arch:
         type: boolean
         default: true
@@ -104,6 +109,10 @@ on:
         description: "Remove from gh-pages what ci/scripts/prune-packages.sh drops; false: its list only, in the log"
         type: boolean
         default: false
+    outputs:
+      fedora_versions:
+        description: "Fedora releases the repository serves"
+        value: ${{ jobs.plan.outputs.fedora_versions }}
     secrets:
       GPG_PRIVATE_KEY:
         required: false
@@ -113,7 +122,55 @@ on:
         required: false
 
 jobs:
+  # The supported releases, from their release data: what is built where and proven on what
+  plan:
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: ghcr.io/tsukini22/ci:latest
+
+    outputs:
+      deb_image: ${{ steps.plan.outputs.deb_image }}
+      deb_checks: ${{ steps.plan.outputs.deb_checks }}
+      rpm_checks: ${{ steps.plan.outputs.rpm_checks }}
+      fedora_oldest: ${{ steps.plan.outputs.fedora_oldest }}
+      fedora_versions: ${{ steps.plan.outputs.fedora_versions }}
+
+    steps:
+      - name: Checkout the CI scripts
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .libx
+
+      - name: Supported distributions
+        id: plan
+        env:
+          FLOOR: ${{ inputs.debian-floor }}
+          CHECKS: ${{ inputs.debian-check-images }}
+        run: |
+          set -euo pipefail
+          plan="$(python3 .libx/ci/packages/releases.py plan --floor "$FLOOR")"
+          PLAN="$plan" python3 -I - >> "$GITHUB_OUTPUT" <<'END'
+          import json, os
+          plan = json.loads(os.environ["PLAN"])
+          every = plan["matrix"]["include"]
+          fedora = [system for system in every if system["image"].startswith("fedora:")]
+          debian = [system for system in every if system["image"].startswith(("debian:", "ubuntu:"))]
+          if os.environ["CHECKS"]:
+              debian = [{"image": image, "experimental": False} for image in json.loads(os.environ["CHECKS"])]
+          for key in ("deb_image", "fedora_oldest", "fedora_versions"):
+              print(f"{key}={plan[key]}")
+          print("rpm_checks=" + json.dumps({"include": fedora}))
+          print("deb_checks=" + json.dumps({"include": debian}))
+          END
+
   linux:
+    needs: plan
     runs-on: ${{ inputs.runner }}
     defaults:
       run:
@@ -153,6 +210,16 @@ jobs:
           # a dependency can bring a newer libzstd than the zstd of the image: the cache save then fails
           dnf upgrade -y zstd
 
+      # An RPM runs on the release it is built on and on the newer ones
+      - name: Build image not newer than the oldest supported Fedora
+        env:
+          OLDEST: ${{ needs.plan.outputs.fedora_oldest }}
+        run: |
+          if [[ "$(rpm -E %fedora)" -gt "$OLDEST" ]]; then
+            echo "::error title=Image too new::built on Fedora $(rpm -E %fedora), Fedora $OLDEST is still supported"
+            exit 1
+          fi
+
       - name: Cache ccache
         uses: actions/cache@v5
         with:
@@ -187,6 +254,7 @@ jobs:
           retention-days: 1
 
   linux-deb:
+    needs: plan
     if: inputs.debian
     runs-on: ${{ inputs.runner }}
     defaults:
@@ -194,7 +262,7 @@ jobs:
         shell: bash
 
     container:
-      image: ${{ inputs.debian-image }}
+      image: ${{ inputs.debian-image || needs.plan.outputs.deb_image }}
 
     steps:
       - name: Install git
@@ -218,7 +286,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: .x-deps
-          key: x-deps-debian-${{ job.workflow_sha }}
+          key: x-deps-${{ inputs.debian-image || needs.plan.outputs.deb_image }}-${{ job.workflow_sha }}
 
       - name: Install the dependencies, libutils and libx
         env:
@@ -349,14 +417,18 @@ jobs:
           retention-days: 1
 
   check-rpm:
-    needs: linux
+    needs: [plan, linux]
     runs-on: ${{ inputs.runner }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.rpm_checks) }}
+    continue-on-error: ${{ matrix.experimental }}
     defaults:
       run:
         shell: bash
 
     container:
-      image: fedora:44
+      image: ${{ matrix.image }}
 
     steps:
       - name: Install git
@@ -391,18 +463,18 @@ jobs:
         run: bash .libx/ci/scripts/check-install.sh rpm .packages
 
   check-deb:
-    needs: linux-deb
+    needs: [plan, linux-deb]
     runs-on: ${{ inputs.runner }}
     strategy:
       fail-fast: false
-      matrix:
-        image: ${{ fromJSON(inputs.debian-check-images) }}
+      matrix: ${{ fromJSON(needs.plan.outputs.deb_checks) }}
+    continue-on-error: ${{ matrix.experimental }}
     defaults:
       run:
         shell: bash
 
     container:
-      image: ${{ matrix.image || inputs.debian-image }}
+      image: ${{ matrix.image }}
 
     steps:
       - name: Install git
@@ -709,11 +781,15 @@ jobs:
           retention-days: 1
 
   publish:
-    needs: [linux, windows, windows-smoke, sign]
+    needs: [plan, linux, windows, windows-smoke, sign]
     if: >-
       !cancelled() && inputs.publish && needs.sign.result == 'success'
       && (needs.windows.result == 'success' || needs.windows.result == 'skipped')
       && (needs.windows-smoke.result == 'success' || needs.windows-smoke.result == 'skipped')
+    concurrency:
+      group: packages-repo-${{ github.repository }}
+      cancel-in-progress: false # queue the publications, never cancel one
+
     runs-on: ${{ inputs.runner }}
     defaults:
       run:
@@ -750,6 +826,7 @@ jobs:
           GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
           X_PRUNE: ${{ inputs.prune && 'apply' || '' }}
+          FEDORA_VERSIONS: ${{ needs.plan.outputs.fedora_versions }}
         run: bash .libx/ci/scripts/publish-packages.sh packages gh-pages
 
       - name: Commit and push

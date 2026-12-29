@@ -135,8 +135,6 @@ jobs:
       packages: libx libx-dev libx-op libx-db libx-as libx-ui-dev libx-testkit-ui-dev
       meta-packages: libx libx-ui-dev libx-testkit-ui-dev
       install-check: bash .libx/ci/scripts/check-consumer.sh .libx
-      # one build for Debian and Ubuntu: Debian stable, the last Ubuntu LTS and the last Ubuntu
-      debian-check-images: '["debian:stable", "ubuntu:latest", "ubuntu:rolling"]'
       mingw-packages: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-libx-db
       mingw-dependencies: json-devel tomlplusplus-devel mingw64-openssl mingw64-libpng mingw64-libjpeg-turbo mingw64-qt6-qtbase python3
       toolchain: cmake/modules/mingw-w64.cmake
@@ -188,7 +186,18 @@ jobs:
           export GPG_KEY_ID GPG_PRIVATE_KEY
           # Signed with the key of the releases by the job before: the throwaway one signs them again
           rpmsign --delsign packages/*.rpm > /dev/null
-          X_PRUNE=apply bash ci/scripts/publish-packages.sh packages gh-pages
+          X_PRUNE=apply FEDORA_VERSIONS="${{ needs.packages.outputs.fedora_versions }}" \
+            bash ci/scripts/publish-packages.sh packages gh-pages
+
+  # The published repository of a tag: installed on every supported release (the weekly run of the same workflow keeps
+  # it up to date when a distribution comes out)
+  packages-published:
+    needs: packages
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/packages-repo.yml
+    secrets: inherit
 
   # setup.sh on a new system of each family, against the published repositories
   setup-script:
@@ -200,13 +209,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - image: fedora:44
+          - image: fedora:latest
             options: ""
             prepare: ""
           - image: archlinux:latest
             options: ""
             prepare: pacman -Syu --noconfirm > /dev/null
-          - image: debian:trixie
+          - image: debian:stable
             options: --windows
             prepare: apt-get update -qq && apt-get install -y -qq curl gpg ca-certificates > /dev/null
     container:
@@ -239,7 +248,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ['fedora:44', 'debian:trixie', 'archlinux:latest', 'opensuse/tumbleweed:latest', 'alpine:latest']
+        image: ['fedora:latest', 'debian:stable', 'archlinux:latest', 'opensuse/tumbleweed:latest', 'alpine:latest']
 
     steps:
       - name: Checkout repository
