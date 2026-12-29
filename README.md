@@ -29,6 +29,7 @@ Documentation: <https://tsukini22.github.io/libx/docs/> · [CHANGELOG](CHANGELOG
 ## Dependencies
 - libutils 5.3.0 or newer (the `-pre` packages for now) and [nlohmann/json](https://github.com/nlohmann/json) (public headers)
 - OpenSSL 3 (`security`, `net`, `xid`, `mcp`, `suite`), libX11 and libXfixes (`desktop`, Linux)
+- [Botan](https://botan.randombit.net) 3 (BSD-2): the part `security` needs is inside the sources, nothing to install
 - libpng (`desktop`), optional libjpeg (JPEG pictures) and PipeWire headers (screen pictures of GNOME)
 - Qt 6.5 (`ui`, its own packages), Python 3 (`web`: `x_web_pack()`)
 - To build libx only: [toml++](https://github.com/marzer/tomlplusplus) and GoogleTest
