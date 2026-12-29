@@ -58,7 +58,9 @@ x_section(security
         openssl
 )
 
-# vendored code: not the warnings of libx
+# vendored code: not the warnings of libx, and always optimized without the sanitizers (unoptimized and instrumented, one
+# pairing takes longer than the other side waits)
 if(TARGET x_security)
-    set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/pairing/botan/botan_all_${X_PLATFORM}.cpp" PROPERTIES COMPILE_OPTIONS -w)
+    set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/pairing/botan/botan_all_${X_PLATFORM}.cpp"
+        PROPERTIES COMPILE_OPTIONS "-w;-O2;-fno-sanitize=all")
 endif()
