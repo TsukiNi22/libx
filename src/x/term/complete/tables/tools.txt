@@ -1,0 +1,124 @@
+[git] version control
+-C=folder | in this folder
+--no-pager | no pager
+> status | state
+> add file... | stage
+> commit | record
+> push | send
+> pull | get and merge
+> fetch | get
+> log | history
+> diff file... | differences
+> show text | an object
+> branch branch... | branches
+> switch branch | change branch
+> checkout branch file... | change branch or restore files
+> merge branch | join
+> rebase branch | replay
+> stash | put aside
+> clone text folder | copy a repository
+> init folder | new repository
+> remote | other repositories
+> tag text | tags
+> restore file... | restore files
+> reset branch file... | move the branch or unstage
+!> clean | remove untracked files
+> rm file... | remove
+> mv file file | rename
+[git add]
+-A --all | every change
+-p --patch | choose the parts
+-u --update | tracked files
+-n --dry-run | change nothing
+!-f --force | ignored ones too
+= file...
+[git commit]
+-m --message=text | message
+-a --all | every tracked change
+--amend | change the last one
+--no-edit | keep the message
+-s --signoff | sign off
+-v --verbose | show the differences
+= file...
+[git push]
+-u --set-upstream | remember the target
+--tags | the tags too
+-n --dry-run | change nothing
+!-f --force | replace the remote history
+!--force-with-lease | replace when nothing new
+!-d --delete | remove on the remote
+= text branch...
+[git pull]
+--rebase | replay on top
+--ff-only | only forward
+--no-rebase | merge
+= text branch
+[git log]
+--oneline | one line each
+--graph | as a graph
+--all | every branch
+-n --max-count=number | number of commits
+-p --patch | with the differences
+--stat | files changed
+--author=text | by author
+= branch file...
+[git diff]
+--staged | what is staged
+--stat | files changed
+--name-only | names only
+= branch file...
+[git branch]
+-a --all | remote ones too
+-d --delete | remove a merged branch
+!-D | remove without checking
+-m --move | rename
+-v --verbose | with their commits
+= branch...
+[git switch]
+-c --create=text | new branch
+!-f --force | drop local changes
+= branch
+[git checkout]
+-b=text | new branch
+!-f --force | drop local changes
+= branch file...
+[git reset]
+--soft | keep index and files
+--mixed | keep the files
+!--hard | drop every change
+= branch file...
+[git clean]
+-n --dry-run | change nothing
+-d | folders too
+!-f --force | remove
+!-x | ignored files too
+= file...
+[git restore]
+--staged | unstage
+-s --source=branch | from this commit
+= file...
+[git stash]
+> push | put aside
+> pop | take back
+> list | list
+> apply | apply
+> show | show
+!> drop | remove one
+!> clear | remove all of them
+[git merge]
+--no-ff | always a merge commit
+--ff-only | only forward
+--abort | give up
+--continue | go on
+= branch...
+[git rebase]
+--continue | go on
+--abort | give up
+--skip | skip this commit
+--onto=branch | new base
+= branch
+[git clone]
+--depth=number | short history
+-b --branch=text | this branch
+--recurse-submodules | submodules too
+= text folder

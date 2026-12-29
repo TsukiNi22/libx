@@ -12,6 +12,11 @@ x_section(term
         ## Console
         console.cpp
 
+        ## Completion of the common commands
+        complete/Table.cpp
+        complete/suggest.cpp
+        complete/values.cpp
+
         ## Screen
         grid/Color.cpp
         grid/Grid.cpp
@@ -54,3 +59,10 @@ x_section(term
     FIND "Threads"
     PLATFORMS linux windows
 )
+
+# the tables of complete/tables/ are part of the library
+if(TARGET x_term)
+    include(${CMAKE_CURRENT_LIST_DIR}/complete/XCompletionTables.cmake)
+    x_completion_tables(${CMAKE_BINARY_DIR}/term/completion_tables.cpp)
+    target_sources(x_term PRIVATE ${CMAKE_BINARY_DIR}/term/completion_tables.cpp)
+endif()

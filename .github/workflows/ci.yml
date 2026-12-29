@@ -182,6 +182,28 @@ jobs:
           OPTIONS: ${{ matrix.options }}
         run: bash setup.sh --no-sudo --install $OPTIONS
 
+  # The completion tables of x::term: every flag against the manual pages of each family of systems
+  completion-tables:
+    needs: decide
+    if: needs.decide.outputs.ignore == 'false' && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['fedora:44', 'debian:trixie', 'archlinux:latest', 'opensuse/tumbleweed:latest', 'alpine:latest']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Check the tables (${{ matrix.image }})
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: docker run --rm -v "$PWD:/libx:ro" "$IMAGE" sh /libx/ci/scripts/check-completion.sh /libx
+
   # The Windows bundle, installer and resources of ci/ on a program made for it: libx installs none
   installer:
     needs: decide

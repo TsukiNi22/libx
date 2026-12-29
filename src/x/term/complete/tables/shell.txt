@@ -1,0 +1,144 @@
+# Built-ins of sh, bash, zsh and fish. Format: docs/dev/COMPLETION.md
+[cd] change the current folder
+-L | follow symbolic links
+-P | use the physical folders
+= folder
+[pushd] change folder and remember the current one
+-n | keep the current folder
+= folder
+[popd] go back to a remembered folder
+-n | keep the current folder
+[pwd] show the current folder
+-L | with symbolic links
+-P | physical path
+[export] give variables to the programs started
+-n | stop exporting
+-p | list what is exported
+= variable...
+[unset] remove variables or functions
+-v | variables
+-f | functions
+= variable...
+[alias] name a command
+-p | list the aliases
+= text...
+[unalias] remove aliases
+-a | all of them
+= text...
+[source] run a file in this shell
+= file text...
+[.] run a file in this shell
+= file text...
+[read] read a line into variables
+-r | keep backslashes
+-p=text | prompt
+-s | do not show what is typed
+-t=number | time limit
+-n=number | number of characters
+-a=variable | into an array
+= variable...
+[set] options and positional parameters of the shell
+-e | stop at the first failure
+-u | refuse unset variables
+-x | show each command run
+-o=text | option by name
+= text...
+[setopt] turn options of zsh on
+= text...
+[shopt] options of bash
+-s | turn on
+-u | turn off
+-q | only the result
+-p | as commands
+= text...
+[test] check a condition
+-e=file | exists
+-f=file | is a file
+-d=folder | is a folder
+-r=file | can be read
+-w=file | can be written
+-x=file | can be run
+-s=file | is not empty
+-L=file | is a symbolic link
+-n=text | is not empty
+-z=text | is empty
+[[] check a condition
+-e=file | exists
+-f=file | is a file
+-d=folder | is a folder
+-n=text | is not empty
+-z=text | is empty
+[trap] run a command on a signal
+-l | list the signals
+-p | list the traps
+= command signal...
+[ulimit] limits of the shell
+-a | all of them
+-n | open files
+-u | processes
+-s | stack size
+-c | core dump size
+-v | virtual memory
+= number
+[umask] permissions removed from new files
+-S | symbolic form
+-p | as a command
+= number
+[type] what a name runs
+-a | every place
+-t | the kind only
+-p | the file only
+-P | search PATH only
+= command...
+[which] file a command runs
+-a | every one found
+= command...
+[whence] what a name runs
+-a | every place
+-p | search PATH only
+-v | verbose
+= command...
+[command] run a program, not an alias or a function
+-p | default PATH
+-v | how the name is known
+-V | verbose
+= command text...
+[builtin] run a built-in
+= command text...
+[exec] replace the shell by a program
+-a=text | name given to the program
+-c | empty environment
+-l | as a login shell
+= command text...
+[eval] run a text as a command
+= text...
+[jobs] jobs of the shell
+-l | with their process
+-p | processes only
+-r | running only
+-s | stopped only
+[fg] bring a job to the foreground
+= text
+[bg] continue a job in the background
+= text...
+[wait] wait for processes
+-n | the next one to end
+= pid...
+[history] commands typed before
+-c | clear the list
+-d=number | remove one
+-a | append to the file
+-r | read the file
+-w | write the file
+= number
+[printf] format and print
+-v=variable | into a variable
+= text...
+[echo] print its arguments
+-n | no new line
+-e | read backslash escapes
+-E | keep backslashes
+= text...
+[time] measure a command
+-p | portable format
+= command text...

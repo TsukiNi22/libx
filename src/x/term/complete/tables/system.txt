@@ -1,0 +1,185 @@
+[systemctl] services of systemd
+--user | of the user
+--system | of the system
+--now | start or stop too
+-a --all | every unit
+--failed | failed ones
+-t --type=text | this type
+--no-pager | no pager
+-q --quiet | quiet
+> status service... | state
+> start service... | start
+> stop service... | stop
+> restart service... | restart
+> reload service... | reload
+> enable service... | start at boot
+> disable service... | not at boot
+> is-active service... | running or not
+> is-enabled service... | at boot or not
+> list-units | loaded units
+> list-unit-files | installed units
+> list-timers | timers
+> daemon-reload | read the units again
+> cat service... | unit files
+> edit service | change a unit
+> show service... | properties
+> mask service... | cannot start
+> unmask service... | can start again
+!> kill service... | signal its processes
+!> poweroff | switch off
+!> reboot | restart the computer
+> suspend | sleep
+[journalctl] logs of systemd
+--user | of the user
+-u --unit=service | of this unit
+-f --follow | follow
+-n --lines=number | last lines
+-e --pager-end | at the end
+-b --boot[=number] | of a boot
+-k --dmesg | kernel only
+-p --priority=text | this priority and worse
+-S --since=text | from
+-U --until=text | to
+-r --reverse | newest first
+-o --output=text | format
+--no-pager | no pager
+--disk-usage | space used
+!--vacuum-size=text | drop old logs over a size
+!--vacuum-time=text | drop logs older than
+[loginctl] sessions of the users
+> list-sessions | sessions
+> list-users | users
+> show-session text | a session
+> show-user user | a user
+> lock-session text | lock
+!> terminate-session text | end a session
+[hostnamectl] name of the computer
+> status | state
+> hostname text | name
+[timedatectl] clock and time zone
+> status | state
+> list-timezones | zones
+> set-timezone text | set the zone
+> set-ntp text | network time
+> set-time text | set the clock
+[dmesg] kernel messages
+-H --human | readable
+-w --follow | follow
+-T --ctime | readable times
+-l --level=text | these levels
+!-C --clear | clear the buffer
+[uname] system information
+-a --all | everything
+-r --kernel-release | kernel release
+-s --kernel-name | kernel name
+-m --machine | machine
+-n --nodename | host name
+[sysctl] kernel parameters
+-a --all | all of them
+-w --write | set
+-p --load[=file] | read a file
+= text...
+[lsmod] loaded kernel modules
+[modprobe] load kernel modules
+!-r --remove | remove
+-v --verbose | say what is done
+-n --dry-run | change nothing
+= text...
+[lspci] PCI devices
+-v | verbose
+-k | with their drivers
+-nn | with numbers
+[lsusb] USB devices
+-v --verbose | verbose
+-t --tree | as a tree
+-d=text | this vendor and product
+[crontab] tasks at fixed times
+-l | list
+-e | edit
+!-r | remove all of them
+-u=user | of this user
+= file
+[at] run later
+-l | list
+-d | remove
+-f=file | commands of a file
+-m | send mail
+= text...
+[sudo] run as another user
+-u --user=user | this user
+-i --login | a login shell
+-s --shell | a shell
+-E --preserve-env | keep the environment
+-k --reset-timestamp | forget the password
+-l --list | what is allowed
+-v --validate | ask now
+-n --non-interactive | never ask
+-A --askpass | ask with a program
+= command text...
+[su] become another user
+-l --login | a login shell
+-c --command=text | run a command
+-s --shell=command | shell
+= user
+[passwd] change a password
+-l --lock | lock the account
+-u --unlock | unlock it
+-S --status | state
+!-d --delete | remove the password
+= user
+[useradd] add a user
+-m --create-home | with a home folder
+-s --shell=command | shell
+-G --groups=group | more groups
+-d --home-dir=folder | home folder
+-u --uid=number | number
+-r --system | a system account
+= text
+[usermod] change a user
+-a --append | add to the groups given
+-G --groups=group | groups
+-s --shell=command | shell
+-L --lock | lock
+-U --unlock | unlock
+-d --home=folder | home folder
+= user
+[userdel] remove a user
+!-r --remove | with the home folder
+!-f --force | even when logged in
+= user
+[groupadd] add a group
+-g --gid=number | number
+-r --system | a system group
+= text
+[groupdel] remove a group
+= group
+[id] identity of a user
+-u --user | number
+-g --group | group
+-G --groups | every group
+-n --name | names
+= user
+[who] users logged in
+-b --boot | last start
+-q --count | count
+[whoami] current user
+[groups] groups of a user
+= user...
+[env] run with another environment
+-i --ignore-environment | empty environment
+-u --unset=variable | remove
+-C --chdir=folder | in this folder
+-0 --null | zero bytes between
+= text command text...
+[printenv] environment variables
+-0 --null | zero bytes between
+= variable...
+[clear] clear the screen
+[reset] put the terminal back
+[man] manual pages
+-k --apropos | search the descriptions
+-f --whatis | one line
+-a --all | every page
+= command...
+[info] info manuals
+= text...

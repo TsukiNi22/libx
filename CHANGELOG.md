@@ -20,6 +20,8 @@ One key per device and one pairing, shared by every application of the suite. No
 renamed.
 
 ### Added
+- `x::term`: completion table of the common commands (`common_commands`, `split_line`, `suggest`, `fill`, `live_values`):
+  flags, sub-commands and kind of each argument, destructive ones last and never filled alone, values read on the computer
 - `x::app`: which interface a program opens without a flag (`choose_interface`, `process_launch`, the `interface`
   setting): the terminal one from a terminal or without a display, the window from an icon, nothing interactive from a
   script or a service; the other one when it cannot start, said in one line

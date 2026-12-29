@@ -1,0 +1,384 @@
+[ls] list folder contents
+-a --all | hidden entries too
+-A --almost-all | hidden entries, without . and ..
+-l | long listing
+-h --human-readable | readable sizes
+-r --reverse | reverse order
+-R --recursive | folders inside too
+-t | newest first
+-S | biggest first
+-1 | one per line
+-d --directory | the folder itself
+-F --classify | mark the kind of each entry
+-i --inode | inode numbers
+--color[=text] | colours
+--sort=text | sort by a word
+--group-directories-first | folders first
+= file...
+[cp] copy files
+-r -R --recursive | folders too
+-a --archive | keep everything
+-i --interactive | ask before replacing
+-n --no-clobber | never replace
+!-f --force | replace without asking
+-u --update | only when newer
+-v --verbose | say what is done
+-p | keep mode, owner and times
+-l --link | hard links
+-s --symbolic-link | symbolic links
+-t --target-directory=folder | into this folder
+= file...
+[mv] move or rename files
+-i --interactive | ask before replacing
+-n --no-clobber | never replace
+!-f --force | replace without asking
+-u --update | only when newer
+-v --verbose | say what is done
+-t --target-directory=folder | into this folder
+= file...
+[rm] remove files
+!-r -R --recursive | folders and everything inside
+!-f --force | no question, no error for what is missing
+-i | ask for each one
+-I | ask once
+-d --dir | empty folders
+-v --verbose | say what is done
+= file...
+[ln] link files
+-s --symbolic | symbolic link
+!-f --force | replace
+-i --interactive | ask before replacing
+-r --relative | relative target
+-n --no-dereference | a link to a folder is a file
+-v --verbose | say what is done
+= file...
+[mkdir] make folders
+-p --parents | missing parents too
+-m --mode=text | permissions
+-v --verbose | say what is done
+= folder...
+[rmdir] remove empty folders
+-p --parents | parents left empty too
+-v --verbose | say what is done
+= folder...
+[touch] create files or change their times
+-a | access time only
+-m | modification time only
+-c --no-create | create nothing
+-d --date=text | this date
+-r --reference=file | the time of this file
+= file...
+[cat] print files
+-n --number | number the lines
+-b --number-nonblank | number the lines with text
+-A --show-all | show every character
+-s --squeeze-blank | one empty line at most
+= file...
+[head] first lines of files
+-n --lines=number | number of lines
+-c --bytes=number | number of bytes
+-q --quiet | no file names
+= file...
+[tail] last lines of files
+-n --lines=number | number of lines
+-c --bytes=number | number of bytes
+-f | follow what is added
+-F | follow by name
+-q --quiet | no file names
+--pid=pid | stop with this process
+= file...
+[sort] sort lines
+-n --numeric-sort | by number
+-h --human-numeric-sort | by readable size
+-r --reverse | reverse order
+-u --unique | no line twice
+-k --key=text | by a field
+-t --field-separator=text | field separator
+-o --output=file | write to this file
+-V --version-sort | by version
+= file...
+[uniq] drop repeated lines
+-c --count | count them
+-d --repeated | repeated ones only
+-u --unique | unique ones only
+-i --ignore-case | ignore case
+= file...
+[cut] parts of each line
+-d --delimiter=text | field separator
+-f --fields=text | these fields
+-c --characters=text | these characters
+-b --bytes=text | these bytes
+= file...
+[tr] replace or delete characters
+-d --delete | delete
+-s --squeeze-repeats | one for several
+-c --complement | all the others
+= text...
+[wc] count lines, words and bytes
+-l --lines | lines
+-w --words | words
+-c --bytes | bytes
+-m --chars | characters
+= file...
+[tee] copy the input to files
+-a --append | add at the end
+-i --ignore-interrupts | ignore interrupts
+= file...
+[stat] state of files
+-L --dereference | of the target of a link
+-c --format=text | format
+-f --file-system | of the file system
+-t --terse | terse
+= file...
+[df] free space of file systems
+-h --human-readable | readable sizes
+-T --print-type | type of each
+-i --inodes | inodes
+-a --all | every one
+-t --type=text | this type only
+-x --exclude-type=text | not this type
+= file...
+[du] space used by files
+-h --human-readable | readable sizes
+-s --summarize | totals only
+-a --all | files too
+-c --total | a grand total
+-d --max-depth=number | depth shown
+-x --one-file-system | one file system
+--exclude=text | skip what matches
+= file...
+[dd] copy blocks
+= text...
+[chmod] change permissions
+-R --recursive | folders inside too
+-v --verbose | say what is done
+-c --changes | say what changes
+--reference=file | as this file
+= text file...
+[chown] change owner
+-R --recursive | folders inside too
+-v --verbose | say what is done
+-c --changes | say what changes
+-h --no-dereference | the link itself
+--reference=file | as this file
+= user file...
+[chgrp] change group
+-R --recursive | folders inside too
+-v --verbose | say what is done
+= group file...
+[install] copy files and set their attributes
+-d --directory | make folders
+-D | make the parents
+-m --mode=text | permissions
+-o --owner=user | owner
+-g --group=group | group
+-v --verbose | say what is done
+= file...
+[sha256sum] SHA-256 of files
+-c --check | check a list
+--ignore-missing | skip missing files
+--quiet | do not print OK
+--status | only the exit code
+= file...
+[md5sum] MD5 of files
+-c --check | check a list
+--quiet | do not print OK
+= file...
+[date] show or set the date
+-d --date=text | of this date
+-u --utc | universal time
+-I --iso-8601[=text] | ISO 8601
+-R --rfc-email | e-mail form
+-r --reference=file | time of this file
+!-s --set=text | set the clock
+= text
+[seq] print numbers
+-s --separator=text | separator
+-w --equal-width | pad with zeros
+-f --format=text | format
+= number...
+[timeout] stop a command after a time
+-k --kill-after=text | then kill after
+-s --signal=signal | signal sent
+--preserve-status | keep the exit code
+--foreground | keep the terminal
+= text command
+[nohup] run a command which survives the terminal
+= command text...
+[nice] run with a lower priority
+-n --adjustment=number | how much lower
+= command text...
+[sleep] wait
+= number
+[basename] name of a path without its folder
+-a --multiple | several paths
+-s --suffix=text | drop this end
+= file...
+[dirname] folder of a path
+= file...
+[realpath] absolute path without links
+-e --canonicalize-existing | must exist
+-m --canonicalize-missing | may not exist
+--relative-to=folder | relative to
+= file...
+[readlink] target of a link
+-f --canonicalize | every link followed
+= file...
+[mktemp] make a temporary file
+-d --directory | a folder
+-p --tmpdir[=folder] | in this folder
+--suffix=text | end of the name
+= text
+[split] cut a file into pieces
+-l --lines=number | lines per piece
+-b --bytes=text | bytes per piece
+-d | numbers as suffixes
+= file text
+[comm] compare two sorted files
+-1 | hide the lines of the first only
+-2 | hide the lines of the second only
+-3 | hide the common lines
+= file file
+[paste] join lines side by side
+-d --delimiters=text | separators
+-s --serial | one file per line
+= file...
+[rev] reverse each line
+= file...
+[tac] print files from the end
+= file...
+[nl] number the lines
+-b --body-numbering=text | which lines
+= file...
+[od] dump bytes
+-c | characters
+-x | hexadecimal words
+-A --address-radix=text | base of the offsets
+-t --format=text | format
+= file...
+[shred] overwrite a file
+!-u --remove | then remove it
+!-z --zero | finish with zeros
+-n --iterations=number | passes
+-v --verbose | show progress
+= file...
+[truncate] change the size of a file
+!-s --size=text | new size
+-c --no-create | create nothing
+= file...
+[find] search files
+-name=text | name matches
+-iname=text | name matches, any case
+-type=text | f file, d folder, l link
+-size=text | size
+-mtime=number | changed days ago
+-newer=file | newer than
+-maxdepth=number | depth at most
+-mindepth=number | depth at least
+-user=user | owner
+-group=group | group
+-empty | empty ones
+-path=text | path matches
+-prune | do not go inside
+-print | print
+-print0 | separated by a zero byte
+-exec=command | run a command
+!-delete | remove what is found
+-not | the opposite
+-o | or
+= folder...
+[xargs] build commands from the input
+-0 --null | input separated by zero bytes
+-n --max-args=number | arguments per run
+-I=text | replace this word
+-P --max-procs=number | runs at once
+-r --no-run-if-empty | nothing when no input
+-t --verbose | show each command
+-d --delimiter=text | separator
+-a --arg-file=file | read from a file
+= command text...
+[grep] search lines which match
+-i --ignore-case | ignore case
+-v --invert-match | lines which do not match
+-r --recursive | folders too
+-n --line-number | line numbers
+-l --files-with-matches | file names only
+-L --files-without-match | files without a match
+-c --count | count
+-w --word-regexp | whole words
+-x --line-regexp | whole lines
+-o --only-matching | the match only
+-q --quiet | only the exit code
+-E --extended-regexp | extended expressions
+-F --fixed-strings | plain text
+-P --perl-regexp | Perl expressions
+-A --after-context=number | lines after
+-B --before-context=number | lines before
+-C --context=number | lines around
+-H --with-filename | file name on each line
+-h --no-filename | no file name
+-e --regexp=text | expression
+-f --file=file | expressions of a file
+--include=text | only these files
+--exclude=text | not these files
+--exclude-dir=text | not these folders
+--color[=text] | colours
+= text file...
+[sed] edit a stream
+-n --quiet | print only when asked
+-e --expression=text | script
+-f --file=file | script of a file
+!-i --in-place[=text] | change the files
+-E --regexp-extended | extended expressions
+= text file...
+[awk] process lines and fields
+-F=text | field separator
+-v=text | set a variable
+-f=file | program of a file
+= text file...
+[diff] compare files
+-u --unified | unified form
+-r --recursive | folders
+-q --brief | only whether they differ
+-N --new-file | missing files are empty
+-w --ignore-all-space | ignore spaces
+-i --ignore-case | ignore case
+-y --side-by-side | two columns
+--color[=text] | colours
+= file file
+[patch] apply differences
+-p --strip=number | leading folders removed
+-i --input=file | the patch
+-R --reverse | undo
+--dry-run | change nothing
+-b --backup | keep the old files
+= file file
+[less] read a file page by page
+-N --LINE-NUMBERS | line numbers
+-S --chop-long-lines | do not wrap
+-R --RAW-CONTROL-CHARS | keep colours
+-F --quit-if-one-screen | leave when it fits
+-i --ignore-case | ignore case
+-X --no-init | keep the screen
+= file...
+[more] read a file page by page
+-d | show help
+= file...
+[file] kind of a file
+-b --brief | without the name
+-i --mime | media type
+-L --dereference | follow links
+= file...
+[tree] folders as a tree
+-a | hidden entries too
+-d | folders only
+-L=number | depth at most
+-h | readable sizes
+-I=text | skip what matches
+= folder...
+[locate] find files in the index
+-i --ignore-case | ignore case
+-c --count | count
+-e --existing | still there
+-r --regexp=text | expression
+= text...

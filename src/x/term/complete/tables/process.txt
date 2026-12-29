@@ -1,0 +1,101 @@
+[ps] processes
+-e | every process
+-f | full format
+-u=user | of this user
+-p=pid | these processes
+-o=text | columns
+--sort=text | sort by
+--forest | as a tree
+= text
+[top] processes as they run
+-u=user | of this user
+-p=pid | these processes
+-d=number | delay
+-b | batch output
+-n=number | number of updates
+-H | threads
+[htop] processes, interactive
+-u --user=user | of this user
+-p --pid=pid | these processes
+-d --delay=number | delay
+-t --tree | as a tree
+[pgrep] find processes by name
+-f --full | match the whole command line
+-l --list-name | with their names
+-a --list-full | with their command lines
+-u --euid=user | of this user
+-x --exact | the whole name
+-n --newest | the newest
+-o --oldest | the oldest
+= text
+[pkill] signal processes by name
+-f --full | match the whole command line
+-u --euid=user | of this user
+-x --exact | the whole name
+-n --newest | the newest
+-e --echo | say what is signalled
+--signal=signal | signal sent
+= text
+[kill] signal a process
+-s=signal | signal sent
+-l | list the signals
+= pid...
+[killall] signal processes by name
+-i --interactive | ask first
+-s --signal=signal | signal sent
+-u --user=user | of this user
+-v --verbose | say what is done
+-w --wait | wait for them to end
+= command...
+[free] memory used
+-h --human | readable sizes
+-m --mebi | mebibytes
+-g --gibi | gibibytes
+-s --seconds=number | repeat
+-t --total | a total line
+[uptime] time since the start
+-p --pretty | readable
+-s --since | start time
+[vmstat] memory and processor over time
+-s --stats | counters
+-d --disk | disks
+-w --wide | wide columns
+= number number
+[lsof] open files
+-p=pid | of these processes
+-u=user | of this user
+-i | network connections
+-t | processes only
+-n | no host names
+-P | port numbers
+= file...
+[fuser] processes using a file
+-v --verbose | details
+-m --mount | of a file system
+-u --user | owners
+!-k --kill | kill them
+= file...
+[strace] system calls of a program
+-f --follow-forks | children too
+-p --attach=pid | a running process
+-e=text | filter
+-o --output=file | write to a file
+-c --summary-only | counts only
+-tt | times
+-s --string-limit=number | length of the texts
+= command text...
+[watch] run a command again and again
+-n --interval=number | seconds between runs
+-d --differences | show what changes
+-t --no-title | no header
+-g --chgexit | stop on a change
+-c --color | colours
+= command text...
+[pidof] process of a program
+-s | one only
+= command...
+[renice] change a priority
+-n --priority=number | priority
+-p --pid | processes
+-u --user | users
+= pid...

@@ -1,0 +1,179 @@
+[ip] network interfaces and routes
+-4 | IPv4 only
+-6 | IPv6 only
+-br -brief | short form
+-c | colours
+-s -statistics | counters
+-j -json | JSON
+> address | addresses
+> link | interfaces
+> route | routes
+> neighbour | neighbours
+> rule | routing rules
+[ss] sockets
+-t --tcp | TCP
+-u --udp | UDP
+-l --listening | listening
+-n --numeric | numbers
+-p --processes | with their processes
+-a --all | every one
+-x --unix | local sockets
+-s --summary | summary
+[ping] check a host answers
+-c=number | number of packets
+-i=number | delay between them
+-W=number | time to wait
+-4 | IPv4
+-6 | IPv6
+-I=interface | from this interface
+= host
+[traceroute] path to a host
+-n | numbers
+-m=number | hops at most
+-4 | IPv4
+-6 | IPv6
+= host
+[dig] DNS lookup
+-x=text | name of an address
++short | short answer
++trace | from the root
+-t=text | record type
+= host text
+[host] DNS lookup
+-t=text | record type
+-a | everything
+= host host
+[nslookup] DNS lookup
+-query=text | record type
+= host host
+[nmcli] NetworkManager
+-t --terse | terse
+-p --pretty | readable
+-f --fields=text | columns
+> device | devices
+> connection | connections
+> general | state
+> radio | wireless switches
+> networking | networking
+[ssh] remote shell
+-p=number | port
+-i=file | key file
+-l=user | user
+-L=text | forward a local port
+-R=text | forward a remote port
+-D=text | SOCKS proxy
+-J=host | through a host
+-N | no command
+-f | in the background
+-v | verbose
+-X | forward X11
+-A | forward the agent
+-t | force a terminal
+-o=text | option
+= host command text...
+[ssh-keygen] make and manage keys
+-t=text | type
+-b=number | bits
+-f=file | key file
+-C=text | comment
+-p | change the passphrase
+-y | public key of a private one
+-R=host | forget a host
+-l | fingerprint
+= file
+[scp] copy over ssh
+-r | folders
+-P=number | port
+-i=file | key file
+-p | keep times and modes
+-C | compress
+= file...
+[sftp] files over ssh
+-P=number | port
+-i=file | key file
+-b=file | commands of a file
+= host
+[rsync] copy and synchronize
+-a --archive | keep everything
+-v --verbose | say what is done
+-z --compress | compress
+-h --human-readable | readable sizes
+-r --recursive | folders
+-n --dry-run | change nothing
+-P | progress, keep partial files
+--progress | progress
+--exclude=text | skip what matches
+-e --rsh=command | remote shell
+-u --update | only newer
+!--delete | remove what the source does not have
+!--remove-source-files | remove the sources
+= file...
+[curl] transfer a URL
+-L --location | follow redirects
+-o --output=file | write to a file
+-O --remote-name | name of the URL
+-s --silent | silent
+-S --show-error | show errors
+-f --fail | fail on HTTP errors
+-I --head | headers only
+-X --request=text | method
+-H --header=text | header
+-d --data=text | body
+-F --form=text | form field
+-u --user=text | user and password
+-k --insecure | accept any certificate
+-v --verbose | verbose
+-C --continue-at=text | resume
+-m --max-time=number | time limit
+= text...
+[wget] download a URL
+-O --output-document=file | write to a file
+-c --continue | resume
+-q --quiet | quiet
+-r --recursive | follow the links
+-P --directory-prefix=folder | into this folder
+--spider | check only
+--no-check-certificate | accept any certificate
+= text...
+[nc] raw connections
+-l | listen
+-p=number | port
+-u | UDP
+-v | verbose
+-z | scan only
+-n | numbers
+-w=number | time limit
+= host number
+[firewall-cmd] firewall of firewalld
+--permanent | keep after a restart
+--reload | read the rules again
+--state | running or not
+--list-all | rules of the zone
+--zone=text | zone
+--add-port=text | open a port
+--remove-port=text | close a port
+--add-service=text | open a service
+--remove-service=text | close a service
+[iptables] packet filter
+-L --list | list
+-A --append=text | add to a chain
+!-D --delete=text | remove from a chain
+!-F --flush | remove every rule
+-n --numeric | numbers
+-v --verbose | verbose
+-t --table=text | table
+[nft] packet filter
+-a --handle | handles
+> list | list
+> add | add
+> delete | remove
+!> flush | remove the rules
+[tcpdump] capture packets
+-i=interface | interface
+-n | numbers
+-v | verbose
+-w=file | write to a file
+-r=file | read a file
+-c=number | number of packets
+-A | as text
+= text...

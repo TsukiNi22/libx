@@ -1,0 +1,91 @@
+[tar] archives
+-c --create | make an archive
+-x --extract | unpack
+-t --list | list
+-f --file=file | archive file
+-z --gzip | gzip
+-j --bzip2 | bzip2
+-J --xz | xz
+--zstd | zstd
+-C --directory=folder | work in this folder
+-v --verbose | say what is done
+-p --preserve-permissions | keep permissions
+--strip-components=number | leading folders removed
+--exclude=text | skip what matches
+-r --append | add at the end
+= file...
+[gzip] compress
+-d --decompress | unpack
+-k --keep | keep the input
+-r --recursive | folders
+-c --stdout | to the output
+-l --list | sizes
+-v --verbose | say what is done
+-9 --best | smallest
+!-f --force | replace
+= file...
+[gunzip] unpack gzip
+-k --keep | keep the input
+-c --stdout | to the output
+!-f --force | replace
+= file...
+[bzip2] compress
+-d --decompress | unpack
+-k --keep | keep the input
+-c --stdout | to the output
+-t --test | check
+-v --verbose | say what is done
+= file...
+[xz] compress
+-d --decompress | unpack
+-k --keep | keep the input
+-c --stdout | to the output
+-l --list | sizes
+-T --threads=number | threads
+-9 | smallest
+= file...
+[zstd] compress
+-d --decompress | unpack
+-k --keep | keep the input
+-c --stdout | to the output
+-o=file | output file
+-T=number | threads
+!--rm | remove the input
+= file...
+[zip] make zip archives
+-r --recurse-paths | folders
+-e --encrypt | with a password
+-u --update | only newer
+-d --delete | remove entries
+-q --quiet | quiet
+-9 | smallest
+-x --exclude=text | skip what matches
+= file...
+[unzip] unpack zip archives
+-l | list
+-d=folder | into this folder
+!-o | replace without asking
+-n | never replace
+-q | quiet
+-t | check
+-p | to the output
+= file text...
+[7z] 7-zip archives
+> a file... | add
+> x file | unpack with folders
+> e file | unpack flat
+> l file | list
+> t file | check
+> u file... | update
+!> d file text... | remove entries
+-o=folder | output folder
+-p=text | password
+-y | yes to every question
+[cpio] archives from a list of names
+-i --extract | unpack
+-o --create | make
+-t --list | list
+-d --make-directories | make folders
+-v --verbose | say what is done
+-H --format=text | format
+= file...

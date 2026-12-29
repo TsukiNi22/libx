@@ -1,0 +1,121 @@
+[dnf] packages of Fedora
+-y --assumeyes | yes to every question
+-q --quiet | quiet
+--refresh | fresh metadata
+> install package... | install
+!> remove package... | remove
+> upgrade package... | update
+> search text... | search
+> info package... | details
+> list | list
+> provides text... | which package holds a file
+> history | past operations
+> repo | repositories
+> clean text... | drop the caches
+!> autoremove | remove what is no longer needed
+> reinstall package... | install again
+> downgrade package... | older version
+[rpm] packages
+-q --query | query
+-a --all | every package
+-i --install | install
+-U --upgrade | upgrade
+!-e --erase | remove
+-l --list | files of a package
+-f --file | package of a file
+-V --verify | check
+-v --verbose | verbose
+-h --hash | progress
+= package...
+[apt] packages of Debian
+-y --yes | yes to every question
+> install package... | install
+!> remove package... | remove
+!> purge package... | remove with its settings
+> update | read the lists again
+> upgrade | update the packages
+> full-upgrade | update, removing when needed
+> search text... | search
+> show package... | details
+> list | list
+!> autoremove | remove what is no longer needed
+[apt-get] packages of Debian
+-y --yes | yes to every question
+--no-install-recommends | without the recommended ones
+> install package... | install
+!> remove package... | remove
+!> purge package... | remove with its settings
+> update | read the lists again
+> upgrade | update the packages
+> clean | drop the cache
+!> autoremove | remove what is no longer needed
+[dpkg] Debian package files
+-i --install=file | install
+!-r --remove=package | remove
+!-P --purge=package | remove with its settings
+-l --list | list
+-L --listfiles=package | files of a package
+-S --search=file | package of a file
+-s --status=package | state
+[pacman] packages of Arch
+-S --sync | install from the repositories
+!-R --remove | remove
+-Q --query | installed packages
+-U --upgrade | install a file
+-y --refresh | read the lists again
+-u --sysupgrade | update everything
+-s --search | search
+-i --info | details
+-l --list | files
+-o --owns | package of a file
+--noconfirm | no question
+--needed | skip what is there
+= package...
+[zypper] packages of openSUSE
+-n --non-interactive | no question
+> install package... | install
+!> remove package... | remove
+> update package... | update
+> refresh | read the lists again
+> search text... | search
+> info package... | details
+> repos | repositories
+> dist-upgrade | new release
+[apk] packages of Alpine
+--no-cache | no cache
+> add package... | install
+!> del package... | remove
+> update | read the lists again
+> upgrade | update the packages
+> search text... | search
+> info package... | details
+[flatpak] desktop applications
+> install text... | install
+!> uninstall text... | remove
+> update | update
+> run text | run
+> list | installed
+> search text | search
+> info text | details
+> remotes | sources
+[flatpak install]
+-y --assumeyes | yes to every question
+--user | of the user
+--system | of the system
+[flatpak uninstall]
+!-y --assumeyes | no question
+--user | of the user
+--system | of the system
+!--delete-data | their data too
+!--unused | what nothing uses
+[flatpak update]
+-y --assumeyes | yes to every question
+--user | of the user
+--system | of the system
+[snap] packages of snap
+> install text... | install
+!> remove text... | remove
+> list | installed
+> find text | search
+> refresh | update
+> info text | details

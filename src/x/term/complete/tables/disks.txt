@@ -1,0 +1,90 @@
+[mount] attach a file system
+-t --types=text | type
+-o --options=text | options
+-a --all | everything of fstab
+-r --read-only | read only
+-B --bind | a folder elsewhere
+= device folder
+[umount] detach a file system
+-l --lazy | when no longer used
+!-f --force | force
+-R --recursive | what is inside too
+-a --all | all of them
+= folder...
+[lsblk] block devices
+-f --fs | file systems
+-a --all | empty ones too
+-o --output=text | columns
+-p --paths | full paths
+-J --json | JSON
+= device...
+[blkid] identifiers of block devices
+-o --output=text | format
+-s --match-tag=text | this tag
+-U --uuid=text | by UUID
+-L --label=text | by label
+= device...
+[findmnt] mounted file systems
+-l --list | as a list
+-t --types=text | type
+-n --noheadings | no header
+-o --output=text | columns
+-J --json | JSON
+= folder
+[fdisk] partition a disk
+-l --list | list
+!-w --wipe=text | wipe signatures
+= device
+[parted] partition a disk
+-l --list | list
+-s --script | no question
+= device text...
+[mkfs] make a file system
+!-t --type=text | type
+= device
+[mkfs.ext4] make an ext4 file system
+!-L=text | label
+!-F | even on a whole disk
+-n | change nothing
+= device
+[mkfs.btrfs] make a btrfs file system
+!-L --label=text | label
+!-f --force | replace
+= device...
+[mkfs.vfat] make a FAT file system
+!-F=number | FAT size
+!-n=text | label
+= device
+[fsck] check a file system
+-A | everything of fstab
+-N | change nothing
+= device...
+[swapon] start a swap space
+-a --all | all of fstab
+--show | list
+= device
+[swapoff] stop a swap space
+-a --all | all of them
+= device
+[btrfs] btrfs file systems
+> subvolume | subvolumes
+> filesystem | file system
+> device | devices
+> balance | spread the data
+> scrub | check the data
+> snapshot | snapshots
+[cryptsetup] encrypted volumes
+> open device text | unlock
+> close text | lock
+> status text | state
+> luksDump device | header
+!> luksFormat device | encrypt, erasing the device
+--type=text | format
+[udisksctl] disks of the desktop
+> status | disks
+> mount | attach
+> unmount | detach
+> unlock | unlock
+> lock | lock
+> power-off | switch a disk off
+-b --block-device=device | device
