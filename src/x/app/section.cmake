@@ -18,6 +18,7 @@ x_section(app
         text.cpp
         environment.cpp
         run.cpp
+        interface.cpp
 
         ## settings
         settings/Document.cpp

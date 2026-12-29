@@ -20,6 +20,9 @@ One key per device and one pairing, shared by every application of the suite. No
 renamed.
 
 ### Added
+- `x::app`: which interface a program opens without a flag (`choose_interface`, `process_launch`, the `interface`
+  setting): the terminal one from a terminal or without a display, the window from an icon, nothing interactive from a
+  script or a service; the other one when it cannot start, said in one line
 - `xid` section (`x::xid`, Linux and Windows): one key per device (`Identity`, the certificates of its applications),
   signed lists of devices and rights (`Store`: `<app>:<right>` scopes, revocation, this computer wins, a list received
   believed 7 days), lists swapped at the start of each connection
