@@ -9,10 +9,12 @@ for SPAKE2+ (RFC 9383). The files are the unmodified output of `configure.py`: n
 
 ## Update
 
+`pcurves_secp256r1` is the curve of the ciphersuite: `spake2p` alone builds without any curve.
+
 Check the signature of the new archive, then in an empty folder, once per system (`linux`, `mingw`):
 
 ```bash
-python3 -I <sources>/configure.py --minimized-build --enable-modules=spake2p,system_rng,hex --amalgamation \
+python3 -I <sources>/configure.py --minimized-build --enable-modules=spake2p,system_rng,hex,pcurves_secp256r1 --amalgamation \
     --disable-asm --cpu=generic --os=<system> --cc=gcc --disable-cc-tests --with-build-dir=build
 ```
 

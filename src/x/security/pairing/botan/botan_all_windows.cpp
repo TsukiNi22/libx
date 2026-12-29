@@ -1096,7 +1096,7 @@ inline constexpr T reverse_bytes(T x) {
 * @file  target_info.h
 *
 * Automatically generated from
-* 'configure.py --minimized-build --enable-modules=spake2p,system_rng,hex --amalgamation --disable-asm --cpu=generic --os=mingw --cc=gcc --disable-cc-tests --with-build-dir=build'
+* 'configure.py --minimized-build --enable-modules=spake2p,system_rng,hex,pcurves_secp256r1 --amalgamation --disable-asm --cpu=generic --os=mingw --cc=gcc --disable-cc-tests --with-build-dir=build'
 *
 * Target
 *  - Compiler: g++ -pthread -std=c++20 -D_REENTRANT -O3
@@ -8831,83 +8831,9 @@ inline constexpr ProjectivePoint dbl_n_generic(const ProjectivePoint& pt, const 
 }  // namespace Botan
 
 #endif
-#ifndef BOTAN_PCURVES_INSTANCE_H_
-#define BOTAN_PCURVES_INSTANCE_H_
+#ifndef BOTAN_PCURVES_IMPL_H_
+#define BOTAN_PCURVES_IMPL_H_
 
-
-namespace Botan {
-
-class BigInt;
-
-}
-
-namespace Botan::PCurve {
-
-class PrimeOrderCurve;
-
-class PCurveInstance final {
-   public:
-#if defined(BOTAN_HAS_PCURVES_SECP256R1)
-      static std::shared_ptr<const PrimeOrderCurve> secp256r1();
-#endif
-
-#if defined(BOTAN_HAS_PCURVES_SECP384R1)
-      static std::shared_ptr<const PrimeOrderCurve> secp384r1();
-#endif
-
-#if defined(BOTAN_HAS_PCURVES_SECP521R1)
-      static std::shared_ptr<const PrimeOrderCurve> secp521r1();
-#endif
-
-#if defined(BOTAN_HAS_PCURVES_BRAINPOOL256R1)
-      static std::shared_ptr<const PrimeOrderCurve> brainpool256r1();
-#endif
-
-#if defined(BOTAN_HAS_PCURVES_BRAINPOOL384R1)
-      static std::shared_ptr<const PrimeOrderCurve> brainpool384r1();
-#endif
-
-#if defined(BOTAN_HAS_PCURVES_BRAINPOOL512R1)
-      static std::shared_ptr<const PrimeOrderCurve> brainpool512r1();
-#endif
-
-#if defined(BOTAN_HAS_PCURVES_FRP256V1)
-      static std::shared_ptr<const PrimeOrderCurve> frp256v1();
-#endif
-
-#if defined(BOTAN_HAS_PCURVES_SECP192R1)
-      static std::shared_ptr<const PrimeOrderCurve> secp192r1();
-#endif
-
-#if defined(BOTAN_HAS_PCURVES_SECP224R1)
-      static std::shared_ptr<const PrimeOrderCurve> secp224r1();
-#endif
-
-#if defined(BOTAN_HAS_PCURVES_SECP256K1)
-      static std::shared_ptr<const PrimeOrderCurve> secp256k1();
-#endif
-
-#if defined(BOTAN_HAS_PCURVES_SM2P256V1)
-      static std::shared_ptr<const PrimeOrderCurve> sm2p256v1();
-#endif
-
-#if defined(BOTAN_HAS_PCURVES_NUMSP512D1)
-      static std::shared_ptr<const PrimeOrderCurve> numsp512d1();
-#endif
-
-#if defined(BOTAN_HAS_PCURVES_GENERIC)
-      static std::shared_ptr<const PrimeOrderCurve> from_params(const BigInt& p,
-                                                                const BigInt& a,
-                                                                const BigInt& b,
-                                                                const BigInt& base_x,
-                                                                const BigInt& base_y,
-                                                                const BigInt& order);
-#endif
-};
-
-}  // namespace Botan::PCurve
-
-#endif
 #ifndef BOTAN_PCURVES_MUL_H_
 #define BOTAN_PCURVES_MUL_H_
 
@@ -9587,6 +9513,2760 @@ typename C::ProjectivePoint mul2_exec(const SharedZPointTable<C>& table,
 }
 
 }  // namespace Botan
+
+#endif
+#ifndef BOTAN_PCURVES_UTIL_H_
+#define BOTAN_PCURVES_UTIL_H_
+
+
+namespace Botan {
+
+template <WordType W, size_t N, size_t XN>
+inline consteval std::array<W, N> reduce_mod(const std::array<W, XN>& x, const std::array<W, N>& p) {
+   std::array<W, N + 1> r = {0};
+   std::array<W, N + 1> t = {0};
+
+   const size_t x_bits = XN * WordInfo<W>::bits;
+
+   for(size_t i = 0; i != x_bits; ++i) {
+      const size_t b = x_bits - 1 - i;
+
+      const size_t b_word = b / WordInfo<W>::bits;
+      const size_t b_bit = b % WordInfo<W>::bits;
+      const bool x_b = (x[b_word] >> b_bit) & 1;
+
+      shift_left<1>(r);
+      // Conditional ok: this function is consteval
+      if(x_b) {
+         r[0] += 1;
+      }
+
+      const W carry = bigint_sub3(t.data(), r.data(), N + 1, p.data(), N);
+
+      // Conditional ok: this function is consteval
+      if(carry == 0) {
+         std::swap(r, t);
+      }
+   }
+
+   std::array<W, N> rs = {};
+   copy_mem(rs, std::span{r}.template first<N>());
+   return rs;
+}
+
+template <WordType W, size_t N>
+inline consteval std::array<W, N> montygomery_r(const std::array<W, N>& p) {
+   std::array<W, N + 1> x = {};
+   x[N] = 1;
+   return reduce_mod(x, p);
+}
+
+template <WordType W, size_t N>
+inline consteval std::array<W, N> mul_mod(const std::array<W, N>& x,
+                                          const std::array<W, N>& y,
+                                          const std::array<W, N>& p) {
+   std::array<W, 2 * N> z = {};
+   comba_mul<N>(z.data(), x.data(), y.data());
+   return reduce_mod(z, p);
+}
+
+template <WordType W, size_t N>
+inline constexpr auto monty_redc_pdash1(const std::array<W, 2 * N>& z, const std::array<W, N>& p) -> std::array<W, N> {
+   static_assert(N >= 1);
+
+   std::array<W, N> ws;  // NOLINT(*-member-init);
+   std::array<W, N> r;   // NOLINT(*-member-init)
+
+   word3<W> accum;
+
+   accum.add(z[0]);
+
+   ws[0] = accum.monty_step_pdash1();
+
+   for(size_t i = 1; i != N; ++i) {
+      for(size_t j = 0; j < i; ++j) {
+         accum.mul(ws[j], p[i - j]);
+      }
+
+      accum.add(z[i]);
+
+      ws[i] = accum.monty_step_pdash1();
+   }
+
+   for(size_t i = 0; i != N - 1; ++i) {
+      for(size_t j = i + 1; j != N; ++j) {
+         accum.mul(ws[j], p[N + i - j]);
+      }
+
+      accum.add(z[N + i]);
+
+      ws[i] = accum.extract();
+   }
+
+   accum.add(z[2 * N - 1]);
+
+   ws[N - 1] = accum.extract();
+   // w1 is the final part, which is not stored in the workspace
+   const W w1 = accum.extract();
+
+   bigint_monty_maybe_sub<N>(r.data(), w1, ws.data(), p.data());
+
+   return r;
+}
+
+template <WordType W, size_t N>
+inline constexpr auto monty_redc(const std::array<W, 2 * N>& z, const std::array<W, N>& p, W p_dash)
+   -> std::array<W, N> {
+   static_assert(N >= 1);
+
+   std::array<W, N> ws;  // NOLINT(*-member-init)
+   std::array<W, N> r;   // NOLINT(*-member-init)
+
+   // Conditional ok: the parameter size is public
+   if(!std::is_constant_evaluated()) {
+      // This range ensures we cover fields of 256, 384 and 512 bits for both 32 and 64 bit words
+      if constexpr(N == 4) {
+         bigint_monty_redc_4(r.data(), z.data(), p.data(), p_dash, ws.data());
+         return r;
+      } else if constexpr(N == 6) {
+         bigint_monty_redc_6(r.data(), z.data(), p.data(), p_dash, ws.data());
+         return r;
+      } else if constexpr(N == 8) {
+         bigint_monty_redc_8(r.data(), z.data(), p.data(), p_dash, ws.data());
+         return r;
+      } else if constexpr(N == 12) {
+         bigint_monty_redc_12(r.data(), z.data(), p.data(), p_dash, ws.data());
+         return r;
+      } else if constexpr(N == 16) {
+         bigint_monty_redc_16(r.data(), z.data(), p.data(), p_dash, ws.data());
+         return r;
+      }
+   }
+
+   word3<W> accum;
+
+   accum.add(z[0]);
+
+   ws[0] = accum.monty_step(p[0], p_dash);
+
+   for(size_t i = 1; i != N; ++i) {
+      for(size_t j = 0; j < i; ++j) {
+         accum.mul(ws[j], p[i - j]);
+      }
+
+      accum.add(z[i]);
+
+      ws[i] = accum.monty_step(p[0], p_dash);
+   }
+
+   for(size_t i = 0; i != N - 1; ++i) {
+      for(size_t j = i + 1; j != N; ++j) {
+         accum.mul(ws[j], p[N + i - j]);
+      }
+
+      accum.add(z[N + i]);
+
+      ws[i] = accum.extract();
+   }
+
+   accum.add(z[2 * N - 1]);
+
+   ws[N - 1] = accum.extract();
+   // w1 is the final part, which is not stored in the workspace
+   const W w1 = accum.extract();
+
+   bigint_monty_maybe_sub<N>(r.data(), w1, ws.data(), p.data());
+
+   return r;
+}
+
+template <uint8_t X, WordType W, size_t N>
+inline consteval std::array<W, N> p_minus(const std::array<W, N>& p) {
+   // TODO combine into p_plus_x_over_y<-1, 1>
+   static_assert(X > 0);
+   std::array<W, N> r{};
+   W x = X;
+   bigint_sub3(r.data(), p.data(), N, &x, 1);
+   std::reverse(r.begin(), r.end());
+   return r;
+}
+
+template <WordType W, size_t N>
+inline consteval std::array<W, N> p_plus_1_over_4(const std::array<W, N>& p) {
+   const W one = 1;
+   std::array<W, N> r{};
+   bigint_add3(r.data(), p.data(), N, &one, 1);
+   shift_right<2>(r);
+   std::reverse(r.begin(), r.end());
+   return r;
+}
+
+template <WordType W, size_t N>
+inline consteval std::array<W, N> p_minus_1_over_2(const std::array<W, N>& p) {
+   const W one = 1;
+   std::array<W, N> r{};
+   bigint_sub3(r.data(), p.data(), N, &one, 1);
+   shift_right<1>(r);
+   std::reverse(r.begin(), r.end());
+   return r;
+}
+
+template <WordType W, size_t N>
+inline consteval std::array<W, N> p_div_2_plus_1(const std::array<W, N>& p) {
+   const W one = 1;
+   std::array<W, N> r = p;
+   shift_right<1>(r);
+   bigint_add2(r.data(), N, &one, 1);
+   return r;
+}
+
+template <WordType W, size_t N>
+inline consteval std::pair<size_t, std::array<W, N>> shanks_tonelli_c1c2(const std::array<W, N>& p) {
+   size_t c1 = 0;
+   auto c2 = p;
+
+   // This assumes p % 2 == 1
+   shift_right<1>(c2);
+   c1++;
+
+   for(;;) {
+      // If we found another one bit past the first, stop
+      // Conditional ok: this function is consteval
+      if(c2[0] % 2 == 1) {
+         break;
+      }
+      shift_right<1>(c2);
+      c1++;
+   }
+
+   std::reverse(c2.begin(), c2.end());
+   return {c1, c2};
+}
+
+template <WordType W, size_t N>
+inline consteval std::array<W, N> shanks_tonelli_c3(const std::array<W, N>& c2) {
+   auto c3 = c2;
+   std::reverse(c3.begin(), c3.end());
+   shift_right<1>(c3);
+   std::reverse(c3.begin(), c3.end());
+   return c3;
+}
+
+template <typename Z, WordType W, size_t N>
+consteval auto shanks_tonelli_c4(const std::array<W, N>& p_minus_1_over_2) -> Z {
+   const auto one = Z::one();
+
+   // This is a silly performance hack; the first non-quadratic root in P-224
+   // is 11 so if we start the search there we save a little time.
+   auto z = Z::constant(11);
+
+   for(;;) {
+      const auto c = z.pow_vartime(p_minus_1_over_2);
+
+      const auto is_square = c.is_zero() || c.is_one();
+
+      // Conditional ok: this function is consteval
+      if(!is_square.as_bool()) {
+         return z;
+      }
+
+      z = z + one;
+   }
+}
+
+template <WordType W, size_t N>
+inline consteval size_t count_bits(const std::array<W, N>& p) {
+   const auto get_bit = [&](size_t i) {
+      const size_t w = i / WordInfo<W>::bits;
+      const size_t b = i % WordInfo<W>::bits;
+      return static_cast<uint8_t>((p[w] >> b) & 0x01);
+   };
+
+   size_t b = WordInfo<W>::bits * N;
+
+   // Conditional ok: this function is consteval
+   while(get_bit(b - 1) == 0) {
+      b -= 1;
+   }
+
+   return b;
+}
+
+}  // namespace Botan
+
+#endif
+
+namespace Botan {
+
+/*
+ * @brief Helper class to pass literal strings to C++ templates
+ *
+ * This is a generic utility so it may make sense to move this into utils
+ * if someday such functionality is useful outside of pcurves.
+ */
+template <size_t N>
+class StringLiteral final {
+   public:
+      // NOLINTNEXTLINE(*-explicit-conversions,*-explicit-constructor)
+      consteval StringLiteral(const char (&str)[N]) : value() {
+         for(size_t i = 0; i != N; ++i) {
+            value[i] = str[i];
+         }
+      }
+
+      // NOLINTNEXTLINE(*non-private-member-variable*)
+      char value[N];
+};
+
+/*
+This file implements a system for compile-time instantiation of elliptic curve arithmetic.
+
+All computations including point multiplication are implemented to be constant time,
+with the exception of any function which includes "vartime" or equivalent in its
+name. Randomization techniques (scalar blinding, point rerandomization) are also
+used, largely to guard against situations where a compiler inserts a conditional jump
+where not expected.
+
+A specific elliptic curve is created by creating a set of EllipticCurveParameters,
+which are templatized over the relevant constants (p, a, b, etc) and then
+passing that set of parameters to an EllipticCurve template.
+
+For a simple example of how these are used see pcurves_brainpool256r1.cpp
+
+The system also includes various hooks which allow for specialized representations of
+field elements (for curves where a modular reduction technique faster than Montgomery
+is available) and to provide pre-computed addition chains for field and scalar
+inversions. See pcurves_secp256r1.cpp or pcurves_secp256k1.cpp for examples with all
+the bells and whistles.
+*/
+
+/**
+* Montomgomery Representation of Integers
+*
+* Integers modulo a prime (IntMod, see below) use some representation that
+* allows for fast arithmetic.
+*
+* The default representation used is Montgomery arithmetic. Curves with
+* specialized fields (eg Mersenne primes, Solinas primes, or Crandall primes)
+* provide a different type as the FieldRep parameter to the EllipticCurve
+* template.
+*
+* Since the curve parameters are public and known at compile time, we can
+* similarly compute the Montgomery parameters at compile time.
+*/
+template <typename Params>
+class MontgomeryRep final {
+   public:
+      using Self = MontgomeryRep<Params>;
+
+      static constexpr auto P = Params::P;
+      static constexpr size_t N = Params::N;
+      typedef typename Params::W W;
+
+      static_assert(N > 0 && (Params::P[0] & 1) == 1, "Invalid Montgomery modulus");
+
+      static constexpr auto P_dash = monty_inverse(P[0]);
+
+      static constexpr auto R1 = montygomery_r(P);
+      static constexpr auto R2 = mul_mod(R1, R1, P);
+      static constexpr auto R3 = mul_mod(R1, R2, P);
+
+      /**
+      * Return the constant one, pre-converted into Montgomery form
+      */
+      constexpr static std::array<W, N> one() { return R1; }
+
+      /**
+      * Modular reduction
+      */
+      constexpr static std::array<W, N> redc(const std::array<W, 2 * N>& z) {
+         if constexpr(P_dash == 1) {
+            return monty_redc_pdash1(z, P);
+         } else {
+            return monty_redc(z, P, P_dash);
+         }
+      }
+
+      /**
+      * Convert an integer into Montgomery representation
+      */
+      constexpr static std::array<W, N> to_rep(const std::array<W, N>& x) {
+         std::array<W, 2 * N> z;  // NOLINT(*-member-init)
+         comba_mul<N>(z.data(), x.data(), R2.data());
+         return Self::redc(z);
+      }
+
+      /**
+      * Wide reduction modulo the prime
+      *
+      * Modular reduces an input of up to twice the length of the modulus, and
+      * converts it into Montgomery form.
+      */
+      constexpr static std::array<W, N> wide_to_rep(const std::array<W, 2 * N>& x) {
+         auto redc_x = Self::redc(x);
+         std::array<W, 2 * N> z;  // NOLINT(*-member-init)
+         comba_mul<N>(z.data(), redc_x.data(), R3.data());
+         return Self::redc(z);
+      }
+
+      /**
+      * Convert an integer out of Montgomery representation
+      */
+      constexpr static std::array<W, N> from_rep(const std::array<W, N>& z) {
+         std::array<W, 2 * N> ze = {};
+         copy_mem(std::span{ze}.template first<N>(), z);
+         return Self::redc(ze);
+      }
+};
+
+/**
+* Integers Modulo (a Prime)
+*
+* This is used to store and manipulate integers modulo the field (for the affine
+* x/y or Jacobian x/y/z coordinates) and group order (for scalar arithmetic).
+*
+* This class is parameterized by Rep which handles the modular reduction step,
+* as well (if required) any conversions into or out of the inner
+* representation. This is primarily for Montgomery arithmetic; specialized
+* reduction methods instead keep the integer in the "standard" form.
+*
+* _Most_ of the code in this class does work for arbitrary moduli. However
+* at least div2 and invert make assumptions that the modulus is prime.
+*
+* Any function that does not contain "vartime" or equivalent in the name is
+* written such that it does not leak information about its arguments via control
+* flow or memory access patterns.
+*/
+template <typename Rep>
+class IntMod final {
+   private:
+      static constexpr auto P = Rep::P;
+      static constexpr size_t N = Rep::N;
+      typedef typename Rep::W W;
+
+      static constexpr auto P_MINUS_2 = p_minus<2>(P);
+
+   public:
+      static constexpr size_t BITS = count_bits(P);
+      static constexpr size_t BYTES = (BITS + 7) / 8;
+
+      static constexpr auto P_MOD_4 = P[0] % 4;
+
+      using Self = IntMod<Rep>;
+
+      // Default value is zero
+      constexpr IntMod() : m_val({}) {}
+
+      IntMod(const Self& other) = default;
+      IntMod(Self&& other) = default;
+      IntMod& operator=(const Self& other) = default;
+      IntMod& operator=(Self&& other) = default;
+      ~IntMod() = default;
+
+      /**
+      * Return integer zero
+      *
+      * Note this assumes that the representation of zero is an all zero
+      * sequence of words. This is true for both Montgomery and standard
+      * representations.
+      */
+      static constexpr Self zero() { return Self(std::array<W, N>{0}); }
+
+      /**
+      * Return integer one
+      */
+      static constexpr Self one() { return Self(Rep::one()); }
+
+      /**
+      * Consume an array of words and convert it to an IntMod
+      *
+      * This handles the Montgomery conversion, if required.
+      *
+      * Note that this function assumes that `w` represents an integer that is
+      * less than the modulus.
+      */
+      template <size_t L>
+      static constexpr Self from_words(std::array<W, L> w) {
+         if constexpr(L == N) {
+            return Self(Rep::to_rep(w));
+         } else {
+            static_assert(L < N);
+            std::array<W, N> ew = {};
+            copy_mem(std::span{ew}.template first<L>(), w);
+            return Self(Rep::to_rep(ew));
+         }
+      }
+
+      /**
+      * Check in constant time if this is equal to zero
+      */
+      constexpr CT::Choice is_zero() const { return CT::all_zeros(m_val.data(), m_val.size()).as_choice(); }
+
+      /**
+      * Check in constant time if this not equal to zero
+      */
+      constexpr CT::Choice is_nonzero() const { return !is_zero(); }
+
+      /**
+      * Check in constant time if this equal to one
+      */
+      constexpr CT::Choice is_one() const { return (*this == Self::one()); }
+
+      /**
+      * Check in constant time if this is an even integer
+      */
+      constexpr CT::Choice is_even() const {
+         auto v = Rep::from_rep(m_val);
+         return !CT::Choice::from_int(v[0] & 0x01);
+      }
+
+      /**
+      * Return either this or -this depending on which is even
+      */
+      constexpr Self correct_sign(CT::Choice even) const {
+         const auto flip = (even != this->is_even());
+         return Self::choose(flip, this->negate(), *this);
+      }
+
+      /**
+      * Return x or y depending on if choice is set or not
+      */
+      static constexpr Self choose(CT::Choice choice, const Self& x, const Self& y) {
+         auto r = y;
+         r.conditional_assign(choice, x);
+         return r;
+      }
+
+      /**
+      * Modular addition; return c = a + b
+      */
+      friend constexpr BOTAN_FORCE_INLINE Self operator+(const Self& a, const Self& b) {
+         std::array<W, N> t;  // NOLINT(*-member-init)
+
+         W carry = 0;
+         for(size_t i = 0; i != N; ++i) {
+            t[i] = word_add(a.m_val[i], b.m_val[i], &carry);
+         }
+
+         std::array<W, N> r;  // NOLINT(*-member-init)
+         bigint_monty_maybe_sub<N>(r.data(), carry, t.data(), P.data());
+         return Self(r);
+      }
+
+      /**
+      * Modular subtraction; return c = a - b
+      */
+      friend constexpr BOTAN_FORCE_INLINE Self operator-(const Self& a, const Self& b) {
+         std::array<W, N> r;  // NOLINT(*-member-init)
+         W carry = 0;
+         for(size_t i = 0; i != N; ++i) {
+            r[i] = word_sub(a.m_val[i], b.m_val[i], &carry);
+         }
+
+         const auto mask = CT::Mask<W>::expand(carry).value();
+
+         carry = 0;
+
+         for(size_t i = 0; i != N; ++i) {
+            r[i] = word_add(r[i], P[i] & mask, &carry);
+         }
+
+         return Self(r);
+      }
+
+      /**
+      * Return the value of this divided by 2
+      */
+      Self div2() const {
+         // The inverse of 2 modulo P is (P/2)+1; this avoids a constexpr time
+         // general inversion, which some compilers can't handle
+         constexpr auto INV_2 = p_div_2_plus_1(Rep::P);
+
+         // We could multiply by INV_2 but there is a better way ...
+
+         std::array<W, N> t = value();
+         const W borrow = shift_right<1>(t);
+
+         // If value was odd, add (P/2)+1
+         const auto mask = CT::Mask<W>::expand(borrow).value();
+
+         W carry = 0;
+
+         for(size_t i = 0; i != N; ++i) {
+            t[i] = word_add(t[i], INV_2[i] & mask, &carry);
+         }
+
+         return Self(t);
+      }
+
+      /// Return (*this) multiplied by 2
+      constexpr BOTAN_FORCE_INLINE Self mul2() const {
+         std::array<W, N> t = value();
+         const W carry = shift_left<1>(t);
+
+         std::array<W, N> r;  // NOLINT(*-member-init)
+         bigint_monty_maybe_sub<N>(r.data(), carry, t.data(), P.data());
+         return Self(r);
+      }
+
+      /// Return (*this) multiplied by 3
+      constexpr inline Self mul3() const { return mul2() + (*this); }
+
+      /// Return (*this) multiplied by 4
+      constexpr inline Self mul4() const { return mul2().mul2(); }
+
+      /// Return (*this) multiplied by 8
+      constexpr inline Self mul8() const { return mul2().mul2().mul2(); }
+
+      /**
+      * Modular multiplication; return c = a * b
+      */
+      friend constexpr BOTAN_FORCE_INLINE Self operator*(const Self& a, const Self& b) {
+         std::array<W, 2 * N> z;  // NOLINT(*-member-init)
+         comba_mul<N>(z.data(), a.data(), b.data());
+         return Self(Rep::redc(z));
+      }
+
+      /**
+      * Modular multiplication; set this to this * other
+      */
+      constexpr BOTAN_FORCE_INLINE Self& operator*=(const Self& other) {
+         std::array<W, 2 * N> z;  // NOLINT(*-member-init)
+         comba_mul<N>(z.data(), data(), other.data());
+         m_val = Rep::redc(z);
+         return (*this);
+      }
+
+      /**
+      * Conditional assignment
+      *
+      * If `cond` is true, sets *this to `nx`
+      */
+      constexpr void conditional_assign(CT::Choice cond, const Self& nx) {
+         const W mask = cond.into_bitmask<W>();
+
+         for(size_t i = 0; i != N; ++i) {
+            m_val[i] = Botan::choose(mask, nx.m_val[i], m_val[i]);
+         }
+      }
+
+      /**
+      * Conditional assignment
+      *
+      * If `cond` is true, sets `x` to `nx` and `y` to `ny`
+      */
+      static constexpr void conditional_assign(Self& x, Self& y, CT::Choice cond, const Self& nx, const Self& ny) {
+         const W mask = cond.into_bitmask<W>();
+
+         for(size_t i = 0; i != N; ++i) {
+            x.m_val[i] = Botan::choose(mask, nx.m_val[i], x.m_val[i]);
+            y.m_val[i] = Botan::choose(mask, ny.m_val[i], y.m_val[i]);
+         }
+      }
+
+      /**
+      * Conditional assignment
+      *
+      * If `cond` is true, sets `x` to `nx`, `y` to `ny`, and `z` to `nz`
+      */
+      static constexpr void conditional_assign(
+         Self& x, Self& y, Self& z, CT::Choice cond, const Self& nx, const Self& ny, const Self& nz) {
+         const W mask = cond.into_bitmask<W>();
+
+         for(size_t i = 0; i != N; ++i) {
+            x.m_val[i] = Botan::choose(mask, nx.m_val[i], x.m_val[i]);
+            y.m_val[i] = Botan::choose(mask, ny.m_val[i], y.m_val[i]);
+            z.m_val[i] = Botan::choose(mask, nz.m_val[i], z.m_val[i]);
+         }
+      }
+
+      /**
+      * Conditional swap
+      *
+      * If `cond` is true, swaps the values of `x` and `y`
+      */
+      static constexpr void conditional_swap(CT::Choice cond, Self& x, Self& y) {
+         const W mask = cond.into_bitmask<W>();
+
+         for(size_t i = 0; i != N; ++i) {
+            const auto nx = Botan::choose(mask, y.m_val[i], x.m_val[i]);
+            const auto ny = Botan::choose(mask, x.m_val[i], y.m_val[i]);
+            x.m_val[i] = nx;
+            y.m_val[i] = ny;
+         }
+      }
+
+      /**
+      * Modular squaring
+      *
+      * Returns the square of this after modular reduction
+      */
+      constexpr BOTAN_FORCE_INLINE Self square() const {
+         std::array<W, 2 * N> z;  // NOLINT(*-member-init)
+         comba_sqr<N>(z.data(), this->data());
+         return Self(Rep::redc(z));
+      }
+
+      /**
+      * Repeated modular squaring
+      *
+      * Returns the nth square of this
+      *
+      * (Alternate view, returns this raised to the 2^nth power)
+      */
+      constexpr void square_n(size_t n) {
+         std::array<W, 2 * N> z;  // NOLINT(*-member-init)
+         for(size_t i = 0; i != n; ++i) {
+            comba_sqr<N>(z.data(), this->data());
+            m_val = Rep::redc(z);
+         }
+      }
+
+      /**
+      * Modular negation
+      *
+      * Returns the additive inverse of (*this)
+      */
+      constexpr Self negate() const {
+         const W x_is_zero = ~CT::all_zeros(this->data(), N).value();
+
+         std::array<W, N> r;  // NOLINT(*-member-init)
+         W carry = 0;
+         for(size_t i = 0; i != N; ++i) {
+            r[i] = word_sub(P[i] & x_is_zero, m_val[i], &carry);
+         }
+
+         return Self(r);
+      }
+
+      /**
+      * Modular Exponentiation (Variable Time)
+      *
+      * This function is variable time with respect to the exponent. It should
+      * only be used when exp is not secret. In the current code, `exp` is
+      * always a compile-time constant.
+      *
+      * This function should not leak any information about *this, since the
+      * value being operated on may be a secret.
+      *
+      * TODO: this interface should be changed so that the exponent is always a
+      * compile-time constant; this should allow some interesting optimizations.
+      */
+      constexpr Self pow_vartime(const std::array<W, N>& exp) const {
+         constexpr size_t WindowBits = (Self::BITS <= 256) ? 4 : 5;
+         constexpr size_t WindowElements = (1 << WindowBits) - 1;
+
+         constexpr size_t Windows = (Self::BITS + WindowBits - 1) / WindowBits;
+
+         /*
+         A simple fixed width window modular multiplication.
+
+         TODO: investigate using sliding window here
+         */
+
+         std::array<Self, WindowElements> tbl;
+
+         tbl[0] = (*this);
+
+         for(size_t i = 1; i != WindowElements; ++i) {
+            // Conditional ok: table indexes are public here
+            if(i % 2 == 1) {
+               tbl[i] = tbl[i / 2].square();
+            } else {
+               tbl[i] = tbl[i - 1] * tbl[0];
+            }
+         }
+
+         auto r = Self::one();
+
+         const size_t w0 = read_window_bits<WindowBits>(std::span{exp}, (Windows - 1) * WindowBits);
+
+         // Conditional ok: this function is variable time
+         if(w0 > 0) {
+            r = tbl[w0 - 1];
+         }
+
+         for(size_t i = 1; i != Windows; ++i) {
+            r.square_n(WindowBits);
+
+            const size_t w = read_window_bits<WindowBits>(std::span{exp}, (Windows - i - 1) * WindowBits);
+
+            // Conditional ok: this function is variable time
+            if(w > 0) {
+               r *= tbl[w - 1];
+            }
+         }
+
+         return r;
+      }
+
+      /**
+      * Returns the modular inverse, or 0 if no modular inverse exists.
+      *
+      * If the modulus is prime the only value that has no modular inverse is 0.
+      *
+      * This uses Fermat's little theorem, and so assumes that p is prime
+      *
+      * Since P is public, P-2 is as well, thus using a variable time modular
+      * exponentiation routine is safe.
+      *
+      * This function is only used if the curve does not provide an addition
+      * chain for specific inversions (see for example pcurves_secp256r1.cpp)
+      */
+      constexpr Self invert() const { return pow_vartime(Self::P_MINUS_2); }
+
+      /**
+      * Helper for variable time BEEA
+      *
+      * Note this function assumes that its arguments are in the standard
+      * domain, not the Montgomery domain. invert_vartime converts its argument
+      * out of Montgomery, and then back to Montgomery when returning the result.
+      */
+      static constexpr void _invert_vartime_div2_helper(Self& a, Self& x) {
+         constexpr auto INV_2 = p_div_2_plus_1(Rep::P);
+
+         // Conditional ok: this function is variable time
+         while((a.m_val[0] & 1) != 1) {
+            shift_right<1>(a.m_val);
+
+            const W borrow = shift_right<1>(x.m_val);
+
+            // Conditional ok: this function is variable time
+            if(borrow) {
+               bigint_add2(x.m_val.data(), N, INV_2.data(), N);
+            }
+         }
+      }
+
+      /**
+      * Returns the modular inverse, or 0 if no modular inverse exists.
+      *
+      * This function assumes that the modulus is prime
+      *
+      * This function does something a bit nasty and converts from the normal
+      * representation (for scalars, Montgomery) into the "standard"
+      * representation. This relies on the fact that we aren't doing any
+      * multiplications within this function, just additions, subtractions,
+      * division by 2, and comparisons.
+      *
+      * The reason is there is no good way to compare integers in the Montgomery
+      * domain; we could convert out for each comparison but this is slower than
+      * just doing a constant-time inversion.
+      *
+      * This is loosely based on the algorithm BoringSSL uses in
+      * BN_mod_inverse_odd, which is a variant of the Binary Extended Euclidean
+      * algorithm. It is optimized somewhat by taking advantage of a couple of
+      * observations.
+      *
+      * In the first two iterations, the control flow is known because `a` is
+      * less than the modulus and not zero, and we know that the modulus is
+      * odd. So we peel out those iterations. This also avoids having to
+      * initialize `a` with the modulus, because we instead set it directly to
+      * what the first loop iteration would have updated it to. This ensures
+      * that all values are always less than or equal to the modulus.
+      *
+      * Then we take advantage of the fact that in each iteration of the loop,
+      * at the end we update either b/x or a/y, but never both.  In the next
+      * iteration of the loop, we attempt to modify b/x or a/y depending on the
+      * low zero bits of b or a. But if a or b were not updated in the previous
+      * iteration than they will still be odd, and nothing will happen. Instead
+      * update just the pair we need to update, right after writing to b/x or
+      * a/y resp.
+      */
+      constexpr Self invert_vartime() const {
+         // Conditional ok: this function is variable time
+         if(this->is_zero().as_bool()) {
+            return Self::zero();
+         }
+
+         auto x = Self(std::array<W, N>{1});  // 1 in standard domain
+         auto b = Self(this->to_words());     // *this in standard domain
+
+         // First loop iteration
+         Self::_invert_vartime_div2_helper(b, x);
+
+         auto a = b.negate();
+         // y += x but y is zero at the outset
+         auto y = x;
+
+         // First half of second loop iteration
+         Self::_invert_vartime_div2_helper(a, y);
+
+         for(;;) {
+            // Conditional ok: this function is variable time
+            if(a.m_val == b.m_val) {
+               // At this point it should be that a == b == 1
+               auto r = y.negate();
+
+               // Convert back to Montgomery if required
+               r.m_val = Rep::to_rep(r.m_val);
+               return r;
+            }
+
+            const auto nx = x + y;
+
+            /*
+            * Otherwise either b > a or a > b
+            *
+            * If b > a we want to set b to b - a
+            * Otherwise we want to set a to a - b
+            *
+            * Compute r = b - a and check if it underflowed
+            * If it did not then we are in the b > a path
+            */
+            std::array<W, N> r;  // NOLINT(*-member-init)
+            const word carry = bigint_sub3(r.data(), b.data(), N, a.data(), N);
+
+            // Conditional ok: this function is variable time
+            if(carry == 0) {
+               // b > a
+               b.m_val = r;
+               x = nx;
+               Self::_invert_vartime_div2_helper(b, x);
+            } else {
+               // We know this can't underflow because a > b
+               bigint_sub3(r.data(), a.data(), N, b.data(), N);
+               a.m_val = r;
+               y = nx;
+               Self::_invert_vartime_div2_helper(a, y);
+            }
+         }
+      }
+
+      /**
+      * Return the modular square root if it exists
+      *
+      * The CT::Option will be unset if the square root does not exist
+      */
+      constexpr CT::Option<Self> sqrt() const {
+         if constexpr(Self::P_MOD_4 == 3) {
+            // The easy case for square root is when p == 3 (mod 4)
+
+            constexpr auto P_PLUS_1_OVER_4 = p_plus_1_over_4(P);
+            auto z = pow_vartime(P_PLUS_1_OVER_4);
+
+            // Zero out the return value if it would otherwise be incorrect
+            const CT::Choice correct = (z.square() == *this);
+            z.conditional_assign(!correct, Self::zero());
+            return CT::Option<Self>(z, correct);
+         } else {
+            // Shanks-Tonelli, following I.4 in RFC 9380
+
+            /*
+            Constants:
+            1. c1, the largest integer such that 2^c1 divides q - 1.
+            2. c2 = (q - 1) / (2^c1)        # Integer arithmetic
+            3. c3 = (c2 - 1) / 2            # Integer arithmetic
+            4. c4, a non-square value in F
+            5. c5 = c4^c2 in F
+            */
+            constexpr auto C1_C2 = shanks_tonelli_c1c2(Self::P);
+            constexpr std::array<W, N> C3 = shanks_tonelli_c3(C1_C2.second);
+            constexpr std::array<W, N> P_MINUS_1_OVER_2 = p_minus_1_over_2(Self::P);
+            constexpr Self C4 = shanks_tonelli_c4<Self>(P_MINUS_1_OVER_2);
+            constexpr Self C5 = C4.pow_vartime(C1_C2.second);
+
+            const Self& x = (*this);
+
+            auto z = x.pow_vartime(C3);
+            auto t = z.square();
+            t *= x;
+            z *= x;
+            auto b = t;
+            auto c = C5;
+
+            for(size_t i = C1_C2.first; i >= 2; i--) {
+               b.square_n(i - 2);
+               const CT::Choice e = b.is_one();
+               z.conditional_assign(!e, z * c);
+               c.square_n(1);
+               t.conditional_assign(!e, t * c);
+               b = t;
+            }
+
+            // Zero out the return value if it would otherwise be incorrect
+            const CT::Choice correct = (z.square() == *this);
+            z.conditional_assign(!correct, Self::zero());
+            return CT::Option<Self>(z, correct);
+         }
+      }
+
+      /**
+      * Constant time integer equality test
+      *
+      * Since both this and other are in Montgomery representation (if applicable),
+      * we can always compare the words directly, without having to convert out.
+      */
+      constexpr CT::Choice operator==(const Self& other) const {
+         return CT::is_equal(this->data(), other.data(), N).as_choice();
+      }
+
+      /**
+      * Constant time integer inequality test
+      */
+      constexpr CT::Choice operator!=(const Self& other) const { return !(*this == other); }
+
+      /**
+      * Convert the integer to standard representation and return the sequence of words
+      */
+      constexpr std::array<W, Self::N> to_words() const { return Rep::from_rep(m_val); }
+
+      /**
+      * Serialize the integer to a bytestring
+      */
+      constexpr void serialize_to(std::span<uint8_t, Self::BYTES> bytes) const {
+         auto v = Rep::from_rep(m_val);
+         std::reverse(v.begin(), v.end());
+
+         if constexpr(Self::BYTES == N * WordInfo<W>::bytes) {
+            store_be(bytes, v);
+         } else {
+            // Remove leading zero bytes
+            const auto padded_bytes = store_be(v);
+            constexpr size_t extra = N * WordInfo<W>::bytes - Self::BYTES;
+            copy_mem(bytes, std::span{padded_bytes}.template subspan<extra, Self::BYTES>());
+         }
+      }
+
+      /**
+      * Store the raw words to an array
+      *
+      * See pcurves_wrap.h for why/where this is used
+      */
+      template <size_t L>
+      std::array<W, L> stash_value() const {
+         static_assert(L >= N);
+         std::array<W, L> stash = {};
+         for(size_t i = 0; i != N; ++i) {
+            stash[i] = m_val[i];
+         }
+         return stash;
+      }
+
+      /**
+      * Restore the value previously stashed
+      *
+      * See pcurves_wrap.h for why/where this is used
+      */
+      template <size_t L>
+      static Self from_stash(const std::array<W, L>& stash) {
+         static_assert(L >= N);
+         std::array<W, N> val = {};
+         for(size_t i = 0; i != N; ++i) {
+            val[i] = stash[i];
+         }
+         return Self(val);
+      }
+
+      /**
+      * Deserialize an integer from a bytestring
+      *
+      * Returns nullopt if the input is an encoding greater than or equal P
+      *
+      * This function also requires that the bytestring be exactly of the expected
+      * length; short bytestrings, or a long bytestring with leading zero bytes, are
+      * also rejected.
+      */
+      static std::optional<Self> deserialize(std::span<const uint8_t> bytes) {
+         // Conditional ok: input length is public
+         if(bytes.size() != Self::BYTES) {
+            return {};
+         }
+
+         const auto words = bytes_to_words<W, N, BYTES>(bytes.first<Self::BYTES>());
+
+         // Conditional acceptable: std::optional is implicitly not constant time
+         if(!bigint_ct_is_lt(words.data(), N, P.data(), N).as_bool()) {
+            return {};
+         }
+
+         // Safe because we checked above that words is an integer < P
+         return Self::from_words(words);
+      }
+
+      /**
+      * Modular reduce a larger input
+      *
+      * This takes a bytestring that is at most twice the length of the modulus, and
+      * modular reduces it.
+      */
+      template <size_t L>
+      static constexpr Self from_wide_bytes(std::span<const uint8_t, L> bytes) {
+         static_assert(8 * L <= 2 * Self::BITS);
+         std::array<uint8_t, 2 * BYTES> padded_bytes = {};
+         copy_mem(std::span{padded_bytes}.template last<L>(), bytes);
+         return Self(Rep::wide_to_rep(bytes_to_words<W, 2 * N, 2 * BYTES>(std::span{padded_bytes})));
+      }
+
+      /**
+      * Modular reduce a larger input
+      *
+      * This takes a bytestring that is at most twice the length of the modulus, and
+      * modular reduces it.
+      */
+      static constexpr std::optional<Self> from_wide_bytes_varlen(std::span<const uint8_t> bytes) {
+         // Conditional ok: input length is public
+         if(bytes.size() > 2 * Self::BYTES) {
+            return {};
+         }
+
+         std::array<uint8_t, 2 * Self::BYTES> padded_bytes = {};
+         copy_mem(std::span{padded_bytes}.last(bytes.size()), bytes);
+         return Self(Rep::wide_to_rep(bytes_to_words<W, 2 * N, 2 * BYTES>(std::span{padded_bytes})));
+      }
+
+      /**
+      * Return a random integer value in [1,p)
+      *
+      * This uses rejection sampling. This could have alternatively been implemented
+      * by oversampling the random number generator and then performing a wide
+      * reduction. The main reason that approach is avoided here is because it makes
+      * testing ECDSA-style known answer tests more difficult.
+      *
+      * This function avoids returning zero since in almost all contexts where a
+      * random integer is desired we want a random integer in Z_p*
+      */
+      static Self random(RandomNumberGenerator& rng) {
+         constexpr size_t MAX_ATTEMPTS = 1000;
+
+         std::array<uint8_t, Self::BYTES> buf{};
+
+         for(size_t i = 0; i != MAX_ATTEMPTS; ++i) {
+            rng.randomize(buf);
+
+            // Zero off high bits that if set would certainly cause us
+            // to be out of range
+            if constexpr(Self::BITS % 8 != 0) {
+               constexpr uint8_t mask = 0xFF >> (8 - (Self::BITS % 8));
+               buf[0] &= mask;
+            }
+
+            // Conditionals ok: rejection sampling reveals only values we didn't use
+            if(auto s = Self::deserialize(buf)) {
+               if(s.value().is_nonzero().as_bool()) {
+                  return s.value();
+               }
+            }
+         }
+
+         throw Internal_Error("Failed to generate random Scalar within bounded number of attempts");
+      }
+
+      /**
+      * Create a small compile time constant
+      *
+      * Notice this function is consteval, and so can only be called at compile time
+      */
+      static consteval Self constant(int8_t x) {
+         std::array<W, 1> v{};
+         v[0] = (x >= 0) ? x : -x;
+         const auto s = Self::from_words(v);
+         return (x >= 0) ? s : s.negate();
+      }
+
+      constexpr void _const_time_poison() const { CT::poison(m_val); }
+
+      constexpr void _const_time_unpoison() const { CT::unpoison(m_val); }
+
+   private:
+      constexpr const std::array<W, N>& value() const { return m_val; }
+
+      constexpr const W* data() const { return m_val.data(); }
+
+#if defined(BOTAN_BUILD_COMPILER_IS_GCC)
+      // Initialized word by word since GCC copies arrays using 16 byte loads,
+      // which stall when v was just written by 8 byte stores
+      explicit constexpr IntMod(const std::array<W, N>& v) : IntMod(v, std::make_index_sequence<N>{}) {}
+
+      template <size_t... I>
+      constexpr IntMod(const std::array<W, N>& v, std::index_sequence<I...> /*unused*/) : m_val{v[I]...} {}
+#else
+      explicit constexpr IntMod(std::array<W, N> v) : m_val(v) {}
+#endif
+
+      std::array<W, N> m_val;
+};
+
+/**
+* Affine Curve Point
+*
+* This contains a pair of integers (x,y) which satisfy the curve equation
+*/
+template <typename FieldElement>
+class AffineCurvePoint final {
+   public:
+      static constexpr size_t BYTES = 1 + 2 * FieldElement::BYTES;
+
+      using Self = AffineCurvePoint<FieldElement>;
+
+      // Note this constructor does not check the validity of the x/y pair
+      // This must be verified prior to this constructor being called
+      constexpr AffineCurvePoint(const FieldElement& x, const FieldElement& y) : m_x(x), m_y(y) {}
+
+      constexpr AffineCurvePoint() : m_x(FieldElement::zero()), m_y(FieldElement::zero()) {}
+
+      static constexpr Self identity() { return Self(FieldElement::zero(), FieldElement::zero()); }
+
+      // Helper for ct_select of pcurves_generic
+      static constexpr Self identity(const Self& /*unused*/) {
+         return Self(FieldElement::zero(), FieldElement::zero());
+      }
+
+      constexpr CT::Choice is_identity() const { return x().is_zero() && y().is_zero(); }
+
+      AffineCurvePoint(const Self& other) = default;
+      AffineCurvePoint(Self&& other) = default;
+      AffineCurvePoint& operator=(const Self& other) = default;
+      AffineCurvePoint& operator=(Self&& other) = default;
+      ~AffineCurvePoint() = default;
+
+      constexpr Self negate() const { return Self(x(), y().negate()); }
+
+      /**
+      * Serialize the point in uncompressed format
+      */
+      constexpr void serialize_to(std::span<uint8_t, Self::BYTES> bytes) const {
+         BOTAN_STATE_CHECK(this->is_identity().as_bool() == false);
+         BufferStuffer pack(bytes);
+         pack.append(0x04);
+         x().serialize_to(pack.next<FieldElement::BYTES>());
+         y().serialize_to(pack.next<FieldElement::BYTES>());
+         BOTAN_DEBUG_ASSERT(pack.full());
+      }
+
+      /**
+      * If idx is zero then return the identity element. Otherwise return pts[idx - 1]
+      *
+      * Returns the identity element also if idx is out of range
+      */
+      static constexpr auto ct_select(std::span<const Self> pts, size_t idx) {
+         auto result = Self::identity(pts[0]);
+
+         // Intentionally wrapping; set to maximum size_t if idx == 0
+         const size_t idx1 = idx - 1;
+         for(size_t i = 0; i != pts.size(); ++i) {
+            const auto found = CT::Mask<size_t>::is_equal(idx1, i).as_choice();
+            result.conditional_assign(found, pts[i]);
+         }
+
+         return result;
+      }
+
+      /**
+      * Return the affine x coordinate
+      */
+      constexpr const FieldElement& x() const { return m_x; }
+
+      /**
+      * Return the affine y coordinate
+      */
+      constexpr const FieldElement& y() const { return m_y; }
+
+      /**
+      * Conditional assignment of an affine point
+      */
+      constexpr void conditional_assign(CT::Choice cond, const Self& pt) {
+         FieldElement::conditional_assign(m_x, m_y, cond, pt.x(), pt.y());
+      }
+
+      constexpr void _const_time_poison() const { CT::poison_all(m_x, m_y); }
+
+      constexpr void _const_time_unpoison() const { CT::unpoison_all(m_x, m_y); }
+
+   private:
+      FieldElement m_x;
+      FieldElement m_y;
+};
+
+/**
+* Projective curve point
+*
+* This uses Jacobian coordinates
+*/
+template <typename FieldElement, typename Params>
+class ProjectiveCurvePoint final {
+   public:
+      // We can't pass a FieldElement directly because FieldElement is
+      // not "structural" due to having private members, so instead
+      // recreate it here from the words.
+      static constexpr FieldElement A = FieldElement::from_words(Params::AW);
+
+      static constexpr bool A_is_zero = A.is_zero().as_bool();
+      static constexpr bool A_is_minus_3 = (A == FieldElement::constant(-3)).as_bool();
+
+      using Self = ProjectiveCurvePoint<FieldElement, Params>;
+      using AffinePoint = AffineCurvePoint<FieldElement>;
+
+      /**
+      * Convert a point from affine to projective form
+      */
+      static constexpr Self from_affine(const AffinePoint& pt) {
+         /*
+         * If the point is the identity element (x=0, y=0) then instead of
+         * creating (x, y, 1) = (0, 0, 1) we want our projective identity
+         * encoding of (0, 1, 0)
+         *
+         * Which we can achieve by a conditional swap of y and z if the
+         * affine point is the identity.
+         */
+
+         const auto x = pt.x();
+         auto y = pt.y();
+         auto z = FieldElement::one();
+
+         FieldElement::conditional_swap(pt.is_identity(), y, z);
+
+         return ProjectiveCurvePoint(x, y, z);
+      }
+
+      /**
+      * Return the identity element
+      */
+      static constexpr Self identity() { return Self(FieldElement::zero(), FieldElement::one(), FieldElement::zero()); }
+
+      /**
+      * Default constructor: the identity element
+      */
+      constexpr ProjectiveCurvePoint() :
+            m_x(FieldElement::zero()), m_y(FieldElement::one()), m_z(FieldElement::zero()) {}
+
+      /**
+      * Affine constructor: take x/y coordinates
+      */
+      constexpr ProjectiveCurvePoint(const FieldElement& x, const FieldElement& y) :
+            m_x(x), m_y(y), m_z(FieldElement::one()) {}
+
+      /**
+      * Projective constructor: take x/y/z coordinates
+      */
+      constexpr ProjectiveCurvePoint(const FieldElement& x, const FieldElement& y, const FieldElement& z) :
+            m_x(x), m_y(y), m_z(z) {}
+
+      ProjectiveCurvePoint(const Self& other) = default;
+      ProjectiveCurvePoint(Self&& other) = default;
+      ProjectiveCurvePoint& operator=(const Self& other) = default;
+      ProjectiveCurvePoint& operator=(Self&& other) = default;
+      ~ProjectiveCurvePoint() = default;
+
+      friend constexpr Self operator+(const Self& a, const Self& b) { return Self::add(a, b); }
+
+      friend constexpr Self operator+(const Self& a, const AffinePoint& b) { return Self::add_mixed(a, b); }
+
+      friend constexpr Self operator+(const AffinePoint& a, const Self& b) { return Self::add_mixed(b, a); }
+
+      constexpr Self& operator+=(const Self& other) {
+         (*this) = (*this) + other;
+         return (*this);
+      }
+
+      constexpr Self& operator+=(const AffinePoint& other) {
+         (*this) = (*this) + other;
+         return (*this);
+      }
+
+      friend constexpr Self operator-(const Self& a, const Self& b) { return a + b.negate(); }
+
+      constexpr CT::Choice is_identity() const { return z().is_zero(); }
+
+      constexpr void conditional_assign(CT::Choice cond, const Self& pt) {
+         FieldElement::conditional_assign(m_x, m_y, m_z, cond, pt.x(), pt.y(), pt.z());
+      }
+
+      /**
+      * Mixed (projective + affine) point addition
+      */
+      constexpr static Self add_mixed(const Self& a, const AffinePoint& b) {
+         return point_add_mixed<Self, AffinePoint, FieldElement>(a, b, FieldElement::one(), A);
+      }
+
+      /**
+      * Mixed point addition on an isomorphic curve with the given a coefficient
+      */
+      constexpr static Self add_mixed_iso(const Self& a, const AffinePoint& b, const FieldElement& curve_a) {
+         return point_add_mixed<Self, AffinePoint, FieldElement>(a, b, FieldElement::one(), curve_a);
+      }
+
+      /**
+      * Mixed point addition, additionally returning H (the sum has Z = a.z * H)
+      */
+      constexpr static std::pair<Self, FieldElement> add_mixed_h(const Self& a, const AffinePoint& b) {
+         return point_add_mixed_h<Self, AffinePoint, FieldElement>(a, b, FieldElement::one(), A);
+      }
+
+      // Either add or subtract based on the CT::Choice
+      constexpr static Self add_or_sub(const Self& a, const AffinePoint& b, CT::Choice sub) {
+         return point_add_or_sub_mixed<Self, AffinePoint, FieldElement>(a, b, sub, FieldElement::one(), A);
+      }
+
+      /**
+      * Either add or subtract, on an isomorphic curve with the given a coefficient
+      */
+      constexpr static Self add_or_sub_iso(const Self& a,
+                                           const AffinePoint& b,
+                                           CT::Choice sub,
+                                           const FieldElement& curve_a) {
+         return point_add_or_sub_mixed<Self, AffinePoint, FieldElement>(a, b, sub, FieldElement::one(), curve_a);
+      }
+
+      /**
+      * Projective point addition
+      */
+      constexpr static Self add(const Self& a, const Self& b) { return point_add<Self, FieldElement>(a, b); }
+
+      /**
+      * Iterated point doubling
+      */
+      constexpr Self dbl_n(size_t n) const {
+         if constexpr(Self::A_is_minus_3) {
+            return dbl_n_a_minus_3(*this, n);
+         } else if constexpr(Self::A_is_zero) {
+            return dbl_n_a_zero(*this, n);
+         } else {
+            return dbl_n_generic(*this, A, n);
+         }
+      }
+
+      /**
+      * Iterated point doubling on an isomorphic curve with the given a coefficient
+      *
+      * If a is zero on this curve it is zero on any isomorphic curve, so the
+      * argument is ignored in that case.
+      */
+      constexpr Self dbl_n_iso(const FieldElement& a, size_t n) const {
+         if constexpr(Self::A_is_zero) {
+            return dbl_n_a_zero(*this, n);
+         } else {
+            return dbl_n_generic(*this, a, n);
+         }
+      }
+
+      /**
+      * Point doubling on an isomorphic curve with the given a coefficient
+      */
+      constexpr Self dbl_iso(const FieldElement& a) const {
+         if constexpr(Self::A_is_zero) {
+            return dbl_a_zero(*this);
+         } else {
+            return dbl_generic(*this, a);
+         }
+      }
+
+      /**
+      * Point doubling
+      */
+      constexpr Self dbl() const {
+         if constexpr(Self::A_is_minus_3) {
+            return dbl_a_minus_3(*this);
+         } else if constexpr(Self::A_is_zero) {
+            return dbl_a_zero(*this);
+         } else {
+            return dbl_generic(*this, A);
+         }
+      }
+
+      /**
+      * Point negation
+      */
+      constexpr Self negate() const { return Self(x(), y().negate(), z()); }
+
+      /**
+      * Randomize the point representation
+      *
+      * Projective coordinates are redundant; if (x,y,z) is a projective
+      * point then so is (x*r^2,y*r^3,z*r) for any non-zero r.
+      */
+      void randomize_rep(const FieldElement& r) {
+         const auto r2 = r.square();
+         const auto r3 = r2 * r;
+
+         m_x *= r2;
+         m_y *= r3;
+         m_z *= r;
+      }
+
+      /**
+      * Return the projective x coordinate
+      */
+      constexpr const FieldElement& x() const { return m_x; }
+
+      /**
+      * Return the projective y coordinate
+      */
+      constexpr const FieldElement& y() const { return m_y; }
+
+      /**
+      * Return the projective z coordinate
+      */
+      constexpr const FieldElement& z() const { return m_z; }
+
+      constexpr void _const_time_poison() const { CT::poison_all(m_x, m_y, m_z); }
+
+      constexpr void _const_time_unpoison() const { CT::unpoison_all(m_x, m_y, m_z); }
+
+   private:
+      FieldElement m_x;
+      FieldElement m_y;
+      FieldElement m_z;
+};
+
+/**
+* Elliptic Curve Parameters
+*
+* These are constructed using compile time strings which contain the relevant values
+* (P, A, B, the group order, and the group generator x/y coordinates)
+*/
+template <StringLiteral PS,
+          StringLiteral AS,
+          StringLiteral BS,
+          StringLiteral NS,
+          StringLiteral GXS,
+          StringLiteral GYS,
+          int8_t ZI = 0>
+class EllipticCurveParameters {
+   public:
+      typedef word W;
+
+      static constexpr auto PW = hex_to_words<W>(PS.value);
+      static constexpr auto NW = hex_to_words<W>(NS.value);
+      static constexpr auto AW = hex_to_words<W>(AS.value);
+      static constexpr auto BW = hex_to_words<W>(BS.value);
+      static constexpr auto GXW = hex_to_words<W>(GXS.value);
+      static constexpr auto GYW = hex_to_words<W>(GYS.value);
+
+      static constexpr int8_t Z = ZI;
+};
+
+/**
+* This exists solely as a hack which somewhat reduces symbol lengths
+*/
+template <WordType WI, size_t NI, std::array<WI, NI> PI>
+struct IntParams {
+   public:
+      typedef WI W;
+      static constexpr size_t N = NI;
+      static constexpr auto P = PI;
+};
+
+/**
+* Elliptic Curve
+*
+* Takes as input a set of parameters, and instantiates the elliptic curve
+*/
+template <typename Params, template <typename FieldParamsT> typename FieldRep = MontgomeryRep>
+class EllipticCurve {
+   public:
+      typedef typename Params::W W;
+
+      typedef W WordType;
+
+      static constexpr auto PW = Params::PW;
+      static constexpr auto NW = Params::NW;
+      static constexpr auto AW = Params::AW;
+
+      // Simplifying assumption
+      static_assert(PW.size() == NW.size());
+
+      static constexpr size_t Words = PW.size();
+
+      class ScalarParams final : public IntParams<W, Words, NW> {};
+
+      using Scalar = IntMod<MontgomeryRep<ScalarParams>>;
+
+      class FieldParams final : public IntParams<W, Words, PW> {};
+
+      using FieldElement = IntMod<FieldRep<FieldParams>>;
+
+      using AffinePoint = AffineCurvePoint<FieldElement>;
+      using ProjectivePoint = ProjectiveCurvePoint<FieldElement, Params>;
+
+      static constexpr size_t OrderBits = Scalar::BITS;
+      static constexpr size_t PrimeFieldBits = FieldElement::BITS;
+
+      static constexpr FieldElement A = FieldElement::from_words(Params::AW);
+      static constexpr FieldElement B = FieldElement::from_words(Params::BW);
+
+      static_assert(B.is_nonzero().as_bool(), "B must be non-zero");
+
+      static constexpr AffinePoint G =
+         AffinePoint(FieldElement::from_words(Params::GXW), FieldElement::from_words(Params::GYW));
+
+      static constexpr FieldElement SSWU_Z = FieldElement::constant(Params::Z);
+
+      static constexpr bool ValidForSswuHash =
+         (Params::Z != 0 && A.is_nonzero().as_bool() && B.is_nonzero().as_bool() && FieldElement::P_MOD_4 == 3);
+
+      static constexpr bool OrderIsLessThanField = bigint_cmp(NW.data(), Words, PW.data(), Words) == -1;
+
+      /**
+      * Return (x^3 + A*x + B) mod p
+      */
+      static constexpr FieldElement x3_ax_b(const FieldElement& x) { return (x.square() + A) * x + B; }
+};
+
+/**
+* Blinded Scalar
+*
+* This randomizes the scalar representation by computing s + n*k,
+* where n is the group order and k is a random value
+*
+* Note that the field arithmetic and point multiplication algorithms
+* implemented in this file are already constant time; blinding is used here as
+* an additional precaution to guard against compilers introducing conditional
+* jumps where not expected.
+*
+* If the provided RNG is not seeded, blinding is skipped and the scalar
+* is used directly. This allows blinding to be disabled at runtime.
+*/
+template <typename C, size_t WindowBits>
+class BlindedScalarBits final {
+   private:
+      typedef typename C::W W;
+
+      static constexpr size_t BlindingBits = scalar_blinding_bits(C::OrderBits);
+
+      static_assert(BlindingBits < C::Scalar::BITS);
+
+   public:
+      using Curve = C;
+
+      // Maximum number of bits (used for table sizing)
+      static constexpr size_t Bits = C::Scalar::BITS + BlindingBits;
+
+      static constexpr size_t MaskWords = (BlindingBits + WordInfo<W>::bits - 1) / WordInfo<W>::bits;
+      static constexpr size_t MaskBytes = MaskWords * WordInfo<W>::bytes;
+
+      size_t bits() const { return m_bits; }
+
+      /**
+      * Blind the scalar using the idx'th mask of the provided BlindingRandomness
+      */
+      template <typename Randomness>
+      BlindedScalarBits(const typename C::Scalar& scalar, const Randomness& randomness, size_t idx = 0) {
+         // Conditional ok: caller's RNG state (seeded vs not) is presumed public
+         if(BlindingBits > 0 && randomness.seeded()) {
+            constexpr size_t n_words = C::Words;
+
+            W mask[n_words] = {0};
+            load_le(mask, randomness.mask(idx).data(), MaskWords);
+
+            // Mask to exactly BlindingBits
+            constexpr size_t ExcessBits = MaskWords * WordInfo<W>::bits - BlindingBits;
+            if constexpr(ExcessBits > 0) {
+               constexpr W ExcessMask = (static_cast<W>(1) << (WordInfo<W>::bits - ExcessBits)) - 1;
+               mask[MaskWords - 1] &= ExcessMask;
+            }
+
+            // Set top and bottom bits of mask
+            constexpr size_t TopMaskBit = (BlindingBits - 1) % WordInfo<W>::bits;
+            mask[(BlindingBits - 1) / WordInfo<W>::bits] |= static_cast<W>(1) << TopMaskBit;
+            mask[0] |= 1;
+
+            W mask_n[2 * n_words] = {0};
+
+            const auto sw = scalar.to_words();
+
+            // Compute masked scalar s + k*n
+            comba_mul<n_words>(mask_n, mask, C::NW.data());
+            bigint_add2(mask_n, 2 * n_words, sw.data(), sw.size());
+
+            std::reverse(mask_n, mask_n + 2 * n_words);
+            m_bytes = store_be<std::vector<uint8_t>>(mask_n);
+            m_bits = C::Scalar::BITS + BlindingBits;
+         } else {
+            // No RNG available, skip blinding
+            m_bytes.resize(C::Scalar::BYTES);
+            scalar.serialize_to(std::span{m_bytes}.template first<C::Scalar::BYTES>());
+            m_bits = C::Scalar::BITS;
+         }
+      }
+
+      size_t get_window(size_t offset) const {
+         // Extract a WindowBits sized window out of s, depending on offset.
+         return read_window_bits<WindowBits>(std::span{m_bytes}, offset);
+      }
+
+      ~BlindedScalarBits() { secure_zeroize_buffer(m_bytes.data(), m_bytes.size()); }
+
+      BlindedScalarBits(const BlindedScalarBits& other) = delete;
+      BlindedScalarBits(BlindedScalarBits&& other) = delete;
+      BlindedScalarBits& operator=(const BlindedScalarBits& other) = delete;
+      BlindedScalarBits& operator=(BlindedScalarBits&& other) = delete;
+
+   private:
+      std::vector<uint8_t> m_bytes;
+      size_t m_bits;
+};
+
+/**
+* The randomness consumed by one blinded scalar multiplication
+*
+* The scalar masks, the projective re-randomizations, and the random curve
+* isomorphism of the point table are drawn from the RNG with a single request,
+* since each request has a fixed cost that dominates for small outputs.
+*
+* If the provided RNG is not seeded, no randomness is drawn and blinding is
+* skipped; the isomorphism parameter is then one.
+*/
+template <typename BlindedScalar, size_t Scalars = 1>
+class BlindingRandomness final {
+   public:
+      /// Each multiplication re-randomizes the accumulator this many times
+      static constexpr size_t Rerandomizations = 4;
+
+   private:
+      using C = typename BlindedScalar::Curve;
+      using FieldElement = typename C::FieldElement;
+
+      static constexpr size_t MaskBytes = BlindedScalar::MaskBytes;
+
+      // Reducing 64 extra bits mod p leaves a negligible bias
+      static constexpr size_t WideBytes = FieldElement::BYTES + 8;
+
+   public:
+      explicit BlindingRandomness(RandomNumberGenerator& rng) : m_seeded(rng.is_seeded()) {
+         // Conditional ok: caller's RNG state (seeded vs not) is presumed public
+         if(m_seeded) {
+            std::array<uint8_t, Scalars * MaskBytes + (Rerandomizations + 1) * WideBytes> buf{};
+            rng.randomize(buf);
+
+            const std::span<const uint8_t> bytes(buf);
+
+            copy_mem(m_masks, bytes.first<Scalars * MaskBytes>());
+
+            for(size_t i = 0; i != Rerandomizations; ++i) {
+               const auto wide = bytes.subspan(Scalars * MaskBytes + i * WideBytes).first<WideBytes>();
+               m_rerandomizers[i] = FieldElement::from_wide_bytes(wide);
+            }
+
+            const auto iso = bytes.subspan(Scalars * MaskBytes + Rerandomizations * WideBytes).first<WideBytes>();
+            m_isomorphism = FieldElement::from_wide_bytes(iso);
+            m_isomorphism.conditional_assign(m_isomorphism.is_zero(), FieldElement::one());
+         }
+      }
+
+      bool seeded() const { return m_seeded; }
+
+      std::span<const uint8_t, MaskBytes> mask(size_t idx) const {
+         BOTAN_ASSERT_NOMSG(idx < Scalars);
+         return std::span{m_masks}.subspan(idx * MaskBytes).template first<MaskBytes>();
+      }
+
+      /**
+      * Randomize the projective representation of pt using the idx'th element
+      */
+      void randomize_rep(typename C::ProjectivePoint& pt, size_t idx) const {
+         BOTAN_ASSERT_NOMSG(idx < Rerandomizations);
+         // Conditional ok: caller's RNG state (seeded vs not) is presumed public
+         if(m_seeded) {
+            pt.randomize_rep(m_rerandomizers[idx]);
+         }
+      }
+
+      /**
+      * Return the random curve isomorphism parameter for the point table
+      */
+      const FieldElement& isomorphism() const { return m_isomorphism; }
+
+   private:
+      bool m_seeded;
+      std::array<uint8_t, Scalars * MaskBytes> m_masks{};
+      std::array<FieldElement, Rerandomizations> m_rerandomizers{};
+      FieldElement m_isomorphism = FieldElement::one();
+};
+
+template <typename C, size_t WindowBits>
+class UnblindedScalarBits final {
+   public:
+      static constexpr size_t Bits = C::Scalar::BITS;
+
+      explicit UnblindedScalarBits(const typename C::Scalar& scalar) { scalar.serialize_to(std::span{m_bytes}); }
+
+      size_t bits() const { return Bits; }
+
+      size_t get_window(size_t offset) const {
+         // Extract a WindowBits sized window out of s, depending on offset.
+         return read_window_bits<WindowBits>(std::span{m_bytes}, offset);
+      }
+
+   private:
+      std::array<uint8_t, C::Scalar::BYTES> m_bytes;
+};
+
+/**
+* Width W non-adjacent form of a public scalar
+*
+* Each digit is either zero or an odd integer with absolute value less
+* than 2^(W-1). The recoding is variable time and the digits are stored
+* in plain memory, so this is only usable when the scalar is public.
+*/
+template <typename C, size_t W>
+class WnafScalar final {
+   public:
+      static_assert(W >= 2 && W <= 7);
+
+      // A wNAF has at most one more digit than the scalar has bits
+      static constexpr size_t MaxDigits = C::Scalar::BITS + 1;
+
+      explicit WnafScalar(const typename C::Scalar& scalar) : m_digits{}, m_len(0) {
+         using Word = typename C::W;
+         constexpr size_t WordBits = WordInfo<Word>::bits;
+         constexpr Word WindowMask = (static_cast<Word>(1) << W) - 1;
+         constexpr Word HalfWindow = static_cast<Word>(1) << (W - 1);
+
+         // One extra word so that subtracting a negative digit cannot overflow
+         std::array<Word, C::Words + 1> k = {};
+         const auto sw = scalar.to_words();
+         std::copy(sw.begin(), sw.end(), k.begin());
+
+         // Conditionals ok: this function is variable time
+         size_t i = 0;
+         for(;;) {
+            bool k_is_zero = true;
+            for(const auto w : k) {
+               k_is_zero = k_is_zero && (w == 0);
+            }
+            if(k_is_zero) {
+               break;
+            }
+
+            size_t shift = 1;
+
+            if((k[0] & 1) == 1) {
+               BOTAN_DEBUG_ASSERT(i < MaxDigits);
+
+               const Word d = k[0] & WindowMask;
+
+               if(d >= HalfWindow) {
+                  // Negative digit (d - 2^W); subtracting it adds 2^W - d to k
+                  m_digits[i] = static_cast<int8_t>(static_cast<int>(d) - (1 << W));
+                  Word carry = (static_cast<Word>(1) << W) - d;
+                  for(size_t j = 0; j != k.size() && carry > 0; ++j) {
+                     const Word t = k[j] + carry;
+                     carry = (t < k[j]) ? 1 : 0;
+                     k[j] = t;
+                  }
+               } else {
+                  m_digits[i] = static_cast<int8_t>(d);
+                  Word borrow = d;
+                  for(size_t j = 0; j != k.size() && borrow > 0; ++j) {
+                     const Word t = k[j] - borrow;
+                     borrow = (k[j] < borrow) ? 1 : 0;
+                     k[j] = t;
+                  }
+               }
+
+               m_len = i + 1;
+
+               // k is now a multiple of 2^W, so the next W-1 digits are zero
+               shift = W;
+            }
+
+            for(size_t j = 0; j != k.size(); ++j) {
+               k[j] >>= shift;
+               if(j + 1 != k.size()) {
+                  k[j] |= k[j + 1] << (WordBits - shift);
+               }
+            }
+
+            i += shift;
+         }
+      }
+
+      /// Return the number of digits, ie one more than the index of the top nonzero digit
+      size_t length() const { return m_len; }
+
+      int8_t digit(size_t i) const { return m_digits[i]; }
+
+   private:
+      std::array<int8_t, MaxDigits> m_digits;
+      size_t m_len;
+};
+
+template <typename C, size_t W>
+class PrecomputedBaseMulTable final {
+   public:
+      typedef typename C::Scalar Scalar;
+      typedef typename C::AffinePoint AffinePoint;
+      typedef typename C::ProjectivePoint ProjectivePoint;
+
+      static constexpr size_t WindowBits = W;
+      static_assert(WindowBits >= 1 && WindowBits <= 8);
+
+      // W+1 bit extraction windows for Booth recoding overlap
+      using BlindedScalar = BlindedScalarBits<C, WindowBits + 1>;
+
+      // +1 for Booth carry: if the top window's sign bit is set, the
+      // carry propagates into an extra window
+      explicit PrecomputedBaseMulTable(const AffinePoint& p) :
+            m_table(basemul_booth_setup<C, WindowBits>(p, BlindedScalar::Bits + 1)) {}
+
+      ProjectivePoint mul(const Scalar& s, RandomNumberGenerator& rng) const {
+         const BlindingRandomness<BlindedScalar> blinding(rng);
+         const BlindedScalar scalar(s, blinding);
+         return basemul_booth_exec<C, WindowBits>(m_table, scalar, blinding);
+      }
+
+      /**
+      * Variable time multiplication, returning accum + s*P
+      *
+      * Only for use with public scalars, eg during signature verification
+      */
+      ProjectivePoint mul_vartime(const Scalar& s, const ProjectivePoint& accum) const {
+         const UnblindedScalarBits<C, WindowBits + 1> scalar(s);
+         return basemul_booth_exec_vartime<C, WindowBits>(m_table, scalar, accum);
+      }
+
+   private:
+      std::vector<AffinePoint> m_table;
+};
+
+// Number of full windows in a scalar of sb bits, and the size of the leading partial window
+constexpr size_t booth_full_windows(size_t sb, size_t wb) {
+   if(sb % wb == 0) {
+      return (sb - 1) / wb;
+   } else {
+      return sb / wb;
+   }
+}
+
+constexpr size_t booth_initial_shift(size_t sb, size_t wb) {
+   if(sb % wb == 0) {
+      return wb;
+   } else {
+      return sb - (sb / wb) * wb;
+   }
+}
+
+/**
+* Variable point multiplication
+*
+* This is a fixed window multiplication with Booth recoding, using a table
+* [1*P, 2*P, ..., 2^W*P] with a shared Z coordinate. The scalar blinding,
+* the accumulator re-randomizations, and the random curve isomorphism of
+* the table all come from a single RNG request.
+*/
+template <typename C, size_t W>
+typename C::ProjectivePoint varpoint_mul(const typename C::AffinePoint& p,
+                                         const typename C::Scalar& s,
+                                         RandomNumberGenerator& rng) {
+   using ProjectivePoint = typename C::ProjectivePoint;
+
+   constexpr size_t TableBits = W;
+   static_assert(TableBits >= 1 && TableBits <= 7);
+
+   constexpr size_t WindowBits = TableBits + 1;
+
+   using BlindedScalar = BlindedScalarBits<C, WindowBits + 1>;
+   using Blinding = BlindingRandomness<BlindedScalar>;
+
+   // 2^W elements [1*P, 2*P, ..., 2^W*P]
+   constexpr size_t TableSize = 1 << TableBits;
+
+   const Blinding blinding(rng);
+   const SharedZPointTable<C> table(p, TableSize, C::A, blinding.isomorphism());
+   const BlindedScalar bits(s, blinding);
+
+   const size_t scalar_bits = bits.bits();
+   const size_t full_windows = booth_full_windows(scalar_bits + 1, WindowBits);
+   const size_t initial_shift = booth_initial_shift(scalar_bits + 1, WindowBits);
+
+   BOTAN_DEBUG_ASSERT(full_windows * WindowBits + initial_shift == scalar_bits + 1);
+   BOTAN_DEBUG_ASSERT(initial_shift > 0);
+
+   auto accum = ProjectivePoint::identity();
+
+   for(size_t i = 0; i != full_windows; ++i) {
+      const size_t idx = scalar_bits - initial_shift - WindowBits * i;
+
+      const size_t w_i = bits.get_window(idx);
+      const auto [tidx, tneg] = booth_recode<WindowBits>(w_i);
+
+      // Conditional ok: loop iteration count is public
+      if(i == 0) {
+         accum = ProjectivePoint::from_affine(table.ct_select(tidx));
+         accum.conditional_assign(tneg, accum.negate());
+      } else {
+         accum = ProjectivePoint::add_or_sub_iso(accum, table.ct_select(tidx), tneg, table.a());
+      }
+
+      accum = accum.dbl_n_iso(table.a(), WindowBits);
+
+      // Conditional ok: loop iteration count is public
+      if(i < Blinding::Rerandomizations) {
+         blinding.randomize_rep(accum, i);
+      }
+   }
+
+   // final window (note one bit shorter than previous reads)
+   const size_t w_l = bits.get_window(0) & ((1 << WindowBits) - 1);
+   const auto [tidx, tneg] = booth_recode<WindowBits>(w_l << 1);
+   accum = ProjectivePoint::add_or_sub_iso(accum, table.ct_select(tidx), tneg, table.a());
+
+   // Map back from the isomorphic curve
+   return ProjectivePoint(accum.x(), accum.y(), accum.z() * table.z());
+}
+
+/**
+* Constant time 2-ary multiplication x*P + y*Q
+*
+* Uses a joint table of all combinations of W bit windows of the two
+* scalars, with a shared Z coordinate.
+*/
+template <typename C, size_t W>
+typename C::ProjectivePoint varpoint_mul2(const typename C::AffinePoint& p,
+                                          const typename C::Scalar& x,
+                                          const typename C::AffinePoint& q,
+                                          const typename C::Scalar& y,
+                                          RandomNumberGenerator& rng) {
+   // We look at W bits of each scalar per iteration
+   static_assert(W >= 1 && W <= 4);
+
+   using BlindedScalar = BlindedScalarBits<C, W>;
+
+   const BlindingRandomness<BlindedScalar, 2> blinding(rng);
+   const SharedZPointTable<C> table(mul2_setup<C, W>(p, q), C::A, C::FieldElement::one(), blinding.isomorphism());
+   const BlindedScalar x_bits(x, blinding, 0);
+   const BlindedScalar y_bits(y, blinding, 1);
+
+   return mul2_exec<C, W>(table, x_bits, y_bits, blinding);
+}
+
+/**
+* Variable time 2-ary multiplication x*G + y*Q
+*
+* A common use of 2-ary multiplication is when verifying the commitments
+* of an elliptic curve signature. Since in this case the inputs are all
+* public, there is no problem with variable time computation.
+*
+* The generator half is read out of the precomputed base point table and
+* so needs no doublings. The variable point half uses a small table of odd
+* multiples of Q, indexed by the width W non-adjacent form of y.
+*/
+template <typename C, size_t W>
+class VartimeMul2Table final {
+   public:
+      static_assert(W >= 2 && W <= 7);
+
+      using Scalar = typename C::Scalar;
+      using AffinePoint = typename C::AffinePoint;
+      using ProjectivePoint = typename C::ProjectivePoint;
+
+      explicit VartimeMul2Table(const AffinePoint& q) : m_table(odd_multiples_setup_vartime<C, W>(q)) {}
+
+      template <size_t GW>
+      ProjectivePoint mul2_vartime(const PrecomputedBaseMulTable<C, GW>& g_table,
+                                   const Scalar& x,
+                                   const Scalar& y) const {
+         // Conditional ok: this function is variable time
+         if(x.is_zero().as_bool() && y.is_zero().as_bool()) {
+            return ProjectivePoint::identity();
+         }
+
+         return g_table.mul_vartime(x, this->mul_vartime(y));
+      }
+
+   private:
+      // Returns s*Q
+      ProjectivePoint mul_vartime(const Scalar& s) const {
+         const WnafScalar<C, W> naf(s);
+
+         size_t i = naf.length();
+
+         // Conditional ok: this function is variable time
+         if(i == 0) {
+            return ProjectivePoint::identity();
+         }
+
+         const auto lookup = [&](int8_t d) -> const AffinePoint& {
+            const size_t mag = static_cast<size_t>((d < 0) ? -d : d);
+            return m_table[(mag - 1) / 2];
+         };
+
+         --i;
+         auto accum = ProjectivePoint::from_affine(lookup(naf.digit(i)));
+         if(naf.digit(i) < 0) {
+            accum = accum.negate();
+         }
+
+         size_t pending_dbl = 0;
+
+         while(i > 0) {
+            --i;
+            pending_dbl += 1;
+
+            const int8_t d = naf.digit(i);
+            if(d != 0) {
+               accum = accum.dbl_n(pending_dbl);
+               pending_dbl = 0;
+               accum = ProjectivePoint::add_or_sub(accum, lookup(d), CT::Choice::from_int(static_cast<uint8_t>(d < 0)));
+            }
+         }
+
+         if(pending_dbl > 0) {
+            accum = accum.dbl_n(pending_dbl);
+         }
+
+         return accum;
+      }
+
+      std::vector<AffinePoint> m_table;
+};
+
+/**
+* SSWU constant C2 - (B / (Z * A))
+*
+* See RFC 9380 section 6.6.2
+*/
+template <typename C>
+const auto& SSWU_C2()
+   requires C::ValidForSswuHash
+{
+   // TODO(Botan4) Make this a constexpr once compilers have caught up
+   static const typename C::FieldElement C2 = C::B * invert_field_element<C>(C::SSWU_Z * C::A);
+   return C2;
+}
+
+/**
+* SSWU constant C1 - (-B / A)
+*
+* See RFC 9380 section 6.6.2
+*/
+template <typename C>
+const auto& SSWU_C1()
+   requires C::ValidForSswuHash
+{
+   // TODO(Botan4) Make this a constexpr
+   // We derive it from C2 to avoid a second inversion
+   static const typename C::FieldElement C1 = (SSWU_C2<C>() * C::SSWU_Z).negate();
+   return C1;
+}
+
+/**
+* Map to curve (SSWU)
+*
+* See RFC 9380 ("Hashing to Elliptic Curves") section 6.6.2
+*/
+template <typename C>
+inline auto map_to_curve_sswu(const typename C::FieldElement& u) -> typename C::AffinePoint {
+   CT::poison(u);
+   const auto z_u2 = C::SSWU_Z * u.square();  // z * u^2
+   const auto z2_u4 = z_u2.square();
+   const auto tv1 = invert_field_element<C>(z2_u4 + z_u2);
+   auto x1 = SSWU_C1<C>() * (C::FieldElement::one() + tv1);
+   x1.conditional_assign(tv1.is_zero(), SSWU_C2<C>());
+   const auto x2 = z_u2 * x1;
+
+   // By design one of gx1 and gx2 must be a quadratic residue
+   const CT::Option<typename C::FieldElement> y1 = sqrt_field_element<C>(C::x3_ax_b(x1));
+   const CT::Option<typename C::FieldElement> y2 = sqrt_field_element<C>(C::x3_ax_b(x2));
+
+   const auto use_y1 = y1.has_value();
+
+   const auto x = C::FieldElement::choose(use_y1, x1, x2);
+   const auto y =
+      C::FieldElement::choose(use_y1, y1.value_or(C::FieldElement::zero()), y2.value_or(C::FieldElement::zero()));
+
+   auto pt = typename C::AffinePoint(x, y.correct_sign(u.is_even()));
+
+   CT::unpoison(pt);
+   return pt;
+}
+
+/**
+* Hash to curve (SSWU); RFC 9380
+*
+* This is the Simplified Shallue-van de Woestijne-Ulas (SSWU) map.
+*
+* The parameter expand_message models the function of RFC 9380 and is provided
+* by higher levels. For the curves implemented here it will typically be XMD,
+* but could also be an XOF (expand_message_xof) or a MHF like Argon2.
+*
+* For details see RFC 9380 sections 3, 5.2 and 6.6.2.
+*/
+template <typename C, bool RO, std::invocable<std::span<uint8_t>> ExpandMsg>
+   requires C::ValidForSswuHash
+inline auto hash_to_curve_sswu(const ExpandMsg& expand_message)
+   -> std::conditional_t<RO, typename C::ProjectivePoint, typename C::AffinePoint> {
+   constexpr size_t SecurityLevel = (C::OrderBits + 1) / 2;
+   constexpr size_t L = (C::PrimeFieldBits + SecurityLevel + 7) / 8;
+   constexpr size_t Cnt = RO ? 2 : 1;
+
+   std::array<uint8_t, L * Cnt> uniform_bytes = {};
+   expand_message(uniform_bytes);
+
+   if constexpr(RO) {
+      const auto u0 = C::FieldElement::from_wide_bytes(std::span<const uint8_t, L>(uniform_bytes.data(), L));
+      const auto u1 = C::FieldElement::from_wide_bytes(std::span<const uint8_t, L>(uniform_bytes.data() + L, L));
+
+      auto accum = C::ProjectivePoint::from_affine(map_to_curve_sswu<C>(u0));
+      accum += map_to_curve_sswu<C>(u1);
+      return accum;
+   } else {
+      const auto u = C::FieldElement::from_wide_bytes(std::span<const uint8_t, L>(uniform_bytes.data(), L));
+      return map_to_curve_sswu<C>(u);
+   }
+}
+
+}  // namespace Botan
+
+#endif
+#ifndef BOTAN_PCURVES_INSTANCE_H_
+#define BOTAN_PCURVES_INSTANCE_H_
+
+
+namespace Botan {
+
+class BigInt;
+
+}
+
+namespace Botan::PCurve {
+
+class PrimeOrderCurve;
+
+class PCurveInstance final {
+   public:
+#if defined(BOTAN_HAS_PCURVES_SECP256R1)
+      static std::shared_ptr<const PrimeOrderCurve> secp256r1();
+#endif
+
+#if defined(BOTAN_HAS_PCURVES_SECP384R1)
+      static std::shared_ptr<const PrimeOrderCurve> secp384r1();
+#endif
+
+#if defined(BOTAN_HAS_PCURVES_SECP521R1)
+      static std::shared_ptr<const PrimeOrderCurve> secp521r1();
+#endif
+
+#if defined(BOTAN_HAS_PCURVES_BRAINPOOL256R1)
+      static std::shared_ptr<const PrimeOrderCurve> brainpool256r1();
+#endif
+
+#if defined(BOTAN_HAS_PCURVES_BRAINPOOL384R1)
+      static std::shared_ptr<const PrimeOrderCurve> brainpool384r1();
+#endif
+
+#if defined(BOTAN_HAS_PCURVES_BRAINPOOL512R1)
+      static std::shared_ptr<const PrimeOrderCurve> brainpool512r1();
+#endif
+
+#if defined(BOTAN_HAS_PCURVES_FRP256V1)
+      static std::shared_ptr<const PrimeOrderCurve> frp256v1();
+#endif
+
+#if defined(BOTAN_HAS_PCURVES_SECP192R1)
+      static std::shared_ptr<const PrimeOrderCurve> secp192r1();
+#endif
+
+#if defined(BOTAN_HAS_PCURVES_SECP224R1)
+      static std::shared_ptr<const PrimeOrderCurve> secp224r1();
+#endif
+
+#if defined(BOTAN_HAS_PCURVES_SECP256K1)
+      static std::shared_ptr<const PrimeOrderCurve> secp256k1();
+#endif
+
+#if defined(BOTAN_HAS_PCURVES_SM2P256V1)
+      static std::shared_ptr<const PrimeOrderCurve> sm2p256v1();
+#endif
+
+#if defined(BOTAN_HAS_PCURVES_NUMSP512D1)
+      static std::shared_ptr<const PrimeOrderCurve> numsp512d1();
+#endif
+
+#if defined(BOTAN_HAS_PCURVES_GENERIC)
+      static std::shared_ptr<const PrimeOrderCurve> from_params(const BigInt& p,
+                                                                const BigInt& a,
+                                                                const BigInt& b,
+                                                                const BigInt& base_x,
+                                                                const BigInt& base_y,
+                                                                const BigInt& order);
+#endif
+};
+
+}  // namespace Botan::PCurve
+
+#endif
+#ifndef BOTAN_PCURVES_SOLINAS_REDC_HELPER_H_
+#define BOTAN_PCURVES_SOLINAS_REDC_HELPER_H_
+
+
+namespace Botan {
+
+/*
+Helpers for modular reduction of Solinas primes, such as P-256 and P-384.
+
+Instead of explicitly forming the various integers and adding/subtracting them
+row-by-row, we compute the entire sum in one pass, column by column. To prevent
+overflow/underflow the accumulator is a signed 64-bit integer, while the various
+limbs are (at least for all NIST curves aside from P-192) 32 bit integers.
+
+For more background on Solinas primes / Solinas reduction see
+
+* J. Solinas 'Generalized Mersenne Numbers'
+  <https://cacr.uwaterloo.ca/techreports/1999/corr99-39.pdf>
+* NIST SP 800-186 Appendix G.1
+  <https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-186.pdf>
+* Handbook of Elliptic And Hyperelliptic Curve Cryptography § 10.4.3
+
+*/
+
+template <WordType W>
+constexpr uint32_t get_uint32(const W xw[], size_t i) {
+   static_assert(WordInfo<W>::bits == 32 || WordInfo<W>::bits == 64);
+
+   if constexpr(WordInfo<W>::bits == 32) {
+      return xw[i];
+   } else {
+      return static_cast<uint32_t>(xw[i / 2] >> ((i % 2) * 32));
+   }
+}
+
+template <WordType W, size_t N>
+class SolinasAccum final {
+   public:
+      static_assert(WordInfo<W>::bits == 32 || WordInfo<W>::bits == 64);
+
+      static constexpr size_t N32 = N * (WordInfo<W>::bits / 32);
+
+      constexpr explicit SolinasAccum(std::array<W, N>& r) : m_r(r) {}
+
+      constexpr void accum(int64_t v) {
+         BOTAN_DEBUG_ASSERT(m_idx < N32);
+
+         m_S += v;
+         const uint32_t r = static_cast<uint32_t>(m_S);
+         m_S >>= 32;
+
+         if constexpr(WordInfo<W>::bits == 32) {
+            m_r[m_idx] = r;
+         } else {
+            m_r[m_idx / 2] |= static_cast<uint64_t>(r) << (32 * (m_idx % 2));
+         }
+
+         m_idx += 1;
+      }
+
+      constexpr W final_carry(int64_t C) {
+         m_S += C;
+         BOTAN_DEBUG_ASSERT(m_S >= 0);
+         return static_cast<W>(m_S);
+      }
+
+   private:
+      std::array<W, N>& m_r;
+      int64_t m_S = 0;
+      size_t m_idx = 0;
+};
+
+/**
+* Set r to r - C. Then if r < 0, add P to r
+*/
+template <size_t N, WordType W>
+constexpr inline void solinas_correct_redc(std::array<W, N>& r, const std::array<W, N>& P, const std::array<W, N>& C) {
+   W borrow = 0;
+   for(size_t i = 0; i != N; ++i) {
+      r[i] = word_sub(r[i], C[i], &borrow);
+   }
+
+   // borrow is either 0 or 1, perfect for setting up a mask without extra work
+   const W mask = CT::value_barrier<W>(0 - borrow);
+
+   W carry = 0;
+
+   for(size_t i = 0; i != N; ++i) {
+      r[i] = word_add(r[i], P[i] & mask, &carry);
+   }
+}
+
+}  // namespace Botan
+
+#endif
+#ifndef BOTAN_PCURVES_WRAP_H_
+#define BOTAN_PCURVES_WRAP_H_
+
+
+namespace Botan::PCurve {
+
+template <typename C>
+concept curve_supports_scalar_invert = requires(const typename C::Scalar& s) {
+   { C::scalar_invert(s) } -> std::same_as<typename C::Scalar>;
+};
+
+/**
+* This class provides a bridge between the "public" (actually still
+* internal) PrimeOrderCurve type, and the inner templates which are
+* subclasses of EllipticCurve from pcurves_impl.h
+*/
+template <typename C>
+class PrimeOrderCurveImpl final : public PrimeOrderCurve {
+   public:
+      static_assert(C::OrderBits <= PrimeOrderCurve::MaximumBitLength);
+      static_assert(C::PrimeFieldBits <= PrimeOrderCurve::MaximumBitLength);
+
+      size_t order_bits() const override { return C::OrderBits; }
+
+      size_t scalar_bytes() const override { return C::Scalar::BYTES; }
+
+      size_t field_element_bytes() const override { return C::FieldElement::BYTES; }
+
+      ProjectivePoint mul_by_g(const Scalar& scalar, RandomNumberGenerator& rng) const override {
+         return stash(m_mul_by_g.mul(from_stash(scalar), rng));
+      }
+
+      ProjectivePoint mul(const AffinePoint& pt, const Scalar& scalar, RandomNumberGenerator& rng) const override {
+         return stash(varpoint_mul<C, VarPointWindowBits>(from_stash(pt), from_stash(scalar), rng));
+      }
+
+      secure_vector<uint8_t> mul_x_only(const AffinePoint& pt,
+                                        const Scalar& scalar,
+                                        RandomNumberGenerator& rng) const override {
+         const auto result = varpoint_mul<C, VarPointWindowBits>(from_stash(pt), from_stash(scalar), rng);
+         BOTAN_STATE_CHECK(!result.is_identity().as_bool());
+         const auto pt_x = to_affine_x<C>(result);
+         secure_vector<uint8_t> x_bytes(C::FieldElement::BYTES);
+         pt_x.serialize_to(std::span<uint8_t, C::FieldElement::BYTES>{x_bytes});
+         return x_bytes;
+      }
+
+      class PrecomputedMul2TableC final : public PrimeOrderCurve::PrecomputedMul2Table {
+         public:
+            const auto& table() const { return m_table; }
+
+            explicit PrecomputedMul2TableC(const typename C::AffinePoint& q) : m_table(q) {}
+
+         private:
+            VartimeMul2Table<C, Mul2VartimeWindowBits> m_table;
+      };
+
+      std::unique_ptr<const PrecomputedMul2Table> mul2_setup_g(const AffinePoint& q) const override {
+         return std::make_unique<PrecomputedMul2TableC>(from_stash(q));
+      }
+
+      std::optional<ProjectivePoint> mul2_vartime(const PrecomputedMul2Table& tableb,
+                                                  const Scalar& x,
+                                                  const Scalar& y) const override {
+         try {
+            const auto& table = dynamic_cast<const PrecomputedMul2TableC&>(tableb);
+            const auto pt = table.table().mul2_vartime(m_mul_by_g, from_stash(x), from_stash(y));
+            if(pt.is_identity().as_bool()) {
+               return {};
+            } else {
+               return stash(pt);
+            }
+         } catch(std::bad_cast&) {
+            throw Invalid_Argument("Curve mismatch");
+         }
+      }
+
+      std::optional<ProjectivePoint> mul_px_qy(const AffinePoint& p,
+                                               const Scalar& x,
+                                               const AffinePoint& q,
+                                               const Scalar& y,
+                                               RandomNumberGenerator& rng) const override {
+         const auto pt =
+            varpoint_mul2<C, Mul2WindowBits>(from_stash(p), from_stash(x), from_stash(q), from_stash(y), rng);
+         if(pt.is_identity().as_bool()) {
+            return {};
+         } else {
+            return stash(pt);
+         }
+      }
+
+      bool mul2_vartime_x_mod_order_eq(const PrecomputedMul2Table& tableb,
+                                       const Scalar& v,
+                                       const Scalar& x,
+                                       const Scalar& y) const override {
+         try {
+            const auto& table = dynamic_cast<const PrecomputedMul2TableC&>(tableb);
+            const auto pt = table.table().mul2_vartime(m_mul_by_g, from_stash(x), from_stash(y));
+            // Variable time here, so the early return is fine
+            if(pt.is_identity().as_bool()) {
+               return false;
+            }
+
+            /*
+            * Avoid the inversion by instead projecting v.
+            *
+            * Given (x*z2) and v we want to know if x % n == v
+            *
+            * Inverting z2 to extract x is expensive. Instead compute (v*z2) and
+            * compare it with (x*z2).
+            *
+            * With overwhelming probability, this conversion is correct. The
+            * only time it is not is in the extremely unlikely case where the
+            * signer actually reduced the x coordinate modulo the group order.
+            * That is handled separately in a second step.
+            */
+            const auto z2 = pt.z().square();
+
+            std::array<uint8_t, C::Scalar::BYTES> v_bytes{};
+            from_stash(v).serialize_to(v_bytes);
+
+            if(const auto fe_v = C::FieldElement::deserialize(v_bytes)) {
+               if((*fe_v * z2 == pt.x()).as_bool()) {
+                  return true;
+               }
+
+               /*
+               * Possibly (if cryptographically unlikely) the signer
+               * reduced the value modulo the group order.
+               *
+               * If so we must check v + n similarly as before. However here
+               * we must be careful to not overflow since otherwise that
+               * would lead to us accepting an incorrect signature.
+               *
+               * If the order is > p then the reduction modulo p would not have
+               * had any effect and we don't need to consider the possibility
+               */
+               if constexpr(C::OrderIsLessThanField) {
+                  /*
+                  * We have to be careful to avoid overflow since this would
+                  * lead to a forgery
+                  *
+                  * v < (p)-n => v + n < p
+                  *
+                  * The values n and neg_n could be precomputed but they are
+                  * fast to compute and this codepath will ~never be taken
+                  * unless when verifying an invalid signature. In any case
+                  * it is many times cheaper than performing the modular inversion
+                  * which this approach avoids.
+                  */
+
+                  // Create the group order as a field element, safe because n < p
+                  const auto n = C::FieldElement::from_words(C::NW);
+                  const auto neg_n = n.negate().to_words();
+
+                  const auto vw = fe_v->to_words();
+                  if(bigint_ct_is_lt(vw.data(), vw.size(), neg_n.data(), neg_n.size()).as_bool()) {
+                     return (((*fe_v + n) * z2) == pt.x()).as_bool();
+                  }
+               }
+            }
+
+            return false;
+         } catch(std::bad_cast&) {
+            throw Invalid_Argument("Curve mismatch");
+         }
+      }
+
+      Scalar base_point_mul_x_mod_order(const Scalar& scalar, RandomNumberGenerator& rng) const override {
+         const auto pt = m_mul_by_g.mul(from_stash(scalar), rng);
+         BOTAN_STATE_CHECK(!pt.is_identity().as_bool());
+         std::array<uint8_t, C::FieldElement::BYTES> x_bytes{};
+         to_affine_x<C>(pt).serialize_to(std::span{x_bytes});
+         // Reduction might be required (if unlikely)
+         return stash(C::Scalar::from_wide_bytes(std::span<const uint8_t, C::FieldElement::BYTES>{x_bytes}));
+      }
+
+      AffinePoint generator() const override { return stash(C::G); }
+
+      AffinePoint point_to_affine(const ProjectivePoint& pt) const override {
+         const auto affine = to_affine<C>(from_stash(pt));
+
+         const auto y2 = affine.y().square();
+         const auto x3_ax_b = C::x3_ax_b(affine.x());
+         const auto valid_point = affine.is_identity() || (y2 == x3_ax_b);
+
+         BOTAN_ASSERT(valid_point.as_bool(), "Computed point is on the curve");
+
+         return stash(affine);
+      }
+
+      ProjectivePoint point_add(const AffinePoint& a, const AffinePoint& b) const override {
+         return stash(C::ProjectivePoint::from_affine(from_stash(a)) + from_stash(b));
+      }
+
+      AffinePoint point_negate(const AffinePoint& pt) const override { return stash(from_stash(pt).negate()); }
+
+      bool affine_point_is_identity(const AffinePoint& pt) const override {
+         return from_stash(pt).is_identity().as_bool();
+      }
+
+      void serialize_point(std::span<uint8_t> bytes, const AffinePoint& pt) const override {
+         BOTAN_ARG_CHECK(bytes.size() == C::AffinePoint::BYTES, "Invalid length for serialize_point");
+         from_stash(pt).serialize_to(bytes.subspan<0, C::AffinePoint::BYTES>());
+      }
+
+      void serialize_scalar(std::span<uint8_t> bytes, const Scalar& scalar) const override {
+         BOTAN_ARG_CHECK(bytes.size() == C::Scalar::BYTES, "Invalid length to serialize_scalar");
+         return from_stash(scalar).serialize_to(bytes.subspan<0, C::Scalar::BYTES>());
+      }
+
+      std::optional<Scalar> deserialize_scalar(std::span<const uint8_t> bytes) const override {
+         if(auto scalar = C::Scalar::deserialize(bytes)) {
+            if(!scalar->is_zero().as_bool()) {
+               return stash(*scalar);
+            }
+         }
+
+         return {};
+      }
+
+      std::optional<Scalar> scalar_from_wide_bytes(std::span<const uint8_t> bytes) const override {
+         if(auto s = C::Scalar::from_wide_bytes_varlen(bytes)) {
+            return stash(*s);
+         } else {
+            return {};
+         }
+      }
+
+      AffinePoint point_identity() const override { return stash(C::AffinePoint::identity()); }
+
+      std::optional<AffinePoint> deserialize_point_uncompressed(std::span<const uint8_t> bytes) const override {
+         constexpr size_t FieldElementBytes = C::FieldElement::BYTES;
+         constexpr size_t UncompressedBytes = 2 * C::FieldElement::BYTES + 1;
+
+         if(bytes.size() == UncompressedBytes && bytes[0] == 0x04) {
+            const auto encoded_point = bytes.subspan(1);
+            auto x = C::FieldElement::deserialize(encoded_point.first(FieldElementBytes));
+            auto y = C::FieldElement::deserialize(encoded_point.last(FieldElementBytes));
+
+            if(x && y) {
+               // Check that y^2 = x^3 + ax + b
+               const auto lhs = (*y).square();
+               const auto rhs = C::x3_ax_b(*x);
+               const auto valid = (lhs == rhs);
+               if(valid.as_bool()) {
+                  return stash(typename C::AffinePoint(*x, *y));
+               }
+            }
+         }
+
+         return {};
+      }
+
+      std::optional<AffinePoint> deserialize_point_compressed(std::span<const uint8_t> bytes) const override {
+         constexpr size_t FieldElementBytes = C::FieldElement::BYTES;
+         constexpr size_t CompressedBytes = C::FieldElement::BYTES + 1;
+
+         if(bytes.size() == CompressedBytes && (bytes[0] == 0x02 || bytes[0] == 0x03)) {
+            const CT::Choice y_is_even = CT::Mask<uint8_t>::is_equal(bytes[0], 0x02).as_choice();
+
+            if(auto x = C::FieldElement::deserialize(bytes.subspan(1, FieldElementBytes))) {
+               if(auto y = sqrt_field_element<C>(C::x3_ax_b(*x)).as_optional_vartime()) {
+                  return stash(typename C::AffinePoint(*x, y->correct_sign(y_is_even)));
+               }
+            }
+         }
+
+         return {};
+      }
+
+      bool supports_hash_to_curve() const override { return C::ValidForSswuHash; }
+
+      AffinePoint hash_to_curve_nu(std::function<void(std::span<uint8_t>)> expand_message) const override {
+         if constexpr(C::ValidForSswuHash) {
+            return stash(hash_to_curve_sswu<C, false>(expand_message));
+         } else {
+            throw Not_Implemented("Hash to curve is not implemented for this curve");
+         }
+      }
+
+      ProjectivePoint hash_to_curve_ro(std::function<void(std::span<uint8_t>)> expand_message) const override {
+         if constexpr(C::ValidForSswuHash) {
+            return stash(hash_to_curve_sswu<C, true>(expand_message));
+         } else {
+            throw Not_Implemented("Hash to curve is not implemented for this curve");
+         }
+      }
+
+      Scalar scalar_add(const Scalar& a, const Scalar& b) const override {
+         return stash(from_stash(a) + from_stash(b));
+      }
+
+      Scalar scalar_sub(const Scalar& a, const Scalar& b) const override {
+         return stash(from_stash(a) - from_stash(b));
+      }
+
+      Scalar scalar_mul(const Scalar& a, const Scalar& b) const override {
+         return stash(from_stash(a) * from_stash(b));
+      }
+
+      Scalar scalar_square(const Scalar& s) const override { return stash(from_stash(s).square()); }
+
+      Scalar scalar_invert(const Scalar& ss) const override {
+         const auto s = from_stash(ss);
+         if constexpr(curve_supports_scalar_invert<C>) {
+            return stash(C::scalar_invert(s));
+         } else {
+            return stash(s.invert());
+         }
+      }
+
+      Scalar scalar_invert_vartime(const Scalar& ss) const override {
+         const auto s = from_stash(ss);
+         return stash(s.invert_vartime());
+      }
+
+      Scalar scalar_negate(const Scalar& s) const override { return stash(from_stash(s).negate()); }
+
+      bool scalar_is_zero(const Scalar& s) const override { return from_stash(s).is_zero().as_bool(); }
+
+      bool scalar_equal(const Scalar& a, const Scalar& b) const override {
+         return (from_stash(a) == from_stash(b)).as_bool();
+      }
+
+      Scalar scalar_one() const override { return stash(C::Scalar::one()); }
+
+      Scalar random_scalar(RandomNumberGenerator& rng) const override { return stash(C::Scalar::random(rng)); }
+
+      PrimeOrderCurveImpl() : m_mul_by_g(C::G) {}
+
+      static std::shared_ptr<const PrimeOrderCurve> instance() {
+         static const auto g_curve = std::make_shared<const PrimeOrderCurveImpl<C>>();
+         return g_curve;
+      }
+
+   private:
+      static Scalar stash(const typename C::Scalar& s) {
+         return Scalar::_create(instance(), s.template stash_value<StorageWords>());
+      }
+
+      static typename C::Scalar from_stash(const Scalar& s) {
+         if(s._curve() != instance()) {
+            throw Invalid_Argument("Curve mismatch");
+         }
+         return C::Scalar::from_stash(s._value());
+      }
+
+      static AffinePoint stash(const typename C::AffinePoint& pt) {
+         const auto x_w = pt.x().template stash_value<StorageWords>();
+         const auto y_w = pt.y().template stash_value<StorageWords>();
+         return AffinePoint::_create(instance(), x_w, y_w);
+      }
+
+      static typename C::AffinePoint from_stash(const AffinePoint& pt) {
+         if(pt._curve() != instance()) {
+            throw Invalid_Argument("Curve mismatch");
+         }
+         const auto x = C::FieldElement::from_stash(pt._x());
+         const auto y = C::FieldElement::from_stash(pt._y());
+         return typename C::AffinePoint(x, y);
+      }
+
+      static ProjectivePoint stash(const typename C::ProjectivePoint& pt) {
+         const auto x_w = pt.x().template stash_value<StorageWords>();
+         const auto y_w = pt.y().template stash_value<StorageWords>();
+         const auto z_w = pt.z().template stash_value<StorageWords>();
+         return ProjectivePoint::_create(instance(), x_w, y_w, z_w);
+      }
+
+      static typename C::ProjectivePoint from_stash(const ProjectivePoint& pt) {
+         if(pt._curve() != instance()) {
+            throw Invalid_Argument("Curve mismatch");
+         }
+         const auto x = C::FieldElement::from_stash(pt._x());
+         const auto y = C::FieldElement::from_stash(pt._y());
+         const auto z = C::FieldElement::from_stash(pt._z());
+         return typename C::ProjectivePoint(x, y, z);
+      }
+
+   private:
+      const PrecomputedBaseMulTable<C, BasePointWindowBits> m_mul_by_g;
+};
+
+}  // namespace Botan::PCurve
 
 #endif
 #ifndef BOTAN_PK_OPERATION_IMPL_H_
@@ -31631,6 +34311,414 @@ std::shared_ptr<const PrimeOrderCurve> PrimeOrderCurve::for_named_curve(std::str
 
    BOTAN_UNUSED(name);
    return {};
+}
+
+}  // namespace Botan::PCurve
+/*
+* (C) 2024,2026 Jack Lloyd
+*
+* Botan is released under the Simplified BSD License (see license.txt)
+*/
+
+
+
+namespace Botan::PCurve {
+
+namespace {
+
+template <typename Params>
+class Secp256r1SolinasRep final {
+   public:
+      static constexpr auto P = Params::P;
+      static constexpr size_t N = Params::N;
+      typedef typename Params::W W;
+
+      // Adds 4 * P-256 to prevent underflow
+      static constexpr auto P256_4 =
+         hex_to_words<uint32_t>("0x3fffffffc00000004000000000000000000000003fffffffffffffffffffffffc");
+
+      constexpr static std::array<W, N> redc(const std::array<W, 2 * N>& z) {
+         const int64_t X00 = get_uint32(z.data(), 0);
+         const int64_t X01 = get_uint32(z.data(), 1);
+         const int64_t X02 = get_uint32(z.data(), 2);
+         const int64_t X03 = get_uint32(z.data(), 3);
+         const int64_t X04 = get_uint32(z.data(), 4);
+         const int64_t X05 = get_uint32(z.data(), 5);
+         const int64_t X06 = get_uint32(z.data(), 6);
+         const int64_t X07 = get_uint32(z.data(), 7);
+         const int64_t X08 = get_uint32(z.data(), 8);
+         const int64_t X09 = get_uint32(z.data(), 9);
+         const int64_t X10 = get_uint32(z.data(), 10);
+         const int64_t X11 = get_uint32(z.data(), 11);
+         const int64_t X12 = get_uint32(z.data(), 12);
+         const int64_t X13 = get_uint32(z.data(), 13);
+         const int64_t X14 = get_uint32(z.data(), 14);
+         const int64_t X15 = get_uint32(z.data(), 15);
+
+         // See SP 800-186 section G.1.2
+         const int64_t S0 = P256_4[0] + X00 + X08 + X09 - (X11 + X12 + X13 + X14);
+         const int64_t S1 = P256_4[1] + X01 + X09 + X10 - (X12 + X13 + X14 + X15);
+         const int64_t S2 = P256_4[2] + X02 + X10 + X11 - (X13 + X14 + X15);
+         const int64_t S3 = P256_4[3] + X03 + 2 * (X11 + X12) + X13 - (X15 + X08 + X09);
+         const int64_t S4 = P256_4[4] + X04 + 2 * (X12 + X13) + X14 - (X09 + X10);
+         const int64_t S5 = P256_4[5] + X05 + 2 * (X13 + X14) + X15 - (X10 + X11);
+         const int64_t S6 = P256_4[6] + X06 + X13 + X14 * 3 + X15 * 2 - (X08 + X09);
+         const int64_t S7 = P256_4[7] + X07 + X15 * 3 + X08 - (X10 + X11 + X12 + X13);
+         const int64_t S8 = P256_4[8];
+
+         std::array<W, N> r = {};
+
+         SolinasAccum sum(r);
+
+         sum.accum(S0);
+         sum.accum(S1);
+         sum.accum(S2);
+         sum.accum(S3);
+         sum.accum(S4);
+         sum.accum(S5);
+         sum.accum(S6);
+         sum.accum(S7);
+         const auto S = sum.final_carry(S8);
+
+         BOTAN_DEBUG_ASSERT(S <= 8);
+
+         solinas_correct_redc<N>(r, P, p256_mul_mod_256(S));
+
+         return r;
+      }
+
+      constexpr static std::array<W, N> one() { return std::array<W, N>{1}; }
+
+      constexpr static std::array<W, N> to_rep(const std::array<W, N>& x) { return x; }
+
+      constexpr static std::array<W, N> wide_to_rep(const std::array<W, 2 * N>& x) { return redc(x); }
+
+      constexpr static std::array<W, N> from_rep(const std::array<W, N>& z) { return z; }
+
+   private:
+      // Return (i*P-256) % 2**256
+      //
+      // Assumes i is small
+      constexpr static std::array<W, N> p256_mul_mod_256(W i) {
+         static_assert(WordInfo<W>::bits == 32 || WordInfo<W>::bits == 64);
+
+         // For small i, multiples of P-256 have a simple structure so it's faster to
+         // compute the value directly vs a (constant time) table lookup
+
+         auto r = P;
+         if constexpr(WordInfo<W>::bits == 32) {
+            r[7] -= i;
+            r[6] += i;
+            r[3] += i;
+            r[0] -= i;
+         } else {
+            const uint64_t i32 = static_cast<uint64_t>(i) << 32;
+            r[3] -= i32;
+            r[3] += i;
+            r[1] += i32;
+            r[0] -= i;
+         }
+         return r;
+      }
+};
+
+/*
+* Montgomery arithmetic specialized for P-256
+*
+* Word-serial Montgomery reduction adds m*p to the accumulator in each step,
+* with m chosen so that the low word becomes zero. For P-256 the Montgomery
+* p' value is 1, so m is always exactly equal to the low word.
+*
+* Writing m*p as m*(p+1)-m: the -m is what zeros the low word, which is never
+* read again and so is not even written, while m*(p+1) is a multiple of 2^64.
+* We can ignore the implicit low zero word and (shifting the index one word up)
+* add m*(p+1)/2^64, which for P-256 is m*(2^192 - 2^160 + 2^128 + 2^32). That
+* value can be formed with shifts and subtractions rather than a multiplication.
+*/
+template <typename Params>
+class Secp256r1MontgomeryRep final {
+   public:
+      static constexpr auto P = Params::P;
+      static constexpr size_t N = Params::N;
+      typedef typename Params::W W;
+
+      static_assert(WordInfo<W>::bits == 64 && N == 4);
+
+      static constexpr auto R1 = montygomery_r(P);
+      static constexpr auto R2 = mul_mod(R1, R1, P);
+      static constexpr auto R3 = mul_mod(R1, R2, P);
+
+      constexpr static std::array<W, N> one() { return R1; }
+
+      constexpr static BOTAN_FORCE_INLINE std::array<W, N> redc(const std::array<W, 2 * N>& z) {
+         // Scalar locals rather than a copy of z: GCC copies arrays using 16 byte
+         // loads, which stall on the 8 byte stores that just produced z
+         W t1 = z[1];
+         W t2 = z[2];
+         W t3 = z[3];
+         W t4 = z[4];
+         W t5 = z[5];
+         W t6 = z[6];
+         W t7 = z[7];
+
+         // The carry out from the previous step
+         W pending = 0;
+
+         redc_step(z[0], t1, t2, t3, t4, pending);
+         redc_step(t1, t2, t3, t4, t5, pending);
+         redc_step(t2, t3, t4, t5, t6, pending);
+         redc_step(t3, t4, t5, t6, t7, pending);
+
+         return final_sub(pending, {t4, t5, t6, t7});
+      }
+
+      constexpr static std::array<W, N> to_rep(const std::array<W, N>& x) {
+         std::array<W, 2 * N> z;  // NOLINT(*-member-init)
+         comba_mul<N>(z.data(), x.data(), R2.data());
+         return redc(z);
+      }
+
+      constexpr static std::array<W, N> wide_to_rep(const std::array<W, 2 * N>& x) {
+         auto redc_x = redc(x);
+         std::array<W, 2 * N> z;  // NOLINT(*-member-init)
+         comba_mul<N>(z.data(), redc_x.data(), R3.data());
+         return redc(z);
+      }
+
+      constexpr static std::array<W, N> from_rep(const std::array<W, N>& z) {
+         std::array<W, 2 * N> ze = {};
+         copy_mem(std::span{ze}.template first<N>(), z);
+         return redc(ze);
+      }
+
+   private:
+      /**
+      * Add m*(p+1)/2^64 to (t3 || t2 || t1 || t0)
+      */
+      constexpr static BOTAN_FORCE_INLINE void redc_step(W m, W& t0, W& t1, W& t2, W& t3, W& pending) {
+         auto [q0, q1, q2, q3] = p256_m_p1_64(m);
+
+         // q3 is at most 2^64 - 2^32, leaving room to add the carry from the
+         // previous step without worrying about creating a new carry
+         q3 += pending;
+
+         W carry = 0;
+         t0 = word_add(t0, q0, &carry);
+         t1 = word_add(t1, q1, &carry);
+         t2 = word_add(t2, q2, &carry);
+         t3 = word_add(t3, q3, &carry);
+         pending = carry;
+      }
+
+      /**
+      * Return the 4 words of m*(p+1)/2^64, which is what remains above the
+      * low word after adding m*p to an accumulator whose low word is m
+      */
+      constexpr static BOTAN_FORCE_INLINE std::array<W, N> p256_m_p1_64(W m) {
+         const W m_lo = m << 32;
+         const W m_hi = m >> 32;
+
+         /*
+         * m*(p+1)/2^64 = m*2^32 + m*2^128 + m*2^192 - m*2^160, laid out as
+         *
+         *   m*2^32   -> word 0 gets m << 32, word 1 gets m >> 32
+         *   m*2^128  -> word 2 gets m
+         *   m*2^192  -> word 3 gets m
+         *   -m*2^160 -> word 2 loses m << 32, word 3 loses m >> 32 plus the borrow
+         *
+         * The total is non-negative and below 2^256, so the final borrow is zero
+         */
+         W borrow = 0;
+         const W q2 = word_sub(m, m_lo, &borrow);
+         const W q3 = word_sub(m, m_hi, &borrow);
+
+         return {m_lo, m_hi, q2, q3};
+      }
+
+      /**
+      * Given (top || t) < 2*p return it reduced modulo p
+      */
+      constexpr static BOTAN_FORCE_INLINE std::array<W, N> final_sub(W top, const std::array<W, N>& t) {
+         W borrow = 0;
+         const W r0 = word_sub(t[0], P[0], &borrow);
+         const W r1 = word_sub(t[1], P[1], &borrow);
+         const W r2 = word_sub(t[2], P[2], &borrow);
+         const W r3 = word_sub(t[3], P[3], &borrow);
+
+         // t is only < p if the subtraction underflowed and top (the 257th bit) is zero
+         const W t_lt_p = CT::value_barrier<W>(static_cast<W>(0) - (borrow & (top ^ 1)));
+
+         return {
+            choose(t_lt_p, t[0], r0),
+            choose(t_lt_p, t[1], r1),
+            choose(t_lt_p, t[2], r2),
+            choose(t_lt_p, t[3], r3),
+         };
+      }
+};
+
+namespace secp256r1 {
+
+// clang-format off
+
+class Params final : public EllipticCurveParameters<
+   "FFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF",
+   "FFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFC",
+   "5AC635D8AA3A93E7B3EBBD55769886BC651D06B0CC53B0F63BCE3C3E27D2604B",
+   "FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551",
+   "6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296",
+   "4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5",
+   -10> {
+};
+
+// clang-format on
+
+using Secp256r1Base = std::conditional_t<WordInfo<word>::bits == 64,
+                                         EllipticCurve<Params, Secp256r1MontgomeryRep>,
+                                         EllipticCurve<Params, Secp256r1SolinasRep>>;
+
+class Curve final : public Secp256r1Base {
+   public:
+      // Return the square of the inverse of x
+      static constexpr FieldElement fe_invert2(const FieldElement& x) {
+         // Generated using https://github.com/mmcloughlin/addchain
+
+         auto z = x.square();
+         z *= x;
+         z = z.square();
+         z *= x;
+         auto t0 = z;
+         t0.square_n(3);
+         t0 *= z;
+         auto t1 = t0;
+         t1.square_n(6);
+         t0 *= t1;
+         t0.square_n(3);
+         z *= t0;
+         t0 = z.square();
+         t0 *= x;
+         t1 = t0;
+         t1.square_n(16);
+         t0 *= t1;
+         t0.square_n(15);
+         z *= t0;
+         t0.square_n(17);
+         t0 *= x;
+         t0.square_n(143);
+         t0 *= z;
+         t0.square_n(47);
+         z *= t0;
+         z.square_n(2);
+
+         return z;
+      }
+
+      // Return the square root of x
+      static constexpr FieldElement fe_sqrt(const FieldElement& x) {
+         // Generated using addchain
+         auto z = x.square();
+         z *= x;
+         auto t0 = z;
+         t0.square_n(2);
+         z *= t0;
+         t0 = z;
+         t0.square_n(4);
+         z *= t0;
+         t0 = z;
+         t0.square_n(8);
+         z *= t0;
+         t0 = z;
+         t0.square_n(16);
+         z *= t0;
+         z.square_n(32);
+         z *= x;
+         z.square_n(96);
+         z *= x;
+         z.square_n(94);
+         return z;
+      }
+
+      static constexpr Scalar scalar_invert(const Scalar& x) {
+         auto t1 = x.square();
+         auto t5 = t1.square();
+         auto t2 = t5 * x;
+         auto t10 = t2 * x;
+         auto t3 = t2 * t5;
+         auto z = t10 * t3;
+         auto t9 = t3.square();
+         auto t4 = t10 * z;
+         auto t0 = t10 * t9;
+         auto t13 = t0 * t1;
+         auto t8 = t13 * t4;
+         t4 = t3 * t8;
+         auto t7 = t2 * t4;
+         t2 = t1 * t7;
+         auto t6 = t7 * t9;
+         t3 = t6 * t9;
+         t1 *= t3;
+         auto t12 = t3 * t9;
+         t5 *= t12;
+         auto t11 = t10 * t5;
+         t0 *= t11;
+         t9 *= t0;
+         t10 *= t9;
+         t4 *= t10;
+         t13 *= t4;
+         auto t14 = t13;
+         t14.square_n(8);
+         t13 *= t14;
+         t14 = t13;
+         t14.square_n(16);
+         t14 *= t13;
+         t14.square_n(48);
+         t14 *= t13;
+         t14.square_n(16);
+         t14 *= t13;
+         t14.square_n(16);
+         t14 *= t13;
+         t14.square_n(16);
+         t13 *= t14;
+         t13.square_n(6);
+         t13 *= t8;
+         t13.square_n(9);
+         t12 *= t13;
+         t12.square_n(8);
+         t11 *= t12;
+         t11.square_n(9);
+         t10 *= t11;
+         t10.square_n(8);
+         t9 *= t10;
+         t9.square_n(9);
+         t8 *= t9;
+         t8.square_n(8);
+         t7 *= t8;
+         t7.square_n(11);
+         t6 *= t7;
+         t6.square_n(9);
+         t5 *= t6;
+         t5.square_n(10);
+         t4 *= t5;
+         t4.square_n(8);
+         t3 *= t4;
+         t3.square_n(7);
+         t2 *= t3;
+         t2.square_n(10);
+         t1 *= t2;
+         t1.square_n(10);
+         t0 *= t1;
+         t0.square_n(6);
+         z *= t0;
+
+         return z;
+      }
+};
+
+}  // namespace secp256r1
+
+}  // namespace
+
+std::shared_ptr<const PrimeOrderCurve> PCurveInstance::secp256r1() {
+   return PrimeOrderCurveImpl<secp256r1::Curve>::instance();
 }
 
 }  // namespace Botan::PCurve
