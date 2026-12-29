@@ -7,15 +7,15 @@ Documentation: <https://tsukini22.github.io/libx/docs/> · [CHANGELOG](CHANGELOG
 ## Features
 | Section | Content |
 | ------- | ------- |
-| `x::app` | paths, settings (JSON / TOML), logs, command line, service and timer, autostart, doctor, processes, machine, file and lock watch |
+| `x::app` | paths, settings (JSON / TOML), logs, command line, service and timer, autostart, doctor, processes, machine, file and lock watch, window or terminal interface chosen by itself, sending told only once written |
 | `x::security` | crypto, secret store, post-quantum TLS 1.3, pairing, QR code, signatures |
 | `x::net` | TCP and local sockets, HTTP(S) and websocket server and client, LAN discovery and exposure |
 | `x::xid` | one key per device, one pairing and its rights for every application, browser cookie |
 | `x::mcp` | MCP server over stdio or HTTP, tools and permission levels |
-| `x::term` | pseudo terminals, screen model, terminal interfaces |
+| `x::term` | pseudo terminals, screen model, terminal interfaces, completion of common commands |
 | `x::design` | colors, sizes, shortcuts and texts (EN / FR) for C++, CSS and JavaScript |
 | `x::ui` | Qt theme, widgets, tray, terminal widget |
-| `x::web` | web files embedded in a program, theme and JavaScript components |
+| `x::web` | web files embedded in a program, theme and JavaScript components, resumed sending (`x.delivery`) |
 | `x::suite` | manifest and status of the applications, signed update check |
 | `x::desktop` | windows, keyboard capture and injection, mouse, clipboard, screen, accessibility, hidden desktop, notifications, audio |
 | `x::eyes` | hidden browser for an agent, payment signs, private masks, replay, routines, OCR |
