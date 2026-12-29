@@ -26,7 +26,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSocket;
 import org.json.JSONArray;
@@ -178,6 +181,18 @@ public final class Session implements Closeable {
             this.drop();
             throw new XidFailure(XidFailure.Why.UNREACHABLE);
         }
+    }
+
+    // A received message as x.xid.Delivery reads it
+    public static Map<String, Object> fields(JSONObject message) {
+        Map<String, Object> fields = new HashMap<>();
+
+        for (Iterator<String> keys = message.keys(); keys.hasNext();) {
+            String key = keys.next();
+
+            fields.put(key, message.opt(key));
+        }
+        return fields;
     }
 
     // timeout in milliseconds, 0: without end. A failure closes the session: a message cut by the timeout cannot be

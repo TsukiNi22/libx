@@ -13,6 +13,18 @@ trap 'rm -rf "$out"' EXIT
 sources="$root/src/io/github/tsukini22/x/shell"
 javac -encoding UTF-8 -d "$out" "$sources/Links.java" "$sources/Versions.java" "$root/check/ShellCheck.java"
 java -cp "$out" io.github.tsukini22.x.shell.ShellCheck
+javac -encoding UTF-8 -d "$out" "$root/../xid/src/io/github/tsukini22/x/xid/Delivery.java" "$root/check/DeliveryCheck.java"
+java -cp "$out" io.github.tsukini22.x.shell.DeliveryCheck
+
+# All the Java of the shell and of xid against the Android API, when an SDK is there (the CI runners have one)
+android="$(ls -1 "${ANDROID_HOME:-/none}"/platforms/*/android.jar 2> /dev/null | sort -V | tail -n 1 || true)"
+if [[ -n "$android" ]]; then
+    javac -J-Xmx256m -nowarn -encoding UTF-8 -cp "$android" -d "$out/android" "$sources"/*.java \
+        "$root"/../xid/src/io/github/tsukini22/x/xid/*.java
+    echo "android: compiles against $android"
+else
+    echo "android: no SDK (ANDROID_HOME), not compiled"
+fi
 
 # The merge of the manifest of a library (.aar)
 fail() { echo "check: MergeManifest: $*" >&2; exit 1; }
