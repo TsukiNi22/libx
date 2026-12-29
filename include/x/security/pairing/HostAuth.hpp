@@ -53,6 +53,16 @@ enum class AuthMethod {
     Device, // proof of the secret of a trusted device
 };
 
+// Why a connection was refused: what an application translates, `reason` being the English sentence
+enum class AuthRefusal {
+    None,   // accepted
+    Banned, // the address or the device
+    Nonce,  // not the nonces of this connection
+    Code,   // wrong or expired code
+    Device, // unknown or not trusted: a code is needed
+    Method, // unknown way to authenticate
+};
+
 //----------------------------------------------------------------//
 /* STRUCT */
 // One connection, filled from its hello message
@@ -70,6 +80,7 @@ struct AuthDecision {
     std::string proof; // hexadecimal proof of the host, for the welcome ("" with the code)
     bool trusted = false; // a trusted device
     bool remember = false; // the client asks for a secret
+    x::security::AuthRefusal why = x::security::AuthRefusal::None;
 };
 
 struct HostPolicy {
@@ -107,7 +118,7 @@ class HostAuth {
         std::mutex _codeLock; // one code checked at a time, taken before _lock
 
         // ---------- Pre-Function -------- //
-        _nodiscard x::security::AuthDecision refuse_(std::string_view address, std::string reason);
+        _nodiscard x::security::AuthDecision refuse_(std::string_view address, const x::security::AuthRefusal why, std::string reason);
         void countCodeFailure_(const x::security::Bytes& salt); // of the code tried
 
     public:

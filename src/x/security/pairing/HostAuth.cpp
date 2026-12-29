@@ -73,12 +73,13 @@ _nodiscard x::app::Value x::security::HostAuth::challenge(const x::security::Aut
     };
 }
 
-_nodiscard x::security::AuthDecision x::security::HostAuth::refuse_(std::string_view address, std::string reason)
+_nodiscard x::security::AuthDecision x::security::HostAuth::refuse_(std::string_view address, const x::security::AuthRefusal why, std::string reason)
 {
     x::security::AuthDecision decision;
     bool flooded = false;
 
     decision.reason = std::move(reason);
+    decision.why = why;
     {
         const std::lock_guard lock(this->_lock);
         const std::string plain(x::security::plain_address(address));
@@ -124,11 +125,12 @@ _nodiscard x::security::AuthDecision x::security::HostAuth::verify(const x::secu
     decision.remember = remember;
     if (const std::optional<std::string> banned = this->refusal(attempt.address, attempt.device)) {
         decision.reason = *banned;
+        decision.why = x::security::AuthRefusal::Banned;
         return decision;
     }
 
     // Both sides sent a fresh nonce: an old proof never fits
-    if (attempt.serverNonce.size() != X_NONCE_SIZE || attempt.clientNonce.size() != X_NONCE_SIZE) return this->refuse_(attempt.address, "Bad nonce");
+    if (attempt.serverNonce.size() != X_NONCE_SIZE || attempt.clientNonce.size() != X_NONCE_SIZE) return this->refuse_(attempt.address, x::security::AuthRefusal::Nonce, "Bad nonce");
     if (method == "code" || method == "proof") {
         const std::lock_guard checking(this->_codeLock); // a code admits one client, even with tries at the same time
         const bool plain = method == "code";
@@ -139,7 +141,7 @@ _nodiscard x::security::AuthDecision x::security::HostAuth::verify(const x::secu
         const bool known = plain ? this->_code.checkPlain(x::app::string_member(message, "code")) : this->_code.checkProof(client, x::security::from_hex(proof).value_or(""));
 
         if (!known) {
-            decision = this->refuse_(attempt.address, "Wrong or expired code");
+            decision = this->refuse_(attempt.address, x::security::AuthRefusal::Code, "Wrong or expired code");
             this->countCodeFailure_(salt);
             return decision;
         }
@@ -150,12 +152,12 @@ _nodiscard x::security::AuthDecision x::security::HostAuth::verify(const x::secu
         const bool usable = device && device->trusted && !device->secret.empty();
 
         if (!usable || !x::security::constant_equal(x::security::hmac_sha256(device->secret, client), x::security::from_hex(proof).value_or(""))) {
-            return this->refuse_(attempt.address, "Unknown or untrusted device: use a code");
+            return this->refuse_(attempt.address, x::security::AuthRefusal::Device, "Unknown or untrusted device: use a code");
         }
         decision.method = x::security::AuthMethod::Device;
         decision.proof = x::security::to_hex(x::security::hmac_sha256(device->secret, server));
     } else {
-        return this->refuse_(attempt.address, "Unknown authentication method");
+        return this->refuse_(attempt.address, x::security::AuthRefusal::Method, "Unknown authentication method");
     }
     decision.accepted = true;
     decision.trusted = method == "device" && device && device->trusted;
@@ -211,6 +213,7 @@ _nodiscard x::security::AuthDecision x::security::HostAuth::useCode(const x::sec
 
     if (const std::optional<std::string> banned = this->refusal(attempt.address, attempt.device)) {
         decision.reason = *banned;
+        decision.why = x::security::AuthRefusal::Banned;
         return decision;
     }
 
@@ -219,6 +222,7 @@ _nodiscard x::security::AuthDecision x::security::HostAuth::useCode(const x::sec
     (void)this->_code.refresh();
     if (this->_code.salt() != tried.salt) {
         decision.reason = "Wrong or expired code";
+        decision.why = x::security::AuthRefusal::Code;
         return decision;
     }
     this->_code.rotate();

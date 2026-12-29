@@ -48,6 +48,7 @@ renamed.
   written once; `utf8_parts` cuts a text without cutting a character. The same in the web pack (`x.delivery`) and in
   Java (`Delivery` of `android/xid`)
 - `x::term`: `Pty::drain` / `queued`, `Paste::cut` and `TextField::cut` when a paste is longer than what is kept
+- `x::security`: `AuthDecision::why` (`AuthRefusal`), the refusal as a value an application translates
 - `x::net`: `WebSocket::keepAlive`, pings and the drop of a connection gone silent (off unless called)
 - `x::net` / `x::xid`: both directions from one thread (`TlsStream::queue` / `pump`, `Connection::queue` / `pump`)
 - `x::security`: pairing with a short code (`PakeClient`, `PakeHost`: SPAKE2+ of RFC 9383 from a vendored part of Botan),

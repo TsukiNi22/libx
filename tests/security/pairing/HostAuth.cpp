@@ -133,6 +133,8 @@ TEST_F(HostAuthTest, Refused)
     x::security::AuthAttempt attempt = this->attempt(client);
 
     EXPECT_FALSE(this->_host->verify(attempt, {{"method", "magic"}}).accepted);
+    EXPECT_EQ(this->_host->verify(attempt, {{"method", "magic"}}).why, x::security::AuthRefusal::Method);
+    EXPECT_EQ(this->_host->verify(attempt, {{"method", "device"}, {"proof", "00"}}).why, x::security::AuthRefusal::Device);
     EXPECT_FALSE(this->_host->verify(attempt, x::app::Value::array()).accepted);
     EXPECT_FALSE(this->_host->verify(attempt, {{"method", "device"}, {"proof", "00"}}).accepted);
     attempt.clientNonce = "short";
