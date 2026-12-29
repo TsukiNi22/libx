@@ -127,9 +127,10 @@ using Approve = std::function<std::optional<x::xid::Scopes>(const x::xid::PairRe
  * and nothing is shown or stored before both proved the code
 */
 class Window {
-    private:
-        struct Impl;
+    public:
+        struct Impl; // state shared by the threads, defined and used by the .cpp only
 
+    private:
         std::unique_ptr<Impl> _impl;
 
     public:
