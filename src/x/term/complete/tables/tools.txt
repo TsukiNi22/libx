@@ -122,3 +122,121 @@
 -b --branch=text | this branch
 --recurse-submodules | submodules too
 = text folder
+[docker] containers
+-H --host=text | daemon to talk to
+-v --version | version
+> run text... | new container
+> ps | containers
+> images | images
+> build folder | image from a folder
+> pull text | get an image
+> push text | send an image
+> exec text command... | command in a container
+> logs text | output of a container
+> start text... | start containers
+> stop text... | stop containers
+> restart text... | stop and start
+!> rm text... | remove containers
+!> rmi text... | remove images
+> compose | several containers
+> inspect text... | details
+> cp file file | copy from or to a container
+> tag text text | name an image
+> volume | volumes
+> network | networks
+> system | the daemon
+[docker run]
+-d --detach | in the background
+-i --interactive | keep the input open
+-t --tty | with a terminal
+--rm | removed when it ends
+-p --publish=text | port
+-v --volume=file | folder shared
+-e --env=text | variable
+--name=text | name
+--network=text | network
+-w --workdir=folder | folder inside
+-u --user=user | as this user
+[docker ps]
+-a --all | the stopped ones too
+-q --quiet | identifiers only
+-f --filter=text | only the matching ones
+[docker logs]
+-f --follow | keep reading
+-n --tail=text | last lines
+-t --timestamps | with the time
+[docker build]
+-t --tag=text | name of the image
+-f --file=file | recipe
+--no-cache | every step again
+--pull | newest base image
+[docker compose]
+-f --file=file | description of the containers
+> up | create and start
+!> down | stop and remove
+> ps | containers
+> logs | output
+> build | images
+> pull | get the images
+> restart | stop and start
+> exec text command... | command in a container
+[podman] containers without a daemon
+-v --version | version
+> run text... | new container
+> ps | containers
+> images | images
+> build folder | image from a folder
+> pull text | get an image
+> push text | send an image
+> exec text command... | command in a container
+> logs text | output of a container
+> start text... | start containers
+> stop text... | stop containers
+> restart text... | stop and start
+!> rm text... | remove containers
+!> rmi text... | remove images
+> inspect text... | details
+> cp file file | copy from or to a container
+> tag text text | name an image
+> volume | volumes
+> network | networks
+> system | the daemon
+[podman run]
+-d --detach | in the background
+-i --interactive | keep the input open
+-t --tty | with a terminal
+--rm | removed when it ends
+-p --publish=text | port
+-v --volume=file | folder shared
+-e --env=text | variable
+--name=text | name
+[podman ps]
+-a --all | the stopped ones too
+-q --quiet | identifiers only
+-f --filter=text | only the matching ones
+[podman logs]
+-f --follow | keep reading
+-t --timestamps | with the time
+[make] build from a Makefile
+-C=folder | in this folder
+-f=file | this Makefile
+-j=number | jobs at once
+-n | show, do not run
+-k | go on after an error
+-B | build everything again
+-s | quiet
+= text...
+[cmake] configure and build
+-S=folder | sources
+-B=folder | build folder
+-D=text | cache variable
+-G=text | generator
+--build=folder | build a folder
+--target=text | this target
+--parallel=number | jobs at once
+--config=text | build type
+--install=folder | install a build folder
+--prefix=folder | where to install
+--preset=text | this preset
+--version | version
+= folder
