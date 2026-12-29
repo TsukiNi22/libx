@@ -20,6 +20,8 @@ common="coreutils findutils grep sed gawk tar gzip bzip2 xz zstd zip unzip diffu
 case "$ID" in
     fedora)
         sed -i '/^tsflags=nodocs/d' /etc/dnf/dnf.conf
+        # an older version than the one of the repositories cannot be installed again: upgraded, its pages come
+        dnf upgrade -y -q > /dev/null
         # coreutils takes the place of coreutils-single, and what the image already had gets its pages back
         dnf install -y -q --skip-unavailable --allowerasing $common man-pages > /dev/null
         rpm -qa --qf '%{NAME}\n' | grep -v '^gpg-pubkey' | xargs dnf reinstall -y -q --skip-unavailable > /dev/null
@@ -39,7 +41,15 @@ case "$ID" in
         done
         ;;
     opensuse*)
-        sed -i 's/^rpm.install.excludedocs.*/rpm.install.excludedocs = no/' /etc/zypp/zypp.conf 2> /dev/null || true
+        # the image leaves the pages out: told in the file of the system or of the vendor, and in a drop-in
+        if [ ! -f /etc/zypp/zypp.conf ] && [ -f /usr/etc/zypp/zypp.conf ]; then
+            cp /usr/etc/zypp/zypp.conf /etc/zypp/zypp.conf
+        fi
+        sed -i 's/^[# ]*rpm.install.excludedocs.*/rpm.install.excludedocs = no/' /etc/zypp/zypp.conf 2> /dev/null || true
+        mkdir -p /etc/zypp/zypp.conf.d
+        printf '[main]\nrpm.install.excludedocs = no\n' > /etc/zypp/zypp.conf.d/zz-docs.conf
+        sed -i 's/^%_excludedocs.*/%_excludedocs 0/' /etc/rpm/macros* 2> /dev/null || true
+        grep -rs excludedocs /etc/zypp /usr/etc/zypp /etc/rpm || true
         export ZYPP_RPM_EXCLUDEDOCS=0
         zypper -q -n refresh > /dev/null
         for package in $common man man-pages; do

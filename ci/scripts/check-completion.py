@@ -12,6 +12,9 @@ import shutil
 import subprocess
 import sys
 
+# commands whose options are told by more than their own page
+ALSO_READ: dict = {"apt": ["apt-get"]}
+
 # under this many commands checked, the system did not install its pages: not a pass
 LEAST_CHECKED: int = 60
 
@@ -56,8 +59,8 @@ def run(command: list) -> str:
 
 def page(name: str) -> str:
     """Return the text of the manual page of a program, without its formatting."""
-    # The pages of programs first: "man mount" may give the system call, "man cpio" the file format
-    text: str = run(["man", "-s", "1", name]) or run(["man", "-s", "8", name]) or run(["man", name])
+    # Pages of programs only: "man kill" may give the system call, "man cpio" the file format
+    text: str = run(["man", "-s", "1", name]) or run(["man", "-s", "8", name])
 
     text = re.sub(".\b", "", text)  # bold and underline of a terminal
     text = re.sub("\x1b\\[[0-9;]*m", "", text)
@@ -80,7 +83,8 @@ def text_of(name: str, builtin: bool) -> str:
         if text:
             return text
     if " " not in name:
-        return page(name)
+        text = page(name)
+        return text + "".join(page(other) for other in ALSO_READ.get(name, [])) if text else ""
     return page(name.replace(" ", "-")) or page(name.split()[0])
 
 def main() -> int:
