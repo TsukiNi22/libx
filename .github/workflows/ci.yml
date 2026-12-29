@@ -218,7 +218,7 @@ jobs:
           set -euo pipefail
           python3 -m http.server 8000 --bind 127.0.0.1 --directory site > /dev/null 2>&1 &
           docker run --rm --network host -v "$PWD:/source:ro" "$IMAGE" \
-            bash -c 'cp -r /source /tmp/libx && bash /tmp/libx/ci/packages/check-install.sh http://127.0.0.1:8000'
+            bash -c 'cp -r /source /tmp/libx && cd /tmp/libx && bash ci/packages/check-install.sh http://127.0.0.1:8000'
 
   # The published repository of a tag: installed on every supported release (the weekly run of the same workflow keeps
   # it up to date when a distribution comes out)
