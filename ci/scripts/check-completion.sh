@@ -22,7 +22,7 @@ case "$ID" in
         sed -i '/^tsflags=nodocs/d' /etc/dnf/dnf.conf
         # coreutils takes the place of coreutils-single, and what the image already had gets its pages back
         dnf install -y -q --skip-unavailable --allowerasing $common man-pages > /dev/null
-        dnf reinstall -y -q --skip-unavailable $(rpm -qa --qf '%{NAME}\n' | grep -v '^gpg-pubkey') > /dev/null
+        rpm -qa --qf '%{NAME}\n' | grep -v '^gpg-pubkey' | xargs dnf reinstall -y -q --skip-unavailable > /dev/null
         ;;
     debian)
         rm -f /etc/dpkg/dpkg.cfg.d/docker /etc/dpkg/dpkg.cfg.d/excludes

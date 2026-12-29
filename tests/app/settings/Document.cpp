@@ -139,10 +139,10 @@ TEST(Document, TomlEditedInPlace)
     document.set("added", 1);
     document.save();
 
-    replace("name = \"demo\"", "name = \"other \\\"one\\\"\"");
-    replace("[\n    1, # one\n    2,\n]\n", "[3]\nadded = 1\n");
-    replace("port = 4000", "port = 5000");
-    replace("enabled = false\n", "enabled = true\ncert = \"c.pem\"\n");
+    (void)replace("name = \"demo\"", "name = \"other \\\"one\\\"\"");
+    (void)replace("[\n    1, # one\n    2,\n]\n", "[3]\nadded = 1\n");
+    (void)replace("port = 4000", "port = 5000");
+    (void)replace("enabled = false\n", "enabled = true\ncert = \"c.pem\"\n");
     EXPECT_EQ(*x::app::read_file(document.file()), expected);
     EXPECT_EQ(reread(document), document.values());
     EXPECT_FALSE(std::filesystem::exists(sandbox.path("config.toml.bak")));

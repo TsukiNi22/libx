@@ -91,7 +91,7 @@ class FrameReader {
 
         /* getter */
         _nodiscard inline const std::optional<x::net::Violation>& violation(void) const {return this->_violation;};
-        _nodiscard inline const x::net::FrameLimits& limits(void) const {return this->_limits;};
+        _nodiscard inline const x::net::FrameLimits& limits(void) const                 {return this->_limits;};
 
         // ---------- Constructor --------- //
         explicit FrameReader(const bool masked, const x::net::FrameLimits& limits = {}): _limits{limits}, _masked{masked} { /* Nothing */ };
