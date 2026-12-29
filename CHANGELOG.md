@@ -20,6 +20,8 @@ One key per device and one pairing, shared by every application of the suite. No
 renamed.
 
 ### Added
+- web components: `x.progress(label)` bar, and `run` on an action of `x.modal`: the dialog stays open until it
+  succeeded, a thrown error is written inside
 - `x::term`: completion table of the common commands (`common_commands`, `split_line`, `suggest`, `fill`, `live_values`):
   flags, sub-commands and kind of each argument, destructive ones last and never filled alone, values read on the computer
 - `x::app`: which interface a program opens without a flag (`choose_interface`, `process_launch`, the `interface`
