@@ -60,11 +60,15 @@ def run(command: list) -> str:
 def page(name: str) -> str:
     """Return the text of the manual page of a program, without its formatting."""
     # Pages of programs only: "man kill" may give the system call, "man cpio" the file format
-    text: str = run(["man", "-s", "1", name]) or run(["man", "-s", "8", name])
+    for section in ("1", "8"):
+        text: str = run(["man", "-s", section, name])
 
-    text = re.sub(".\b", "", text)  # bold and underline of a terminal
-    text = re.sub("\x1b\\[[0-9;]*m", "", text)
-    return text.replace("‐", "-").replace("−", "-")
+        text = re.sub(".\b", "", text)  # bold and underline of a terminal
+        text = re.sub("\x1b\\[[0-9;]*m", "", text)
+        # mandoc may answer "lsusb" with the page of another program, lsusb.py
+        if text and not text.lstrip().lower().startswith(f"{name}."):
+            return text.replace("‐", "-").replace("−", "-")
+    return ""
 
 def has_word(text: str, word: str) -> bool:
     """Tell if a flag or a name is written in the text."""
