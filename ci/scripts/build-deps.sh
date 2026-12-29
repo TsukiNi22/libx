@@ -27,7 +27,7 @@ case "$family" in
         apt-get update -qq
         apt-get install -y -qq --no-install-recommends \
             build-essential clang libclang-rt-dev cmake git ca-certificates python3 pkg-config dpkg-dev file binutils \
-            libssl-dev nlohmann-json3-dev libtomlplusplus-dev libx11-dev libxfixes-dev libpng-dev libjpeg-dev \
+            libssl-dev nlohmann-json3-dev libtomlplusplus-dev libx11-dev libxfixes-dev libpng-dev libjpeg-dev libturbojpeg0-dev \
             libpipewire-0.3-dev qt6-base-dev "$@"
         format=DEB
         ;;

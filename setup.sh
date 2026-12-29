@@ -13,7 +13,7 @@ PREFIX="" # "mingw64-" with --windows
 usage() {
     echo "Usage: $0 [--install] [--windows] [--no-sudo]"
     echo "  --install   Install $NAME once its repository is registered"
-    echo "  --windows   With --install: the MinGW packages (cross build for Windows), the only ones on Ubuntu"
+    echo "  --windows   With --install: the MinGW packages (cross build for Windows)"
     echo "  --no-sudo   Run without sudo (requires the script to be run as root already)"
     exit "${1:-1}"
 }
@@ -97,9 +97,10 @@ if is_rpm_based; then
     add_rpm_repo "$NAME"
     command="$SUDO dnf install -y ${PREFIX}$NAME"
 elif is_deb_based; then
-    # the DEBs are built on Debian: the picture libraries of Ubuntu are not the same
-    if [[ -z "$PREFIX" && "$OS_ID" != debian ]]; then
-        echo "Error: no $NAME package for Ubuntu and its derivatives yet: the DEBs are built for Debian." >&2
+    # built on Debian 13: older systems have neither its C library nor Qt 6.5
+    OS_VERSION="$(. /etc/os-release && echo "${VERSION_ID:-0}")"
+    if [[ -z "$PREFIX" && "$OS_ID" == ubuntu && "${OS_VERSION%%.*}" -lt 26 ]]; then
+        echo "Error: the $NAME packages need Ubuntu 26.04 or later (Debian 13 or later)." >&2
         echo "Build libutils and $NAME from their sources (--windows installs the MinGW packages)." >&2
         exit 1
     fi

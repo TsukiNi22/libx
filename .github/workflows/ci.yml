@@ -27,7 +27,7 @@ jobs:
     uses: ./.github/workflows/x-unit-tests.yml
     with:
       dependencies: >-
-        json-devel tomlplusplus-devel gtest-devel openssl-devel libX11-devel libXfixes-devel libpng-devel libjpeg-turbo-devel pipewire-devel qt6-qtbase-devel
+        json-devel tomlplusplus-devel gtest-devel openssl-devel libX11-devel libXfixes-devel libpng-devel libjpeg-turbo-devel turbojpeg-devel pipewire-devel qt6-qtbase-devel
         qt6-qtbase-gui dejavu-sans-fonts python3 jq openssl nodejs
       # the headers of the host are copied by the cross build
       mingw-dependencies: json-devel tomlplusplus-devel mingw64-openssl mingw64-libpng mingw64-libjpeg-turbo mingw64-qt6-qtbase python3
@@ -68,7 +68,7 @@ jobs:
       - name: Install the dependencies
         run: >-
           dnf install -y json-devel tomlplusplus-devel gtest-devel openssl-devel libX11-devel libXfixes-devel libpng-devel
-          libjpeg-turbo-devel pipewire-devel qt6-qtbase-devel qt6-qtbase-gui dejavu-sans-fonts python3 jq openssl nodejs
+          libjpeg-turbo-devel turbojpeg-devel pipewire-devel qt6-qtbase-devel qt6-qtbase-gui dejavu-sans-fonts python3 jq openssl nodejs
           xorg-x11-server-Xvfb libXtst libXi libXrandr
           && dnf upgrade -y zstd
 
@@ -131,11 +131,12 @@ jobs:
       prune: true
       stable: ${{ needs.decide.outputs.stable }}
       stable-option: LIBX_STABLE_RELEASE
-      dependencies: json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel libpng-devel libjpeg-turbo-devel pipewire-devel qt6-qtbase-devel python3
+      dependencies: json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel libpng-devel libjpeg-turbo-devel turbojpeg-devel pipewire-devel qt6-qtbase-devel python3
       packages: libx libx-dev libx-op libx-db libx-as libx-ui-dev libx-testkit-ui-dev
       meta-packages: libx libx-ui-dev libx-testkit-ui-dev
       install-check: bash .libx/ci/scripts/check-consumer.sh .libx
-      ubuntu-image: ubuntu:latest
+      # one build for Debian and Ubuntu: Debian stable, the last Ubuntu LTS and the last Ubuntu
+      debian-check-images: '["debian:stable", "ubuntu:latest", "ubuntu:rolling"]'
       mingw-packages: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-libx-db
       mingw-dependencies: json-devel tomlplusplus-devel mingw64-openssl mingw64-libpng mingw64-libjpeg-turbo mingw64-qt6-qtbase python3
       toolchain: cmake/modules/mingw-w64.cmake

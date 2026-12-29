@@ -73,13 +73,22 @@ elseif(X_PLATFORM STREQUAL "macos")
     list(APPEND x_desktop_system "-framework ApplicationServices" "-framework Carbon")
 endif()
 
-# Screen pictures: PNG always, JPEG when libjpeg is here
+# Screen pictures: PNG always, JPEG by libturbojpeg (the same ABI in every distribution, libjpeg has several), else by
+# libjpeg (Windows: Fedora has no MinGW libturbojpeg)
 list(APPEND x_desktop_find "PNG")
 list(APPEND x_desktop_system PNG::PNG)
-find_package(JPEG QUIET)
-if(JPEG_FOUND)
-    list(APPEND x_desktop_find "JPEG")
-    list(APPEND x_desktop_system JPEG::JPEG)
+if(X_PLATFORM STREQUAL "linux")
+    find_library(X_TURBOJPEG_LIBRARY NAMES turbojpeg)
+    find_path(X_TURBOJPEG_INCLUDE_DIR turbojpeg.h)
+endif()
+if(X_TURBOJPEG_LIBRARY AND X_TURBOJPEG_INCLUDE_DIR)
+    list(APPEND x_desktop_system turbojpeg) # by name: the exported targets hold no path of the build machine
+else()
+    find_package(JPEG QUIET)
+    if(JPEG_FOUND)
+        list(APPEND x_desktop_find "JPEG")
+        list(APPEND x_desktop_system JPEG::JPEG)
+    endif()
 endif()
 
 x_section(desktop
@@ -113,12 +122,15 @@ x_section(desktop
     DEPENDS x::app utils::utils
     PRIVATE_DEPENDS ${x_desktop_system}
     FIND ${x_desktop_find}
-    REQUIRES_RPM libX11-devel libXfixes-devel libpng-devel libjpeg-turbo-devel
-    REQUIRES_DEB libx11-dev libxfixes-dev libpng-dev libjpeg-dev
+    REQUIRES_RPM libX11-devel libXfixes-devel libpng-devel turbojpeg-devel
+    REQUIRES_DEB libx11-dev libxfixes-dev libpng-dev libturbojpeg0-dev
     REQUIRES_ARCH libx11 libxfixes libpng libjpeg-turbo
 )
 
-if(TARGET x_desktop AND JPEG_FOUND)
+if(TARGET x_desktop AND X_TURBOJPEG_LIBRARY AND X_TURBOJPEG_INCLUDE_DIR)
+    target_compile_definitions(x_desktop PRIVATE X_DESKTOP_HAS_TURBOJPEG)
+    target_include_directories(x_desktop SYSTEM PRIVATE ${X_TURBOJPEG_INCLUDE_DIR})
+elseif(TARGET x_desktop AND JPEG_FOUND)
     target_compile_definitions(x_desktop PRIVATE X_DESKTOP_HAS_JPEG)
 endif()
 

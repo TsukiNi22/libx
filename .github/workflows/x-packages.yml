@@ -42,10 +42,10 @@ on:
         description: "Oldest Debian with Qt 6.5 (x::ui) and a compiler building libutils and libx"
         type: string
         default: debian:trixie
-      ubuntu-image:
-        description: "Ubuntu whose own DEBs are built and proven, on it and on the last release (libjpeg is not the one of Debian); empty: none. Never published"
+      debian-check-images:
+        description: "Systems the DEBs are installed and proven on, a JSON list of images; empty string: debian-image"
         type: string
-        default: ""
+        default: '[""]'
       arch:
         type: boolean
         default: true
@@ -189,16 +189,12 @@ jobs:
   linux-deb:
     if: inputs.debian
     runs-on: ${{ inputs.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(inputs.ubuntu-image != '' && '[{"build":"debian"},{"build":"ubuntu"}]' || '[{"build":"debian"}]') }}
     defaults:
       run:
         shell: bash
 
     container:
-      image: ${{ matrix.build == 'ubuntu' && inputs.ubuntu-image || inputs.debian-image }}
+      image: ${{ inputs.debian-image }}
 
     steps:
       - name: Install git
@@ -222,7 +218,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: .x-deps
-          key: x-deps-${{ matrix.build }}-${{ job.workflow_sha }}
+          key: x-deps-debian-${{ job.workflow_sha }}
 
       - name: Install the dependencies, libutils and libx
         env:
@@ -258,8 +254,7 @@ jobs:
       - name: Upload compiled packages
         uses: actions/upload-artifact@v6
         with:
-          # the DEBs of Ubuntu stay out of the names the publication takes
-          name: ${{ matrix.build == 'ubuntu' && 'proof-packages-ubuntu' || 'linux-packages-debian' }}
+          name: linux-packages-debian
           path: build/*.deb
           retention-days: 1
 
@@ -268,7 +263,7 @@ jobs:
         if: github.repository == job.workflow_repository
         uses: actions/upload-artifact@v6
         with:
-          name: libutils-${{ matrix.build }}
+          name: libutils-debian
           path: .x-deps/libutils/*.deb
           include-hidden-files: true
           retention-days: 1
@@ -401,7 +396,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.ubuntu-image != '' && '[{"build":"debian","image":"debian:stable"},{"build":"ubuntu","image":"ubuntu:latest"},{"build":"ubuntu","image":"ubuntu:rolling"}]' || '[{"build":"debian","image":""}]') }}
+        image: ${{ fromJSON(inputs.debian-check-images) }}
     defaults:
       run:
         shell: bash
@@ -430,14 +425,14 @@ jobs:
       - name: Download the packages
         uses: actions/download-artifact@v7
         with:
-          name: ${{ matrix.build == 'ubuntu' && 'proof-packages-ubuntu' || 'linux-packages-debian' }}
+          name: linux-packages-debian
           path: .packages
 
       - name: Download the libutils packages
         if: github.repository == job.workflow_repository
         uses: actions/download-artifact@v7
         with:
-          name: libutils-${{ matrix.build }}
+          name: libutils-debian
           path: .libutils
 
       - name: Install in a clean container and run

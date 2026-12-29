@@ -73,10 +73,12 @@ renamed.
 - Web theme: the button of a file field is styled, a row of the top bar no longer wraps, a bar which wraps grows
 
 ### Fixed
-- Packages: the `libx` DEBs for Debian are published again, with the libutils packages they need in the same
-  repository (built on Debian from the unchanged libutils sources); `setup.sh` installs them on Debian
-- CI: the DEBs are proven by an install and a consumer program on Debian stable, and built and proven for Ubuntu
-  LTS and the last Ubuntu (not published yet)
+- Packages: the `libx` DEBs are published again (Debian 13+, Ubuntu 26.04+), with the libutils packages they need
+  in the same repository (built on Debian from the unchanged libutils sources); `setup.sh` installs them
+- `x::desktop::jpeg`: libturbojpeg on Linux, so that one build serves Debian and Ubuntu (their libjpeg differ);
+  `libx-dev` now requires `turbojpeg-devel` / `libturbojpeg0-dev`
+- CI: the DEBs are proven by an install and a consumer program on Debian stable, the last Ubuntu LTS and the last
+  Ubuntu
 - `x::term`: a line longer than 4095 bytes typed or pasted in a terminal arrives whole, input lost is told
 - `x::desktop`: an X11 text longer than one request of the server is given piece by piece instead of being lost
 - `x::desktop`: the uinput typing says how many characters it cannot type (`IInjector::error`)

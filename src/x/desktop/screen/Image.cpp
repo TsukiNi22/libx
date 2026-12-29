@@ -25,6 +25,9 @@ File Description:
 #include <cstring>
 #include <png.h>
 
+#ifdef X_DESKTOP_HAS_TURBOJPEG
+    #include <turbojpeg.h>
+#endif
 #ifdef X_DESKTOP_HAS_JPEG
     #include <jpeglib.h>
     #include <cstdlib>   // std::free
@@ -268,7 +271,22 @@ std::optional<x::desktop::Image> x::desktop::read_png(std::string_view bytes)
 
 std::string x::desktop::jpeg(const x::desktop::Image& image, const int quality, const int maxSide)
 {
-    #ifdef X_DESKTOP_HAS_JPEG
+    #if defined(X_DESKTOP_HAS_TURBOJPEG)
+        if (!whole(image)) return "";
+        if (maxSide > 0 && std::max(image.width, image.height) > maxSide) return x::desktop::jpeg(x::desktop::scaled(image, maxSide), quality);
+
+        const tjhandle handle = tjInitCompress();
+        unsigned char* bytes = nullptr;
+        unsigned long size = 0;
+        std::string result;
+        if (handle == nullptr) return result;
+        if (tjCompress2(handle, image.rgba.data(), image.width, 0, image.height, TJPF_RGBA, &bytes, &size, TJSAMP_420,
+                std::clamp(quality, 1, 100), TJFLAG_ACCURATEDCT) == 0)
+            result.assign(reinterpret_cast<const char*>(bytes), size);
+        tjFree(bytes); // allocated by tjCompress2
+        (void)tjDestroy(handle);
+        return result;
+    #elif defined(X_DESKTOP_HAS_JPEG)
         if (!whole(image)) return "";
         if (maxSide > 0 && std::max(image.width, image.height) > maxSide) return x::desktop::jpeg(x::desktop::scaled(image, maxSide), quality);
 

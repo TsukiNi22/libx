@@ -30,7 +30,7 @@ Documentation: <https://tsukini22.github.io/libx/docs/> · [CHANGELOG](CHANGELOG
 - libutils 5.3.0 or newer (the `-pre` packages for now) and [nlohmann/json](https://github.com/nlohmann/json) (public headers)
 - OpenSSL 3 (`security`, `net`, `xid`, `mcp`, `suite`), libX11 and libXfixes (`desktop`, Linux)
 - [Botan](https://botan.randombit.net) 3 (BSD-2): the part `security` needs is inside the sources, nothing to install
-- libpng (`desktop`), optional libjpeg (JPEG pictures) and PipeWire headers (screen pictures of GNOME)
+- libpng (`desktop`), optional libturbojpeg, or libjpeg (JPEG pictures) and PipeWire headers (screen pictures of GNOME)
 - Qt 6.5 (`ui`, its own packages), Python 3 (`web`: `x_web_pack()`)
 - To build libx only: [toml++](https://github.com/marzer/tomlplusplus) and GoogleTest
 
@@ -45,13 +45,10 @@ Documentation: <https://tsukini22.github.io/libx/docs/> · [CHANGELOG](CHANGELOG
 | `*-pre` | pre-release channel |
 
 ## Quick Setup
-Fedora, Arch and Debian (Ubuntu: see below):
+Fedora, Arch, Debian 13+ and Ubuntu 26.04+:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/TsukiNi22/libx/main/setup.sh | bash -s -- --install
 ```
-
-> [!WARNING]
-> Ubuntu: no `libx` DEB is published for it yet, the published ones are built for Debian (the picture libraries differ). Build libutils and `libx` from their sources meanwhile (`x-packages.yml` does so for the DEB of an application). `setup.sh --install --windows` installs the MinGW packages.
 
 CI of an application (job running as root in a Fedora container): signed repositories of libx and libutils,
 key pinned in this repository. The `x-unit-tests` and `x-packages` workflows add them by themselves.
@@ -128,8 +125,8 @@ publishes the pre-release packages without a tag.
 `x-packages.yml` builds each format in its own distribution: RPM on Fedora, DEB on Debian 13 (trixie, the oldest
 Debian with Qt 6.5), Arch packages on Arch Linux. Each package is then installed in a clean container, must hold files
 (unless listed in `meta-packages`) and `<name> --version` must run (`install-check` replaces it). What a build needs
-beside libx goes in `dependencies` (Fedora), `debian-dependencies` and `arch-dependencies`. `ubuntu-image`
-(ex: `ubuntu:latest`) builds DEBs of Ubuntu too and proves them on it and on `ubuntu:rolling`; they are not published.
+beside libx goes in `dependencies` (Fedora), `debian-dependencies` and `arch-dependencies`. The one DEB build is
+proven on each image of `debian-check-images` (libx: `debian:stable`, `ubuntu:latest`, `ubuntu:rolling`).
 The DEB repository of libx holds the libutils packages it needs, built on Debian from their sources.
 
 ## License
