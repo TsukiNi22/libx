@@ -42,13 +42,13 @@ Documentation: <https://tsukini22.github.io/libx/docs/> · [CHANGELOG](CHANGELOG
 | `*-pre` | pre-release channel |
 
 ## Quick Setup
-Fedora, Debian / Ubuntu and Arch:
+Fedora and Arch (Debian / Ubuntu: see below):
 ```bash
 curl -fsSL https://raw.githubusercontent.com/TsukiNi22/libx/main/setup.sh | bash -s -- --install
 ```
 
 > [!WARNING]
-> Debian / Ubuntu: the packages can't be used yet. `apt` can't install the libutils 5 packages `libx` needs. Build libutils and `libx` from their sources meanwhile (`x-packages.yml` does so for the DEB of an application).
+> Debian / Ubuntu: no `libx` DEB is published yet, `apt` can't install the libutils 5 packages `libx` needs. Build libutils and `libx` from their sources meanwhile (`x-packages.yml` does so for the DEB of an application). `setup.sh --install --windows` installs the MinGW packages.
 
 CI of an application (job running as root in a Fedora container): signed repositories of libx and libutils,
 key pinned in this repository. The `x-unit-tests` and `x-packages` workflows add them by themselves.

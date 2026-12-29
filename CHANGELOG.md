@@ -14,14 +14,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## v0.8.1 - 2026-12-25
+## v0.8.1 - 2026-12-29
 
-Fixes of the shared workflows only, the library does not change.
+Fixes of the X11 backends, of `setup.sh` and of the shared workflows. No API change.
+
+### Changed
+- Packages: no `libx` DEB is published. `apt` refuses the published libutils DEBs `libx` depends on (no
+  `Architecture`); the DEBs are still built and installed by the CI. The MinGW DEBs stay, the 0.8.0 ones are
+  left in the repository
+- `x::desktop`, X11: `IWindows::list()` gives the windows of every workspace, the minimized ones included;
+  `IScreen::grabWindow` refuses a window which is not shown
 
 ### Fixed
+- `x::desktop`, X11: closing an input, capture, clipboard or screen backend no longer crashes (the libraries
+  of the X server are never unloaded)
+- `x::desktop`, X11: a character the keyboard layout lacks is typed (a free key takes it for the time of the
+  injector)
+- `setup.sh` failed on every distribution (the name of the system replaced the one of the package); on Arch it
+  creates the pacman keyring of a new system; on Debian and Ubuntu it says that only `--windows` installs
 - CI: the Arch build of an application with OpenCV installs libutils (`usr/include/utils.h` is also a file of
   `cdparanoia`)
-- CI: the DEB and Arch install checks install what the packages depend on, not every libutils package built
+- CI: the DEB and Arch install checks install what the packages depend on, not every libutils package built;
+  the package index of the DEB check is valid
+- CI: an Arch package with files under `/bin` or `/lib` is refused when it is built
 - CI: the compiler cache of the Linux jobs is saved again when a dependency brings a newer libzstd
 
 ---
