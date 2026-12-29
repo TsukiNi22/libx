@@ -184,3 +184,31 @@ std::string x::app::to_utf8(std::u32string_view text)
         x::app::encode_utf8(ch, out);
     return out;
 }
+
+bool x::app::is_utf8(std::string_view text)
+{
+    for (std::size_t pos = 0; pos < text.size();) {
+        const std::size_t before = pos;
+
+        // A replacement character written as such takes 3 bytes: of 1, it stands for what could not be read
+        if (x::app::decode_utf8(text, pos) == REPLACEMENT && pos - before == 1) return false;
+    }
+    return true;
+}
+
+std::vector<std::string_view> x::app::utf8_parts(std::string_view text, const std::size_t max)
+{
+    std::vector<std::string_view> parts;
+    std::size_t pos = 0;
+
+    while (pos < text.size()) {
+        std::size_t end = pos + std::min(max, text.size() - pos);
+
+        // Back to the first byte of the character the limit falls in
+        while (end < text.size() && end > pos && (static_cast<unsigned char>(text[end]) & 0xC0U) == 0x80U) --end;
+        if (end == pos) end = pos + std::min(x::app::utf8_length(text[pos]), text.size() - pos);
+        parts.push_back(text.substr(pos, end - pos));
+        pos = end;
+    }
+    return parts;
+}

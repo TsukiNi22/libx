@@ -49,6 +49,9 @@ _hot _nodiscard char32_t decode_utf8(std::string_view text, std::size_t& pos); /
 _hot void encode_utf8(const char32_t ch, std::string& out); // appended; not a scalar value: U+FFFD
 _nodiscard std::u32string to_utf32(std::string_view text);
 _nodiscard std::string to_utf8(std::u32string_view text);
+_nodiscard bool is_utf8(std::string_view text); // no stray byte, cut character, overlong form nor surrogate
+// Views of `text` of `max` bytes at most, never cut inside a character; a character longer than `max` is a part of its own
+_nodiscard std::vector<std::string_view> utf8_parts(std::string_view text, const std::size_t max);
 
 } // namespace end
 

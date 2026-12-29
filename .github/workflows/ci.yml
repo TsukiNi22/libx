@@ -28,7 +28,7 @@ jobs:
     with:
       dependencies: >-
         json-devel tomlplusplus-devel gtest-devel openssl-devel libX11-devel libXfixes-devel libpng-devel libjpeg-turbo-devel pipewire-devel qt6-qtbase-devel
-        qt6-qtbase-gui dejavu-sans-fonts python3 jq openssl
+        qt6-qtbase-gui dejavu-sans-fonts python3 jq openssl nodejs
       # the headers of the host are copied by the cross build
       mingw-dependencies: json-devel tomlplusplus-devel mingw64-openssl mingw64-libpng mingw64-libjpeg-turbo mingw64-qt6-qtbase python3
       toolchain: cmake/modules/mingw-w64.cmake
@@ -68,7 +68,7 @@ jobs:
       - name: Install the dependencies
         run: >-
           dnf install -y json-devel tomlplusplus-devel gtest-devel openssl-devel libX11-devel libXfixes-devel libpng-devel
-          libjpeg-turbo-devel pipewire-devel qt6-qtbase-devel qt6-qtbase-gui dejavu-sans-fonts python3 jq openssl
+          libjpeg-turbo-devel pipewire-devel qt6-qtbase-devel qt6-qtbase-gui dejavu-sans-fonts python3 jq openssl nodejs
           xorg-x11-server-Xvfb libXtst libXi libXrandr
           && dnf upgrade -y zstd
 

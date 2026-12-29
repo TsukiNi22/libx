@@ -8,3 +8,10 @@ x_tests(web
 if(TARGET unit_tests_web)
     target_compile_definitions(unit_tests_web PRIVATE TESTS_WEB_EMBED="${CMAKE_SOURCE_DIR}/web/pack/embed.py")
 endif()
+
+# The sending of the web components runs on node, without a browser
+find_program(X_NODE NAMES node nodejs)
+if(X_NODE)
+    add_test(NAME web_delivery
+        COMMAND ${X_NODE} ${CMAKE_CURRENT_LIST_DIR}/delivery.test.js ${CMAKE_SOURCE_DIR}/web/components/delivery.js)
+endif()

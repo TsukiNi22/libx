@@ -6,6 +6,7 @@ x_tests(app
         environment.cpp
         run.cpp
         interface.cpp
+        delivery.cpp
         settings/Document.cpp
         settings/Schema.cpp
         job/Job.cpp

@@ -26,7 +26,7 @@ if(TARGET x_web)
     )
     # The order is the one of their dependencies
     set(x_web_js ${X_DESIGN_JS})
-    foreach(name core i18n theme keyboard overlay controls table form pairing page)
+    foreach(name core i18n theme keyboard overlay controls table form pairing page delivery)
         list(APPEND x_web_js ${x_web_folder}/components/${name}.js)
     endforeach()
 
