@@ -187,6 +187,8 @@ jobs:
           GPG_PRIVATE_KEY="$(gpg --batch --pinentry-mode loopback --passphrase "$GPG_PASSPHRASE" \
             --export-secret-keys "$GPG_KEY_ID" | base64 -w0)"
           export GPG_KEY_ID GPG_PRIVATE_KEY
+          # Signed with the key of the releases by the job before: the throwaway one signs them again
+          rpmsign --delsign packages/*.rpm > /dev/null
           X_PRUNE=apply bash ci/scripts/publish-packages.sh packages gh-pages
 
   # setup.sh on a new system of each family, against the published repositories
