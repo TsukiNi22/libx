@@ -72,7 +72,7 @@ TEST(complete_table, CommonCommandsAreThere)
     }
     EXPECT_GT(table.names().size(), 100u);
     for (const std::string& name: table.names())
-        EXPECT_FALSE(name.contains(' ')) << name;
+        EXPECT_EQ(name.find(' '), std::string::npos) << name;
 }
 
 TEST(complete_table, FlagsAreWellFormedAndDescribed)
