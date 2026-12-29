@@ -36,7 +36,8 @@ case "$family" in
     debian | ubuntu)
         export DEBIAN_FRONTEND=noninteractive
         add() { apt-get install -y -qq --no-install-recommends "$@"; }
-        available() { apt-cache show "$1" > /dev/null 2>&1; }
+        # A purely virtual package (provided by the -pre one only) has no entry and still exits 0
+        available() { [[ "$(apt-cache show "$1" 2> /dev/null)" == *"Package: "* ]]; }
         installed() { dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}'; }
         files() { dpkg -L "$@"; }
         remove() { apt-get purge -y -qq "$@"; }
