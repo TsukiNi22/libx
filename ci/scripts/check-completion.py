@@ -15,6 +15,9 @@ import sys
 # commands whose options are told by more than their own page
 ALSO_READ: dict = {"apt": ["apt-get"]}
 
+# plugins, a package of their own: the page of the program need not know them, only their own page tells them
+PLUGINS: list = ["docker compose"]
+
 # under this many commands checked, the system did not install its pages: not a pass
 LEAST_CHECKED: int = 60
 
