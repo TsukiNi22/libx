@@ -69,6 +69,21 @@ _nodiscard static bool ready(const int fd, const short events, const std::chrono
     }
 }
 
+// What goes now, without waiting. false: the other side is gone
+_nodiscard static bool write_now(x::net::TlsStream::Impl& tls)
+{
+    tls.wire += tls.session.take();
+    while (!tls.wire.empty()) {
+        std::size_t written = 0;
+        const x::net::Io result = tls.socket.write(tls.wire, written);
+
+        tls.wire.erase(0, written);
+        if (result == x::net::Io::Gone) return false;
+        if (result == x::net::Io::Later) break;
+    }
+    return true;
+}
+
 // What the session has to say, all of it
 _nodiscard static bool flush(x::net::TlsStream::Impl& tls, const std::chrono::steady_clock::time_point deadline)
 {
@@ -138,18 +153,49 @@ _hot _nodiscard bool x::net::TlsStream::receive(std::string& out, const std::chr
     while (tls.pending.empty() && !tls.closed && tls.socket.valid()) {
         std::string received;
 
-        if (!ready(tls.socket.fd(), POLLIN, deadline)) return true;
+        // What waits to be written goes out while the answer is waited
+        const short events = static_cast<short>(tls.wire.empty() ? POLLIN : POLLIN | POLLOUT);
+
+        if (!ready(tls.socket.fd(), events, deadline)) return true;
+        (void)write_now(tls); // a side gone is told by the read
 
         const x::net::Io result = tls.socket.read(received);
 
         if (result == x::net::Io::Gone || (result == x::net::Io::Done && !tls.session.feed(received, tls.pending))) tls.closed = true;
-        (void)flush(tls, deadline);
+        (void)write_now(tls);
         if (std::chrono::steady_clock::now() >= deadline) break;
     }
     if (tls.pending.empty()) return !tls.closed && tls.socket.valid();
     out += tls.pending;
     tls.pending.clear();
     return true;
+}
+
+_hot _nodiscard bool x::net::TlsStream::queue(std::string_view bytes, const std::size_t limit)
+{
+    Impl& tls = *this->_impl;
+
+    if (!tls.socket.valid() || tls.wire.size() >= limit || !tls.session.send(bytes)) return false;
+    if (write_now(tls)) return true;
+    tls.socket.close();
+    tls.closed = true;
+    return false;
+}
+
+_hot _nodiscard x::net::Io x::net::TlsStream::pump(void)
+{
+    Impl& tls = *this->_impl;
+
+    if (!tls.socket.valid()) return x::net::Io::Gone;
+    if (write_now(tls)) return tls.wire.empty() ? x::net::Io::Done : x::net::Io::Later;
+    tls.socket.close();
+    tls.closed = true;
+    return x::net::Io::Gone;
+}
+
+_nodiscard std::size_t x::net::TlsStream::queued(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (impl is private to this file)
+{
+    return this->_impl->wire.size();
 }
 
 _nodiscard const x::security::Bytes& x::net::TlsStream::peer(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (impl is private to this file)

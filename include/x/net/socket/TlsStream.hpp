@@ -28,6 +28,7 @@ File Description:
     #include <x/security/crypto/bytes.hpp>      // x::security::Bytes
     #include <string_view>                      // std::string_view
     #include <optional>                         // std::optional
+    #include <cstddef>                          // std::size_t
     #include <cstdint>                          // std::uint16_t
     #include <chrono>                           // std::chrono::milliseconds
     #include <memory>                           // std::unique_ptr
@@ -51,6 +52,12 @@ class TlsStream {
         _hot _nodiscard bool send(std::string_view bytes, const std::chrono::milliseconds timeout);
         // Appends what arrived, waits at most `timeout` for it; false: closed
         _hot _nodiscard bool receive(std::string& out, const std::chrono::milliseconds timeout);
+        // Full duplex from one thread, where two sides blocked in send() would stall. queue() never waits: the
+        // bytes are kept until written, by receive(), pump() or send(). false: closed, or `limit` bytes or more
+        // already wait and nothing is taken. Loop: poll fd() to read, and to write while queued() is not 0
+        _hot _nodiscard bool queue(std::string_view bytes, const std::size_t limit);
+        _hot _nodiscard x::net::Io pump(void); // writes what goes now. Done: nothing waits, Later, Gone: closed
+        _nodiscard std::size_t queued(void) const; // encrypted bytes not written yet
         _nodiscard const x::security::Bytes& peer(void) const; // fingerprint of its certificate
         _nodiscard std::vector<std::string> peerChain(void) const; // PEM of what it showed, its leaf first
         _nodiscard int fd(void) const; // for a poll; receive(out, 0ms) may hold bytes without the fd being readable

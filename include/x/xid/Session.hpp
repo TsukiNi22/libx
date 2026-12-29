@@ -77,6 +77,10 @@ class Connection {
         /* messages: length of 4 bytes (big endian) then a JSON object of X_XID_FRAME_MAX bytes at most, else false */
         _nodiscard bool send(const x::app::Value& message, const std::chrono::milliseconds timeout);
         _nodiscard std::optional<x::app::Value> receive(const std::chrono::milliseconds timeout); // nullopt: nothing, or closed()
+        // Both directions from one thread (TlsStream::queue): never waits, goes out during receive() and pump().
+        // false: closed, message too long, or `limit` bytes or more already wait
+        _nodiscard bool queue(const x::app::Value& message, const std::size_t limit);
+        _nodiscard x::net::Io pump(void); // Done: nothing waits, Later, Gone: closed
         // Client side: false when the computer says this device does not have this right
         _nodiscard bool ask(std::string_view right, const std::chrono::milliseconds timeout);
         // Computer side: waits for one request, does it when the right is there, answers. false: the connection ended

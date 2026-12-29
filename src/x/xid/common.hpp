@@ -67,6 +67,7 @@ _nodiscard std::string canonical_text(const x::app::Value& value);
 
 /* messages of a session: 4 bytes of length, big endian, then a JSON object */
 // false: longer than X_XID_FRAME_MAX, or the other side did not take it in time
+_nodiscard std::optional<std::string> frame_of(const x::app::Value& value); // nullopt: over X_XID_FRAME_MAX
 _nodiscard bool send_frame(x::net::TlsStream& stream, const x::app::Value& value, const std::chrono::milliseconds timeout);
 // nullopt: closed, not a JSON object, longer than `limit`, not in time, or `stop` said so. `buffer` keeps what follows
 _nodiscard std::optional<x::app::Value> receive_frame(x::net::TlsStream& stream, std::string& buffer,

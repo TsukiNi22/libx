@@ -183,6 +183,25 @@ _nodiscard bool x::xid::Connection::send(const x::app::Value& message, const std
     return false;
 }
 
+_nodiscard bool x::xid::Connection::queue(const x::app::Value& message, const std::size_t limit)
+{
+    if (this->_closed) return false;
+
+    const std::optional<std::string> frame = x::xid::detail::frame_of(message);
+
+    return frame && this->_stream.queue(*frame, limit);
+}
+
+_nodiscard x::net::Io x::xid::Connection::pump(void)
+{
+    if (this->_closed) return x::net::Io::Gone;
+
+    const x::net::Io result = this->_stream.pump();
+
+    if (result == x::net::Io::Gone) this->close();
+    return result;
+}
+
 _nodiscard std::optional<x::app::Value> x::xid::Connection::receive(const std::chrono::milliseconds timeout)
 {
     if (this->_closed) return std::nullopt;

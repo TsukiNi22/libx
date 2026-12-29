@@ -109,15 +109,22 @@ _nodiscard std::string x::xid::detail::canonical_text(const x::app::Value& value
     return text;
 }
 
-_nodiscard bool x::xid::detail::send_frame(x::net::TlsStream& stream, const x::app::Value& value, const std::chrono::milliseconds timeout)
+_nodiscard std::optional<std::string> x::xid::detail::frame_of(const x::app::Value& value)
 {
     const std::string body = value.dump(-1, ' ', false, x::app::Value::error_handler_t::replace);
     std::string frame;
 
-    if (body.size() > X_XID_FRAME_MAX) return false;
+    if (body.size() > X_XID_FRAME_MAX) return std::nullopt;
     for (int shift = 24; shift >= 0; shift -= 8) frame += static_cast<char>((body.size() >> shift) & 0xFF);
     frame += body;
-    return stream.send(frame, timeout);
+    return frame;
+}
+
+_nodiscard bool x::xid::detail::send_frame(x::net::TlsStream& stream, const x::app::Value& value, const std::chrono::milliseconds timeout)
+{
+    const std::optional<std::string> frame = x::xid::detail::frame_of(value);
+
+    return frame && stream.send(*frame, timeout);
 }
 
 _nodiscard std::optional<x::app::Value> x::xid::detail::receive_frame(x::net::TlsStream& stream, std::string& buffer,

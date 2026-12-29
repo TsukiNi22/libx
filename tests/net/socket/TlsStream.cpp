@@ -77,6 +77,42 @@ TEST(TlsStream, BothSidesShowTheirCertificate)
     EXPECT_FALSE(stream->send("late", std::chrono::seconds(1)));
 }
 
+// Both write far more than the system holds, from one thread: send() on each side would stall
+TEST(TlsStream, FullDuplexFromOneThread)
+{
+    const x::security::Bytes pin = x::security::certificate_fingerprint(x::testkit::test_identity().certificate);
+    const std::string large(16 * 1024 * 1024, 'd');
+    static constexpr std::size_t LIMIT = 32 * 1024 * 1024;
+    x::net::TlsListener listener("127.0.0.1", 0, x::testkit::test_identity());
+    std::optional<x::net::TlsStream> accepted;
+    std::string error;
+    std::string up;
+    std::string down;
+    std::thread server([&] {accepted = listener.accept(std::chrono::seconds(5));});
+    std::optional<x::net::TlsStream> stream = x::net::connect_tls("127.0.0.1", listener.port(), caller_identity(), pin, std::chrono::seconds(5), error);
+
+    server.join();
+    ASSERT_TRUE(stream.has_value()) << error;
+    ASSERT_TRUE(accepted.has_value());
+    ASSERT_TRUE(stream->queue(large, LIMIT));
+    ASSERT_TRUE(accepted->queue(large, LIMIT));
+    EXPECT_GT(stream->queued(), 0u);
+    EXPECT_FALSE(stream->queue("more", 1)); // too much waits already: nothing taken
+
+    const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+
+    while ((up.size() < large.size() || down.size() < large.size()) && std::chrono::steady_clock::now() < deadline) {
+        ASSERT_TRUE(accepted->receive(up, std::chrono::milliseconds(1)));
+        ASSERT_TRUE(stream->receive(down, std::chrono::milliseconds(1)));
+        ASSERT_NE(accepted->pump(), x::net::Io::Gone);
+        ASSERT_NE(stream->pump(), x::net::Io::Gone);
+    }
+    EXPECT_TRUE(up == large); // not printed: too long
+    EXPECT_TRUE(down == large);
+    EXPECT_EQ(stream->pump(), x::net::Io::Done);
+    EXPECT_EQ(stream->queued(), 0u);
+}
+
 TEST(TlsStream, UnknownServer)
 {
     const x::security::Identity caller = caller_identity();
