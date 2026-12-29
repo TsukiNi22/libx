@@ -98,7 +98,7 @@ void x::net::WebSocket::arm_(void)
     });
 }
 
-void x::net::WebSocket::beat_(const std::uint64_t beat) // xstyle: ignore CPP-SINGLE-STATEMENT (frame_of is private to this file)
+void x::net::WebSocket::beat_(const std::uint64_t beat)
 {
     if (beat != this->_beat || !this->_open) return;
     if (!this->_heard && this->_stream->pending() >= this->_left) {

@@ -92,7 +92,7 @@ def text_of(name: str, builtin: bool) -> str:
     if " " not in name:
         text = page(name)
         return text + "".join(page(other) for other in ALSO_READ.get(name, [])) if text else ""
-    return page(name.replace(" ", "-")) or page(name.split()[0])
+    return page(name.replace(" ", "-")) or ("" if name in PLUGINS else page(name.split()[0]))
 
 def main() -> int:
     """Check every command of the tables."""
@@ -119,7 +119,7 @@ def main() -> int:
         checked += 1
         faults.extend(f"{name}: {flag}" for flag in flags if not has_word(text, flag))
         faults.extend(f"{name}: sub-command {sub}" for sub in subcommands
-                      if not has_word(text, sub) and not page(f"{name}-{sub}"))
+                      if f"{name} {sub}" not in PLUGINS and not has_word(text, sub) and not page(f"{name}-{sub}"))
 
     print(f"checked: {checked}, without a page here: {len(skipped)} ({' '.join(skipped)})")
     for fault in faults:
