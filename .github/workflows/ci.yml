@@ -176,18 +176,49 @@ jobs:
       - name: Keep rule and repositories, as a tag does them
         run: |
           set -euo pipefail
-          GNUPGHOME="$(mktemp -d)"
-          export GNUPGHOME GPG_PASSPHRASE=rehearsal
-          gpg --batch --pinentry-mode loopback --passphrase "$GPG_PASSPHRASE" \
-            --quick-generate-key 'Rehearsal <rehearsal@invalid>' rsa3072 sign 1d
-          GPG_KEY_ID="$(gpg --list-secret-keys --with-colons | awk -F: '$1 == "sec" {print $5; exit}')"
-          GPG_PRIVATE_KEY="$(gpg --batch --pinentry-mode loopback --passphrase "$GPG_PASSPHRASE" \
-            --export-secret-keys "$GPG_KEY_ID" | base64 -w0)"
-          export GPG_KEY_ID GPG_PRIVATE_KEY
-          # Signed with the key of the releases by the job before: the throwaway one signs them again
-          rpmsign --delsign packages/*.rpm > /dev/null
           X_PRUNE=apply FEDORA_VERSIONS="${{ needs.packages.outputs.fedora_versions }}" \
-            bash ci/scripts/publish-packages.sh packages gh-pages
+            bash ci/scripts/rehearse-publish.sh packages gh-pages
+
+  # The packages of a branch run published to a new site served by the runner, then installed from it as after a tag:
+  # ci/packages/check-install.sh (setup.sh, ci/scripts/check-published.sh)
+  install-rehearsal:
+    needs: packages
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['fedora:latest', 'debian:stable', 'ubuntu:latest', 'archlinux:latest']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Download compiled packages
+        uses: actions/download-artifact@v7
+        with:
+          pattern: compiled-packages*
+          merge-multiple: true
+          path: packages
+
+      - name: Package site of this run
+        env:
+          FEDORA_VERSIONS: ${{ needs.packages.outputs.fedora_versions }}
+        run: >-
+          docker run --rm -e FEDORA_VERSIONS -e GITHUB_REPOSITORY -v "$PWD:/libx" -w /libx
+          ghcr.io/tsukini22/package:latest bash ci/scripts/rehearse-publish.sh packages site
+
+      - name: Install from it (${{ matrix.image }})
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory site > /dev/null 2>&1 &
+          docker run --rm --network host -v "$PWD:/source:ro" "$IMAGE" \
+            bash -c 'cp -r /source /tmp/libx && bash /tmp/libx/ci/packages/check-install.sh http://127.0.0.1:8000'
 
   # The published repository of a tag: installed on every supported release (the weekly run of the same workflow keeps
   # it up to date when a distribution comes out)
