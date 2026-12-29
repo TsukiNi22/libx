@@ -20,8 +20,9 @@ common="coreutils findutils grep sed gawk tar gzip bzip2 xz zstd zip unzip diffu
 case "$ID" in
     fedora)
         sed -i '/^tsflags=nodocs/d' /etc/dnf/dnf.conf
-        dnf install -y -q --skip-unavailable $common man-pages > /dev/null
-        dnf reinstall -y -q --skip-unavailable $common > /dev/null 2>&1 || true
+        # coreutils takes the place of coreutils-single, and what the image already had gets its pages back
+        dnf install -y -q --skip-unavailable --allowerasing $common man-pages > /dev/null
+        dnf reinstall -y -q --skip-unavailable $(rpm -qa --qf '%{NAME}\n' | grep -v '^gpg-pubkey') > /dev/null
         ;;
     debian)
         rm -f /etc/dpkg/dpkg.cfg.d/docker /etc/dpkg/dpkg.cfg.d/excludes
@@ -41,7 +42,7 @@ case "$ID" in
         sed -i 's/^rpm.install.excludedocs.*/rpm.install.excludedocs = no/' /etc/zypp/zypp.conf 2> /dev/null || true
         export ZYPP_RPM_EXCLUDEDOCS=0
         zypper -q -n refresh > /dev/null
-        for package in $common man-pages; do
+        for package in $common man man-pages; do
             zypper -q -n install -f "$package" > /dev/null 2>&1 || true
         done
         ;;
