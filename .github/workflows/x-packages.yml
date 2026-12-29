@@ -96,6 +96,10 @@ on:
         description: "Sign and publish on gh-pages"
         type: boolean
         default: true
+      prune:
+        description: "Remove from gh-pages what ci/scripts/prune-packages.sh drops; false: its list only, in the log"
+        type: boolean
+        default: false
     secrets:
       GPG_PRIVATE_KEY:
         required: false
@@ -726,6 +730,7 @@ jobs:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          X_PRUNE: ${{ inputs.prune && 'apply' || '' }}
         run: bash .libx/ci/scripts/publish-packages.sh packages gh-pages
 
       - name: Commit and push

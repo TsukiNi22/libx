@@ -63,6 +63,9 @@ renamed.
 - `HostPolicy::codeFailures` is 5 by default: a pairing code tried wrongly five times is replaced, and after five runs
   of a PAKE it is dead until the user asks for another one (`PairingCode::rotate`)
 - `ClientAuth::answer` refuses a code of 6 digits, which a false host could find from its proof
+- Package sites (`ci/scripts/prune-packages.sh`, one rule for every app): kept are the 5 last major releases, the 3
+  last minor ones, the last fix, the last pre-release, the newest of each package and what a kept package requires.
+  `x-packages.yml` removes the rest with `prune: true`, else it only lists it
 
 ### Fixed
 - `x::term`: a line longer than 4095 bytes typed or pasted in a terminal arrives whole, input lost is told
