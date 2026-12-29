@@ -16,6 +16,7 @@ function(x_unregistered FOLDER LIST_NAME)
             continue()
         endif()
         string(REGEX REPLACE "platform/(linux|windows|macos)/" "platform/\${X_PLATFORM}/" listed "${source}")
+		string(REGEX REPLACE "botan_all_(linux|windows)" "botan_all_\${X_PLATFORM}" listed "${listed}") # one per system
         string(FIND "${content}" "${listed}" found)
         if(found EQUAL -1)
             string(FIND "${content}" "${source}" found)
