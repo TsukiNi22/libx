@@ -34,7 +34,7 @@ _cold _nodiscard std::optional<x::app::Value> x::security::ClientAuth::answer(co
     this->_expected.clear();
     if (!serverNonce || serverNonce->size() != X_NONCE_SIZE) return std::nullopt;
 
-    // A proof of 6 digits lets a false host find them offline: such a code goes through a PAKE (Pake.hpp)
+    // A code of digits goes through a PAKE only (Pake.hpp)
     const std::string typed = x::security::normalize_code(code);
 
     if (typed.size() == 6 && typed.find_first_not_of("0123456789") == std::string::npos) return std::nullopt;
