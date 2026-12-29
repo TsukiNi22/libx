@@ -6,6 +6,7 @@ against the help of bash. Exit 1: a flag or a sub-command its page does not have
 """
 
 import pathlib
+import platform
 import re
 import shutil
 import subprocess
@@ -13,6 +14,10 @@ import sys
 
 # under this many commands checked, the system did not install its pages: not a pass
 LEAST_CHECKED: int = 60
+
+# the system whose manual page is the one of each package manager (prefix of ID in os-release)
+PACKAGE_MANAGERS: dict = {"apt": "debian", "apt-get": "debian", "apk": "alpine", "dnf": "fedora", "pacman": "arch",
+                          "zypper": "opensuse"}
 
 def read_tables(folder: pathlib.Path) -> tuple[dict, set]:
     """Return {command: (flags, sub-commands)} and the names of the shell tables."""
@@ -50,8 +55,9 @@ def run(command: list) -> str:
     return done.stdout if done.returncode == 0 else ""
 
 def page(name: str) -> str:
-    """Return the text of a manual page, without its formatting."""
-    text: str = run(["man", name])
+    """Return the text of the manual page of a program, without its formatting."""
+    # The pages of programs first: "man mount" may give the system call, "man cpio" the file format
+    text: str = run(["man", "-s", "1", name]) or run(["man", "-s", "8", name]) or run(["man", name])
 
     text = re.sub(".\b", "", text)  # bold and underline of a terminal
     text = re.sub("\x1b\\[[0-9;]*m", "", text)
@@ -88,10 +94,14 @@ def main() -> int:
     skipped: list = []
     faults: list = []
 
+    system: str = platform.freedesktop_os_release().get("ID", "")
+
     for name, (flags, subcommands) in commands.items():
         if not flags and not subcommands:
             continue
-        text: str = text_of(name, name in builtins)
+        # A package manager elsewhere than on its system is another version, or another program of the same name
+        native: str = PACKAGE_MANAGERS.get(name.split()[0], "")
+        text: str = "" if native and not system.startswith(native) else text_of(name, name in builtins)
         if not text:
             skipped.append(name)
             continue

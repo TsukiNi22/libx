@@ -233,7 +233,7 @@ x::term::CommandLine x::term::split_line(std::string_view text, const std::files
 
         if (quote != 0) {
             if (c == quote) quote = 0;
-            else if (quote == '"' && c == '\\' && i + 1 < text.size() && std::string_view("\"\\$`").contains(text[i + 1]))
+            else if (quote == '"' && c == '\\' && i + 1 < text.size() && std::string_view("\"\\$`").find(text[i + 1]) != std::string_view::npos)
                 word += text[++i];
             else word += c;
         } else if (c == '\'' || c == '"') {
@@ -247,7 +247,7 @@ x::term::CommandLine x::term::split_line(std::string_view text, const std::files
         else if (c == '\n') {
             end_word(line, word, started);
             line.words.emplace_back(";");
-        } else if (std::string_view("|&;()<>").contains(c)) {
+        } else if (std::string_view("|&;()<>").find(c) != std::string_view::npos) {
             std::string op;
 
             // "2>" is one operator
@@ -258,7 +258,7 @@ x::term::CommandLine x::term::split_line(std::string_view text, const std::files
             }
             end_word(line, word, started);
             op += c;
-            while (i + 1 < text.size() && std::string_view("|&>").contains(text[i + 1]) && c != '(' && c != ')' && c != ';')
+            while (i + 1 < text.size() && std::string_view("|&>").find(text[i + 1]) != std::string_view::npos && c != '(' && c != ')' && c != ';')
                 op += text[++i];
             line.words.push_back(op);
         } else {
@@ -285,7 +285,7 @@ _nodiscard static std::vector<x::term::Suggestion> raw_suggestions(const x::term
 
     if (wrapped.has_value()) return values_of(values, *wrapped, typed, line.folder);
     if (words.empty()) {
-        if (typed.contains('/')) return values_of(values, x::term::ArgKind::File, typed, line.folder);
+        if (typed.find('/') != std::string_view::npos) return values_of(values, x::term::ArgKind::File, typed, line.folder);
         return commands_of(table, values, typed, line.folder);
     }
 
