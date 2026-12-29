@@ -86,7 +86,6 @@ class X11Capture final: public x::desktop::ICapture {
     private:
         mutable std::mutex _lock; // Xlib without XInitThreads
         const std::unique_ptr<x::desktop::X11Display> _display;
-        const std::unique_ptr<XiLibrary> _xi;
         const std::unique_ptr<XkbText> _text; // nullptr without libxkbcommon
         const int _opcode; // of the XInput extension
 
@@ -100,8 +99,8 @@ class X11Capture final: public x::desktop::ICapture {
         _nodiscard std::string error(void) const override;
 
         // ---------- Constructor --------- //
-        X11Capture(std::unique_ptr<x::desktop::X11Display> display, std::unique_ptr<XiLibrary> xi, std::unique_ptr<XkbText> text, const int opcode)
-        : _display{std::move(display)}, _xi{std::move(xi)}, _text{std::move(text)}, _opcode{opcode} { /* Nothing */ };
+        X11Capture(std::unique_ptr<x::desktop::X11Display> display, std::unique_ptr<XkbText> text, const int opcode)
+        : _display{std::move(display)}, _text{std::move(text)}, _opcode{opcode} { /* Nothing */ };
 };
 
 //----------------------------------------------------------------//
@@ -180,7 +179,7 @@ std::unique_ptr<x::desktop::ICapture> x::desktop::create_capture(std::string& er
     }
 
     std::unique_ptr<x::desktop::X11Display> display = std::make_unique<x::desktop::X11Display>(error);
-    std::unique_ptr<XiLibrary> xi;
+    const XiLibrary* xi = nullptr;
     std::unique_ptr<XkbText> text;
     int opcode = 0;
     int event = 0;
@@ -190,7 +189,7 @@ std::unique_ptr<x::desktop::ICapture> x::desktop::create_capture(std::string& er
 
     if (!display->isOpen()) return nullptr;
     try {
-        xi = std::make_unique<XiLibrary>();
+        xi = &x::desktop::kept_library<XiLibrary>();
     } catch (const utils::exception::IException& e) {
         error = "libXi is not installed";
         return nullptr;
@@ -213,5 +212,5 @@ std::unique_ptr<x::desktop::ICapture> x::desktop::create_capture(std::string& er
         return nullptr;
     }
     (void)display->x().flush(display->get());
-    return std::make_unique<X11Capture>(std::move(display), std::move(xi), std::move(text), opcode);
+    return std::make_unique<X11Capture>(std::move(display), std::move(text), opcode);
 }

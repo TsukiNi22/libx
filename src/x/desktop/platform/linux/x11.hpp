@@ -68,6 +68,9 @@ struct X11Library {
     decltype(&::XSetSelectionOwner) setSelectionOwner = load<decltype(&::XSetSelectionOwner)>("XSetSelectionOwner");
     decltype(&::XGetSelectionOwner) getSelectionOwner = load<decltype(&::XGetSelectionOwner)>("XGetSelectionOwner");
     decltype(&::XKeysymToKeycode) keysymToKeycode = load<decltype(&::XKeysymToKeycode)>("XKeysymToKeycode");
+    decltype(&::XDisplayKeycodes) displayKeycodes = load<decltype(&::XDisplayKeycodes)>("XDisplayKeycodes");
+    decltype(&::XGetKeyboardMapping) getKeyboardMapping = load<decltype(&::XGetKeyboardMapping)>("XGetKeyboardMapping");
+    decltype(&::XChangeKeyboardMapping) changeKeyboardMapping = load<decltype(&::XChangeKeyboardMapping)>("XChangeKeyboardMapping");
     decltype(&::XkbKeycodeToKeysym) keycodeToKeysym = load<decltype(&::XkbKeycodeToKeysym)>("XkbKeycodeToKeysym");
     decltype(&::XFlush) flush = load<decltype(&::XFlush)>("XFlush");
     decltype(&::XSync) sync = load<decltype(&::XSync)>("XSync");
@@ -81,6 +84,18 @@ struct X11Library {
     decltype(&::XkbLookupKeySym) lookupKeySym = load<decltype(&::XkbLookupKeySym)>("XkbLookupKeySym");
     decltype(&::XRefreshKeyboardMapping) refreshMapping = load<decltype(&::XRefreshKeyboardMapping)>("XRefreshKeyboardMapping");
 };
+
+//----------------------------------------------------------------//
+/* TOOLS */
+
+// A library extending libX11 is never unloaded: XCloseDisplay runs the close hooks it registered
+template<typename Library>
+_cold _nodiscard const Library& kept_library(void)
+{
+    static const Library* const loaded = new Library(); // never deleted; a throw lets the next call try again
+
+    return *loaded;
+}
 
 //----------------------------------------------------------------//
 /* CLASS */

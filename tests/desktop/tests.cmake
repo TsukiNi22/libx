@@ -9,6 +9,12 @@ if(X_PLATFORM STREQUAL "linux")
         platform/linux/window/HyprlandWindows.cpp
         platform/linux/screen/monitors.cpp
     )
+    # against a real X server (Xvfb): the test is its client, the only one linked to libX11
+    find_library(X_TESTS_LIBX11 NAMES X11)
+    if(X_TESTS_LIBX11)
+        list(APPEND x_desktop_tests_platform platform/linux/server.cpp)
+        list(APPEND x_desktop_tests_libraries ${X_TESTS_LIBX11})
+    endif()
 endif()
 
 x_tests(desktop

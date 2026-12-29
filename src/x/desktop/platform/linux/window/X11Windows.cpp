@@ -114,7 +114,8 @@ std::optional<x::desktop::WindowInfo> X11Windows::describe_(const Window window)
     x::desktop::WindowInfo info;
     Window child = 0;
 
-    if (x.getWindowAttributes(this->_display->get(), window, &attributes) == 0 || attributes.map_state != IsViewable) return std::nullopt;
+    // Not mapped is not closed: the windows of the other workspaces and the minimized ones are listed too
+    if (x.getWindowAttributes(this->_display->get(), window, &attributes) == 0) return std::nullopt;
     info.title = this->bytes_(window, this->_display->atom("_NET_WM_NAME"), this->_display->atom("UTF8_STRING"));
     if (info.title.empty()) info.title = this->bytes_(window, XA_WM_NAME, XA_STRING);
     if (info.title.empty()) return std::nullopt;

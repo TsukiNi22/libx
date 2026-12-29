@@ -87,7 +87,7 @@ struct Transfer {
 class X11Clipboard final: public x::desktop::IClipboard {
     private:
         const std::unique_ptr<x::desktop::X11Display> _display; // of the thread only
-        const std::unique_ptr<XFixesLibrary> _fixes;
+        const XFixesLibrary& _fixes; // kept loaded
         const std::size_t _limit;
         std::mutex _writing; // one write() at a time
         std::mutex _lock;
@@ -126,7 +126,7 @@ class X11Clipboard final: public x::desktop::IClipboard {
         _nodiscard std::string name(void) const override {return "x11";};
 
         // ---------- Constructor --------- //
-        X11Clipboard(std::unique_ptr<x::desktop::X11Display> display, std::unique_ptr<XFixesLibrary> fixes, const int event, const int (&wake)[2], const std::size_t limit);
+        X11Clipboard(std::unique_ptr<x::desktop::X11Display> display, const XFixesLibrary& fixes, const int event, const int (&wake)[2], const std::size_t limit);
 
         // ----------- Destructor --------- //
         ~X11Clipboard() override;
@@ -135,15 +135,15 @@ class X11Clipboard final: public x::desktop::IClipboard {
 //----------------------------------------------------------------//
 /* FUNCTION */
 
-X11Clipboard::X11Clipboard(std::unique_ptr<x::desktop::X11Display> display, std::unique_ptr<XFixesLibrary> fixes, const int event, const int (&wake)[2], const std::size_t limit)
-: _display{std::move(display)}, _fixes{std::move(fixes)}, _limit{limit}, _event{event}, _wake{wake[0], wake[1]}
+X11Clipboard::X11Clipboard(std::unique_ptr<x::desktop::X11Display> display, const XFixesLibrary& fixes, const int event, const int (&wake)[2], const std::size_t limit)
+: _display{std::move(display)}, _fixes{fixes}, _limit{limit}, _event{event}, _wake{wake[0], wake[1]}
 {
     const x::desktop::X11Library& x = this->_display->x();
 
     this->_atoms = {this->_display->atom("CLIPBOARD"), this->_display->atom("TARGETS"), this->_display->atom("UTF8_STRING"),
         this->_display->atom("text/plain"), this->_display->atom("text/plain;charset=utf-8"), this->_display->atom("INCR")};
     this->_window = x.createSimpleWindow(this->_display->get(), this->_display->root(), 0, 0, 1, 1, 0, 0, 0);
-    this->_fixes->select(this->_display->get(), this->_window, this->_atoms.clipboard, XFixesSetSelectionOwnerNotifyMask);
+    this->_fixes.select(this->_display->get(), this->_window, this->_atoms.clipboard, XFixesSetSelectionOwnerNotifyMask);
     (void)x.flush(this->_display->get());
     this->_thread = std::jthread([this](std::stop_token stoken) {this->run_(stoken);});
 }
@@ -368,14 +368,14 @@ void X11Clipboard::watch(std::function<void(const std::string&)> changed)
 std::unique_ptr<x::desktop::IClipboard> x::desktop::create_x11_clipboard(const x::desktop::ClipboardOptions& options, std::string& error)
 {
     std::unique_ptr<x::desktop::X11Display> display = std::make_unique<x::desktop::X11Display>(error);
-    std::unique_ptr<XFixesLibrary> fixes;
+    const XFixesLibrary* fixes = nullptr;
     int wake[2] = {-1, -1};
     int event = 0;
     int ignored = 0;
 
     if (!display->isOpen()) return nullptr;
     try {
-        fixes = std::make_unique<XFixesLibrary>();
+        fixes = &x::desktop::kept_library<XFixesLibrary>();
     } catch (const utils::exception::IException& e) {
         error = "libXfixes is not installed";
         return nullptr;
@@ -388,5 +388,5 @@ std::unique_ptr<x::desktop::IClipboard> x::desktop::create_x11_clipboard(const x
         error = "no pipe for the clipboard thread";
         return nullptr;
     }
-    return std::make_unique<X11Clipboard>(std::move(display), std::move(fixes), event, wake, options.limit);
+    return std::make_unique<X11Clipboard>(std::move(display), *fixes, event, wake, options.limit);
 }

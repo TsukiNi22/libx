@@ -60,7 +60,7 @@ struct WindowsOptions {
 /* CLASS */
 
 /*
- * The normal visible windows (no panel, no dock, no minimized one)
+ * The normal windows (no panel, no dock), of every workspace; X11 and KDE list the minimized ones too, Windows does not
  * activate(), place(), close() and moveToWorkspace() return false when the window is gone or the desktop refuses
  * Workspaces are given by Sway, Hyprland, KDE, X11 and a GNOME extension that knows them, not by Windows and macOS
 */

@@ -58,7 +58,7 @@ class X11Camera final: public x::desktop::ICamera {
         std::unique_ptr<x::desktop::X11Display> _display;
         utils::encapsulation::SharedObject _xlib{"libX11.so.6"};
         decltype(&::XGetImage) _getImage = _xlib.loadFunction<decltype(&::XGetImage)>("XGetImage");
-        std::unique_ptr<RandrLibrary> _randr; // nullptr: one monitor, the whole screen
+        const RandrLibrary* _randr = nullptr; // kept loaded; nullptr: one monitor, the whole screen
         x::desktop::WindowFrames _frames;
 
         // ---------- Pre-Function -------- //
@@ -70,7 +70,7 @@ class X11Camera final: public x::desktop::ICamera {
         _nodiscard std::optional<x::desktop::Image> capture(const x::desktop::Rect& area, std::string& error) override;
 
         // ------------ Function ---------- //
-        _nodiscard std::optional<x::desktop::Rect> frameOf(const std::uint64_t id, std::string& error) override {return this->_frames.of(id, error);};
+        _nodiscard std::optional<x::desktop::Rect> frameOf(const std::uint64_t id, std::string& error) override;
         _nodiscard std::string name(void) const override                                                        {return "x11";};
 
         // ---------- Constructor --------- //
@@ -123,10 +123,24 @@ X11Camera::X11Camera(std::unique_ptr<x::desktop::X11Display> display, const x::d
     _display{std::move(display)}, _frames{windows}
 {
     try {
-        this->_randr = std::make_unique<RandrLibrary>();
+        this->_randr = &x::desktop::kept_library<RandrLibrary>();
     } catch (const utils::exception::IException&) {
         this->_randr = nullptr;
     }
+}
+
+std::optional<x::desktop::Rect> X11Camera::frameOf(const std::uint64_t id, std::string& error)
+{
+    const std::optional<x::desktop::Rect> frame = this->_frames.of(id, error);
+    XWindowAttributes attributes = {};
+
+    if (!frame) return std::nullopt;
+    // At the place of a minimized window, or of one of another workspace, the screen shows something else
+    if (this->_display->x().getWindowAttributes(this->_display->get(), static_cast<Window>(id), &attributes) == 0 || attributes.map_state != IsViewable) {
+        error = "the window is not shown";
+        return std::nullopt;
+    }
+    return frame;
 }
 
 x::desktop::Size X11Camera::size_(void) const
