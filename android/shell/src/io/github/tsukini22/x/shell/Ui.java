@@ -38,14 +38,6 @@ public final class Ui {
     public static final Colors DARK = new Colors("#101315", "#161a1d", "#2a3035", "#e4e7e9", "#8d969d", "#3ddc97", "#07130d", "#f0a742");
     public static final Colors LIGHT = new Colors("#f2f0eb", "#fbfaf7", "#d3cec4", "#1b1e20", "#565b5f", "#08704c", "#ffffff", "#85500a");
 
-    // The screens of the shell are dark
-    static final int BG = Color.parseColor("#101315");
-    static final int SURFACE = Color.parseColor("#161a1d");
-    static final int TEXT = Color.parseColor("#e4e7e9");
-    static final int MUTED = Color.parseColor("#8d969d");
-    static final int WARN = Color.parseColor("#f0a742");
-    static final int ON_ACCENT = Color.parseColor("#07130d");
-
     private Ui() {}
 
     // The theme of the system
@@ -53,6 +45,12 @@ public final class Ui {
         int night = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
 
         return night == Configuration.UI_MODE_NIGHT_NO ? LIGHT : DARK;
+    }
+
+    // The accent of an application is made for a dark background: darkened for text on a light one
+    static int readable(int accent, Colors theme) {
+        if (theme != LIGHT) return accent;
+        return Color.rgb(Color.red(accent) * 11 / 20, Color.green(accent) * 11 / 20, Color.blue(accent) * 11 / 20);
     }
 
     public static boolean french() {return Locale.getDefault().getLanguage().equals("fr");}

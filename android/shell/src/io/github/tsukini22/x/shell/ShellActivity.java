@@ -46,11 +46,8 @@ public class ShellActivity extends Activity {
         this.hosts = new Hosts(this.getSharedPreferences(this.config.preferences, MODE_PRIVATE));
         this.loadHook();
         if (this.config.keepAwake) this.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        this.getWindow().setStatusBarColor(Ui.BG);
-        this.getWindow().setNavigationBarColor(Ui.BG);
-
         this._root = new FrameLayout(this);
-        this._root.setBackgroundColor(Ui.BG);
+        this.paint(Ui.DARK);
         this._root.setOnApplyWindowInsetsListener(ShellActivity::pad);
         this.setContentView(this._root);
         if (Build.VERSION.SDK_INT >= 33)
@@ -197,7 +194,21 @@ public class ShellActivity extends Activity {
             this._scanner.destroy();
             this._scanner = null;
         }
-        if (this._root != null) this._root.removeAllViews();
+        if (this._root != null) {
+            this._root.removeAllViews();
+            this.paint(Ui.DARK);
+        }
+    }
+
+    // Background and system bars: the own screens of the shell follow the theme of the system, the page stays on dark
+    @SuppressWarnings("deprecation")
+    private void paint(Ui.Colors theme) {
+        int bars = theme == Ui.LIGHT ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0;
+
+        this._root.setBackgroundColor(theme.bg);
+        this.getWindow().setStatusBarColor(theme.bg);
+        this.getWindow().setNavigationBarColor(theme.bg);
+        this.getWindow().getDecorView().setSystemUiVisibility(bars);
     }
 
     private void show(View view) {
@@ -205,16 +216,18 @@ public class ShellActivity extends Activity {
     }
 
     void showBusy(String text) {
-        TextView view = Ui.text(this, text, Ui.MUTED, 16);
+        TextView view = Ui.text(this, text, Ui.colors(this).muted, 16);
 
         view.setGravity(Gravity.CENTER);
         view.setPadding(Ui.dp(this, 24), 0, Ui.dp(this, 24), 0);
         this.clear();
+        this.paint(Ui.colors(this));
         this.show(view);
     }
 
     void showSetup(String error, String current) {
         this.clear();
+        this.paint(Ui.colors(this));
         this.show(SetupScreen.create(this, error, current));
     }
 

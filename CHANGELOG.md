@@ -70,6 +70,7 @@ renamed.
 - `x::desktop`: the uinput typing says how many characters it cannot type (`IInjector::error`)
 - `x::term::ask_yes` ends when the program is asked to stop (`x::app::wait_stop`), Ctrl+C on Windows included
 - `x::net`: `TlsStream.hpp` includes what it names
+- Android shell: the connect and waiting screens follow the theme of the system (they stayed dark on a light one)
 
 ---
 
