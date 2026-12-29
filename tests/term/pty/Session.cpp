@@ -163,7 +163,7 @@ TEST_F(SessionTest, ATerminalWhichStaysIsStillRead)
     EXPECT_FALSE(session->release().has_value()); // not started
     session->start({});
     EXPECT_FALSE(session->release().has_value()); // this terminal can not be handed over
-    this->terminal->produce("after");
+    this->_fake->produce("after");
     EXPECT_TRUE(wait_for_([&session] {return session->read(0).data == "after";}));
     EXPECT_FALSE(session->read(0).closed);
 }

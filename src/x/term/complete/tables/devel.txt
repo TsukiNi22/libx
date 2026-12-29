@@ -65,17 +65,13 @@
 > freeze | installed versions
 [node] run JavaScript
 -e --eval=text | run this code
--v --version | version
+-v | version
 --check | check the syntax only
 = file...
 [npm] packages of JavaScript
 > install text... | install
-> uninstall text... | remove
 > run text | run a script
-> test | run the tests
-> init | new package
 > ls | installed packages
-> update text... | update
 [cargo] build tool of Rust
 > build | compile
 > run | compile and run
@@ -88,9 +84,6 @@
 > build | compile
 > run file... | compile and run
 > test | run the tests
-> get text... | add a dependency
-> mod | modules
-> fmt | format the sources
 [java] run Java
 -jar=file | run an archive
 -version | version
