@@ -338,11 +338,14 @@ std::size_t x::term::KeyParser::paste_(std::string_view bytes, std::vector<x::te
     const std::size_t found = this->_paste.find(PASTE_END, before < PASTE_END.size() ? 0 : before - PASTE_END.size() + 1);
     if (found == std::string::npos) {
         // Too long: the start kept, and the tail where the marker may begin
-        if (this->_paste.size() > KeyParser::PASTE_LIMIT + PASTE_END.size())
+        if (this->_paste.size() > KeyParser::PASTE_LIMIT + PASTE_END.size()) {
             this->_paste.erase(KeyParser::PASTE_LIMIT, this->_paste.size() - KeyParser::PASTE_LIMIT - PASTE_END.size() + 1);
+            this->_cut = true;
+        }
         return bytes.size();
     }
-    events.emplace_back(x::term::Paste{this->_paste.substr(0, std::min(found, KeyParser::PASTE_LIMIT))});
+    events.emplace_back(x::term::Paste{this->_paste.substr(0, std::min(found, KeyParser::PASTE_LIMIT)), this->_cut || found > KeyParser::PASTE_LIMIT});
+    this->_cut = false;
     wipe_(this->_paste);
     this->_pasting = false;
     return found + PASTE_END.size() - before;

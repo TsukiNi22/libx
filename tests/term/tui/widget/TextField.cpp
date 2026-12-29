@@ -70,8 +70,19 @@ TEST(TextField, PasteAndLimit)
 
     EXPECT_TRUE(field.handle(x::term::Paste{"a\nb\tc"}));
     EXPECT_EQ(field.text(), "abc");
+    EXPECT_FALSE(field.cut());
     field.set(std::string(5000, 'x'));
     EXPECT_EQ(field.text().size(), 4096u);
+    EXPECT_TRUE(field.cut()); // dropped, and told
+
+    x::term::Grid grid(x::term::Size{5, 1});
+    static_cast<void>(field.draw(grid, {0, 0, 5, 1}, x::term::dark_theme()));
+    EXPECT_EQ(grid.line(0), "xxx !");
+    press_(field, "backspace");
+    EXPECT_FALSE(field.cut());
+
+    EXPECT_TRUE(field.handle(x::term::Paste{"ab", true}));
+    EXPECT_TRUE(field.cut()); // cut before it reached the field
 }
 
 TEST(TextField, ScrollsAndMasks)

@@ -129,6 +129,7 @@ TEST(KeyParser, Paste)
 
     ASSERT_EQ(events.size(), 1u);
     EXPECT_EQ(std::get<x::term::Paste>(events[0]).text, "a\nb");
+    EXPECT_FALSE(std::get<x::term::Paste>(events[0]).cut);
 }
 
 TEST(KeyParser, PasteCutAtItsMarkers)
@@ -155,7 +156,15 @@ TEST(KeyParser, PasteTooLongIsCut)
     const std::vector<x::term::Event> events = parser.feed("\x1b[201~z");
     ASSERT_EQ(events.size(), 2u);
     EXPECT_EQ(std::get<x::term::Paste>(events[0]).text, std::string(LIMIT, 'a'));
+    EXPECT_TRUE(std::get<x::term::Paste>(events[0]).cut);
     EXPECT_TRUE(x::term::is_key(events[1], "z"));
+
+    // The next one starts clean, a paste of the exact limit is whole
+    EXPECT_TRUE(parser.feed("\x1b[200~").empty());
+    EXPECT_TRUE(parser.feed(std::string(LIMIT, 'c')).empty());
+    const std::vector<x::term::Event> whole = parser.feed("\x1b[201~");
+    ASSERT_EQ(whole.size(), 1u);
+    EXPECT_FALSE(std::get<x::term::Paste>(whole[0]).cut);
 }
 
 /* ------------------------------- answers of the terminal ------------------------------- */

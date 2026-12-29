@@ -55,6 +55,7 @@ void x::term::TextField::set(std::string_view text)
     wipe_(this->_text);
     this->_cursor = 0;
     this->_first = 0;
+    this->_cut = false;
     while (pos < text.size())
         this->insert_(x::term::decode_utf8(text, pos));
 }
@@ -62,7 +63,11 @@ void x::term::TextField::set(std::string_view text)
 void x::term::TextField::insert_(const char32_t ch)
 {
     // One line: no control character
-    if (ch < 0x20 || (ch >= 0x7F && ch < 0xA0) || this->_text.size() >= TextField::LIMIT) return;
+    if (ch < 0x20 || (ch >= 0x7F && ch < 0xA0)) return;
+    if (this->_text.size() >= TextField::LIMIT) {
+        this->_cut = true;
+        return;
+    }
     this->_text.insert(this->_cursor, 1, ch);
     ++this->_cursor;
 }
@@ -71,6 +76,7 @@ void x::term::TextField::erase_(const std::size_t from, const std::size_t to)
 {
     this->_text.erase(from, to - from);
     this->_cursor = from;
+    this->_cut = false;
 }
 
 bool x::term::TextField::handle(const x::term::Event& event)
@@ -80,6 +86,7 @@ bool x::term::TextField::handle(const x::term::Event& event)
 
         while (pos < paste->text.size())
             this->insert_(x::term::decode_utf8(paste->text, pos));
+        this->_cut = this->_cut || paste->cut;
         return true;
     }
     const x::term::Key* key = std::get_if<x::term::Key>(&event);
@@ -142,20 +149,24 @@ x::term::Point x::term::TextField::draw(x::term::Grid& grid, const x::term::Rect
     if (area.empty()) return {area.x, area.y};
     grid.fill({area.x, area.y, area.w, 1}, style, U' ');
 
+    // The last column says that something was dropped
+    const int room = this->_cut && area.w > 1 ? area.w - 1 : area.w;
+    if (room < area.w) grid.put(area.x + room, area.y, U'!', {theme.warn, theme.surface, 0});
+
     // The cursor stays in sight, no room lost after an erase
     this->_first = std::min(this->_first, this->_cursor);
-    while (this->_first < this->_cursor && width(this->_first, this->_cursor) >= area.w)
+    while (this->_first < this->_cursor && width(this->_first, this->_cursor) >= room)
         ++this->_first;
-    while (this->_first > 0 && width(this->_first - 1, this->_text.size()) < area.w)
+    while (this->_first > 0 && width(this->_first - 1, this->_text.size()) < room)
         --this->_first;
 
     int x = area.x;
     for (std::size_t i = this->_first; i < this->_text.size(); ++i) {
         const int step = width(i, i + 1);
 
-        if (x + step > area.x + area.w) break;
+        if (x + step > area.x + room) break;
         grid.put(x, area.y, this->_masked ? BULLET : this->_text[i], style);
         x += step;
     }
-    return {std::min(area.x + width(this->_first, this->_cursor), area.x + area.w - 1), area.y};
+    return {std::min(area.x + width(this->_first, this->_cursor), area.x + room - 1), area.y};
 }

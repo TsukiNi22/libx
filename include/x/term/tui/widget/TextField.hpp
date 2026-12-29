@@ -38,7 +38,8 @@ namespace x::term { // namespace start
 
 /*
  * One line of typed text: characters and paste, backspace, delete, arrows, home, end, ctrl+a / e / u / k / w.
- * A masked one shows bullets and is wiped when dropped
+ * A masked one shows bullets and is wiped when dropped.
+ * What does not fit is not dropped unseen: cut() and a ! at the end of the field, until the text is erased or set
 */
 class TextField {
     private:
@@ -46,6 +47,7 @@ class TextField {
         std::size_t _cursor = 0;
         std::size_t _first = 0; // first character shown
         bool _masked = false;
+        bool _cut = false;    // characters were dropped since the last edit
 
         static constexpr std::size_t LIMIT = 4096; // characters at most
 
@@ -61,6 +63,7 @@ class TextField {
 
         // ------------ Function ---------- //
         _nodiscard std::string text(void) const {return x::term::to_utf8(this->_text);};
+        _nodiscard bool cut(void) const         {return this->_cut;};
 
         // ------------ Operator ---------- //
         TextField& operator=(const TextField& other) = default;

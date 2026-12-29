@@ -97,6 +97,7 @@ struct Mouse {
 
 struct Paste {
     std::string text;
+    bool cut = false; // too long: only the start is here
 
     bool operator==(const Paste& other) const = default;
 };

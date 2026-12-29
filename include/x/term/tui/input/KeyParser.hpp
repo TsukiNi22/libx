@@ -43,13 +43,14 @@ namespace x::term { // namespace start
 class KeyParser {
     private:
         static constexpr std::size_t SEQUENCE_LIMIT = 64; // a longer unfinished sequence is dropped
-        static constexpr std::size_t PASTE_LIMIT = 4 * 1024 * 1024; // the rest of a longer paste is dropped
+        static constexpr std::size_t PASTE_LIMIT = 4 * 1024 * 1024; // the rest of a longer paste is dropped, Paste::cut tells it
         static constexpr std::size_t REPLY_LIMIT = 4096; // of an answer kept while its end is waited
         static constexpr std::size_t TYPED_LIMIT = 32; // an unfinished answer not longer than this was typed
 
         std::string _pending; // start of an unfinished key
         std::string _paste;
         bool _pasting = false;
+        bool _cut = false; // of the paste under way
         std::size_t _positions = 0; // cursor positions asked, not answered
 
         // ---------- Pre-Function -------- //
