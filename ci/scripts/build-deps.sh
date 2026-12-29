@@ -1,5 +1,5 @@
 #!/bin/bash
-# build-deps.sh <folder> [package]...: what the DEB or Arch build of a project needs, in a Debian or Arch container
+# build-deps.sh <folder> [package]...: what the DEB or Arch build of a project needs, in a Debian, Ubuntu or Arch container
 # (as root): the toolchain, the given packages of the distribution, libutils and libx. Both are built from their
 # sources with the compiler of the distribution: the published ones are built on Fedora, their static libraries do
 # not link elsewhere. The folder keeps what was built (a CI cache).
@@ -22,7 +22,7 @@ family="$(. /etc/os-release && echo "$ID")"
 # Distribution packages
 # =========================
 case "$family" in
-    debian)
+    debian | ubuntu)
         export DEBIAN_FRONTEND=noninteractive
         apt-get update -qq
         apt-get install -y -qq --no-install-recommends \
@@ -38,7 +38,7 @@ case "$family" in
         format=External
         ;;
     *)
-        echo "::error::build-deps.sh: Debian or Arch only, not '$family'"
+        echo "::error::build-deps.sh: Debian, Ubuntu or Arch only, not '$family'"
         exit 1
         ;;
 esac
@@ -76,7 +76,7 @@ if [[ ! -e "$folder/libutils/complete" ]]; then
     touch "$folder/libutils/complete"
 fi
 
-if [[ "$family" == debian ]]; then
+if [[ "$family" != arch ]]; then
     apt-get install -y -qq --no-install-recommends "$folder"/libutils/*.deb
 else
     # cdparanoia (pulled by opencv) owns usr/include/utils.h as libutils-dev does: build container only

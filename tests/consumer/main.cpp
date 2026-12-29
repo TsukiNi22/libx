@@ -25,6 +25,7 @@ File Description:
 #include <x/app/settings/Document.hpp>
 #include <x/security/crypto/hash.hpp>
 #include <x/suite/status/version.hpp>
+#include <x/desktop/screen/Image.hpp>
 #include <x/net/http/Response.hpp>
 #include <x/term/text/unicode.hpp>
 #include <x/web/assets/Assets.hpp>
@@ -60,6 +61,9 @@ int main(void)
     if (x::suite::compare_versions("1.0", "1.0.0") != 0) return 6;
     if (x::mcp::Registry().remove("nothing")) return 7;
     static_cast<void>(x::desktop::current_session());
+    // the picture libraries of the system: the ones of two distributions do not have the same ABI
+    const x::desktop::Image picture{2, 2, std::vector<std::uint8_t>(16, 128)};
+    if (x::desktop::png(picture).empty() || x::desktop::jpeg(picture).empty()) return 9;
 
     // the files of web/, packed by x_web_pack(), and the theme of libx
     x::web::Assets assets;

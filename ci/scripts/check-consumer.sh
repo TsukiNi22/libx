@@ -10,7 +10,7 @@ case "$family" in
     fedora)
         dnf install -y -q gcc-c++ clang cmake make
         ;;
-    debian)
+    debian | ubuntu)
         apt-get install -y -qq --no-install-recommends g++ clang libclang-rt-dev cmake make > /dev/null
         ;;
     arch)

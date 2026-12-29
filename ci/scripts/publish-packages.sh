@@ -41,7 +41,10 @@ index="$pages/debian/dists/stable/main/binary-amd64"
 mkdir -p "$pool" "$index"
 # Stored as <package>_<version>_<architecture>.deb
 for file in "$packages"/*.deb; do
-    cp "$file" "$pool/$(dpkg-deb -f "$file" Package)_$(dpkg-deb -f "$file" Version)_$(dpkg-deb -f "$file" Architecture).deb"
+    target="$pool/$(dpkg-deb -f "$file" Package)_$(dpkg-deb -f "$file" Version)_$(dpkg-deb -f "$file" Architecture).deb"
+    # libutils, rebuilt at every release under the same version: the file already published stays
+    if [[ "${file##*/}" == libutils* && -e "$target" ]]; then continue; fi
+    cp "$file" "$target"
 done
 
 arch_folder="$pages/arch/x86_64"

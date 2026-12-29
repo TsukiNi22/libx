@@ -13,7 +13,7 @@ PREFIX="" # "mingw64-" with --windows
 usage() {
     echo "Usage: $0 [--install] [--windows] [--no-sudo]"
     echo "  --install   Install $NAME once its repository is registered"
-    echo "  --windows   With --install: the MinGW packages (cross build for Windows), the only ones on Debian / Ubuntu"
+    echo "  --windows   With --install: the MinGW packages (cross build for Windows), the only ones on Ubuntu"
     echo "  --no-sudo   Run without sudo (requires the script to be run as root already)"
     exit "${1:-1}"
 }
@@ -97,13 +97,14 @@ if is_rpm_based; then
     add_rpm_repo "$NAME"
     command="$SUDO dnf install -y ${PREFIX}$NAME"
 elif is_deb_based; then
-    if [[ -z "$PREFIX" ]]; then
-        echo "Error: no installable $NAME package for Debian / Ubuntu yet: apt refuses the libutils DEBs it needs." >&2
+    # the DEBs are built on Debian: the picture libraries of Ubuntu are not the same
+    if [[ -z "$PREFIX" && "$OS_ID" != debian ]]; then
+        echo "Error: no $NAME package for Ubuntu and its derivatives yet: the DEBs are built for Debian." >&2
         echo "Build libutils and $NAME from their sources (--windows installs the MinGW packages)." >&2
         exit 1
     fi
-    add_deb_repo libutils
-    add_deb_repo "$NAME"
+    add_deb_repo "$NAME" # with the libutils it needs
+    if [[ -n "$PREFIX" ]]; then add_deb_repo libutils; fi
     $SUDO apt-get update
     command="$SUDO apt-get install -y ${PREFIX}$NAME"
 elif is_arch_based; then

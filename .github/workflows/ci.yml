@@ -135,9 +135,7 @@ jobs:
       packages: libx libx-dev libx-op libx-db libx-as libx-ui-dev libx-testkit-ui-dev
       meta-packages: libx libx-ui-dev libx-testkit-ui-dev
       install-check: bash .libx/ci/scripts/check-consumer.sh .libx
-      # the libx DEBs are built and installed at each push but not published: apt refuses the published
-      # libutils DEBs they depend on
-      debian: ${{ github.ref_type != 'tag' }}
+      ubuntu-image: ubuntu:latest
       mingw-packages: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-libx-db
       mingw-dependencies: json-devel tomlplusplus-devel mingw64-openssl mingw64-libpng mingw64-libjpeg-turbo mingw64-qt6-qtbase python3
       toolchain: cmake/modules/mingw-w64.cmake
