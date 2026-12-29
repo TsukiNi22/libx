@@ -39,15 +39,15 @@ namespace x::net { // namespace start
 //----------------------------------------------------------------//
 /* STRUCT */
 struct ExposureOptions {
-    std::string app; // of the router mapping and of the messages
+    std::string app{}; // of the router mapping and of the messages
     x::net::Exposing mode = x::net::Exposing::Lan;
     std::uint16_t port = 0; // of the server
-    std::string publicHost; // Manual
-    std::filesystem::path data; // tailnet certificates in <data>/tailscale
-    std::vector<x::net::Exposing> modes; // several at once, in the order tried; empty: `mode` alone
-    std::string sshHost; // Ssh: "user@host" of the tunnel, a key of ssh, no password asked
+    std::string publicHost{}; // Manual
+    std::filesystem::path data{}; // tailnet certificates in <data>/tailscale
+    std::vector<x::net::Exposing> modes{}; // several at once, in the order tried; empty: `mode` alone
+    std::string sshHost{}; // Ssh: "user@host" of the tunnel, a key of ssh, no password asked
     std::uint16_t sshPort = 0; // Ssh: port opened on the host, 0: the one of the server
-    std::string relay; // Relay: the address given by the user, "host:port"
+    std::string relay{}; // Relay: the address given by the user, "host:port"
 };
 
 // Where one of the asked modes stands

@@ -44,6 +44,11 @@ renamed.
   with a time limit, `TlsListener::renew`; `ClientRequest::cancelled` gives a `fetch` up before the answer;
   `TlsStream::address` of a client gives the server it reached (`Socket::peerAddress`)
 - CI: `uninstall <arguments>` of `ci/scripts/make-setup.sh`, the program run before it is removed
+- `x::app`: a sending told only once the other side wrote it (`Outbox`, `Inbox`, `Backoff`): sent again after a cut,
+  written once; `utf8_parts` cuts a text without cutting a character. The same in the web pack (`x.delivery`) and in
+  Java (`Delivery` of `android/xid`)
+- `x::term`: `Pty::drain` / `queued`, `Paste::cut` and `TextField::cut` when a paste is longer than what is kept
+- `x::net` / `x::xid`: both directions from one thread (`TlsStream::queue` / `pump`, `Connection::queue` / `pump`)
 - `x::security`: pairing with a short code (`PakeClient`, `PakeHost`: SPAKE2+ of RFC 9383 from a vendored part of Botan),
   codes of digits (`CodeKind::Digits`), `HostAuth::tryCode` / `useCode`
 - `PairingCode::replace`: a new code which gives no try of a PAKE back
@@ -56,6 +61,9 @@ renamed.
 - `ClientAuth::answer` refuses a code of 6 digits, which a false host could find from its proof
 
 ### Fixed
+- `x::term`: a line longer than 4095 bytes typed or pasted in a terminal arrives whole, input lost is told
+- `x::desktop`: an X11 text longer than one request of the server is given piece by piece instead of being lost
+- `x::desktop`: the uinput typing says how many characters it cannot type (`IInjector::error`)
 - `x::term::ask_yes` ends when the program is asked to stop (`x::app::wait_stop`), Ctrl+C on Windows included
 - `x::net`: `TlsStream.hpp` includes what it names
 
