@@ -48,7 +48,8 @@ case "$format" in
         if [[ -n "$dependencies" ]]; then
             cp "$(realpath "$dependencies")"/*.deb "$repository"
             for file in "$repository"/*.deb; do
-                dpkg-deb -f "$file"
+                # a blank line or an empty field would end the section, or make apt refuse it
+                dpkg-deb -f "$file" | sed -e '/^[[:space:]]*$/d' -e '/^[A-Za-z-]*:[[:space:]]*$/d'
                 printf 'Filename: ./%s\nSize: %s\n' "${file##*/}" "$(stat -c %s "$file")"
                 printf 'SHA256: %s\n\n' "$(sha256sum "$file" | cut -d ' ' -f 1)"
             done > "$repository/Packages"

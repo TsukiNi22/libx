@@ -98,6 +98,13 @@ foreach(component IN LISTS ARCH_COMPONENTS)
         endforeach()
     endif()
 
+    # /bin, /lib... are links on Arch: a package with such a directory conflicts with the system
+    foreach(link IN ITEMS bin sbin lib lib64)
+        if(IS_DIRECTORY "${root}/${link}")
+            message(FATAL_ERROR "Arch package: files under /${link}, install them under /usr")
+        endif()
+    endforeach()
+
     arch_component_value(name ${component} NAME)
     arch_component_value(arch ${component} ARCHITECTURE)
     arch_component_value(desc ${component} DESCRIPTION)

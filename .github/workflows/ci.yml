@@ -69,6 +69,7 @@ jobs:
         run: >-
           dnf install -y json-devel tomlplusplus-devel gtest-devel openssl-devel libX11-devel libXfixes-devel libpng-devel
           libjpeg-turbo-devel pipewire-devel qt6-qtbase-devel qt6-qtbase-gui dejavu-sans-fonts python3 jq openssl
+          xorg-x11-server-Xvfb libXtst libXi libXrandr
           && dnf upgrade -y zstd
 
       - name: Cache ccache
@@ -88,6 +89,13 @@ jobs:
           cmake -S . -B build "${options[@]}" -DBUILD_TESTS=ON
           cmake --build build --parallel "$(nproc)"
           ctest --test-dir build --output-on-failure --timeout 180 --parallel "$(nproc)"
+
+      # ctest alone has no display: the tests of the X backends skip, here they run
+      - name: Tests against an X server (${{ matrix.name }})
+        run: |
+          set -euo pipefail
+          xvfb-run -a ctest --test-dir build --output-on-failure --timeout 60 --no-tests=error -R '^XServer\.' | tee server.log
+          ! grep -q 'Skipped' server.log || { echo "::error::a test of the X server was skipped"; exit 1; }
 
       - name: Sources missing from their section
         if: matrix.name == 'optimized'
@@ -126,10 +134,53 @@ jobs:
       packages: libx libx-dev libx-op libx-db libx-as libx-ui-dev libx-testkit-ui-dev
       meta-packages: libx libx-ui-dev libx-testkit-ui-dev
       install-check: bash .libx/ci/scripts/check-consumer.sh .libx
+      # the libx DEBs are built and installed at each push but not published: apt refuses the published
+      # libutils DEBs they depend on
+      debian: ${{ github.ref_type != 'tag' }}
       mingw-packages: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-libx-db
       mingw-dependencies: json-devel tomlplusplus-devel mingw64-openssl mingw64-libpng mingw64-libjpeg-turbo mingw64-qt6-qtbase python3
       toolchain: cmake/modules/mingw-w64.cmake
     secrets: inherit
+
+  # setup.sh on a new system of each family, against the published repositories
+  setup-script:
+    needs: decide
+    if: needs.decide.outputs.ignore == 'false' && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: fedora:44
+            options: ""
+            prepare: ""
+          - image: archlinux:latest
+            options: ""
+            prepare: pacman -Syu --noconfirm > /dev/null
+          - image: debian:trixie
+            options: --windows
+            prepare: apt-get update -qq && apt-get install -y -qq curl gpg ca-certificates > /dev/null
+    container:
+      image: ${{ matrix.image }}
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Prepare the system
+        if: matrix.prepare != ''
+        run: ${{ matrix.prepare }}
+
+      - name: Register the repositories and install (${{ matrix.image }})
+        env:
+          OPTIONS: ${{ matrix.options }}
+        run: bash setup.sh --no-sudo --install $OPTIONS
 
   # The Windows bundle, installer and resources of ci/ on a program made for it: libx installs none
   installer:
