@@ -15,7 +15,7 @@ common="coreutils findutils grep sed gawk tar gzip bzip2 xz zstd zip unzip diffu
     vim nano gcc gdb valgrind binutils ninja ninja-build meson ccache clang docker docker-cli docker.io podman flatpak
     python3 python3-pip nodejs npm cargo rust go golang ffmpeg-free ffmpeg ImageMagick imagemagick socat fuse3
     cryptsetup btrfs-progs xfsprogs rpm dpkg apt pacman zypper apk-tools dnf5 firewalld ufw nftables iptables
-    networkmanager NetworkManager network-manager wpa_supplicant bluez"
+    networkmanager NetworkManager network-manager wpa_supplicant bluez bc xdg-utils wl-clipboard xclip gh github-cli"
 
 case "$ID" in
     fedora)

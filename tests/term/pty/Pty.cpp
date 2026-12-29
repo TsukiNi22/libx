@@ -26,6 +26,10 @@ File Description:
 #include <optional>
 #include <thread>
 #include <array>
+#ifndef _WIN32
+    #include <unistd.h>
+    #include <fcntl.h>
+#endif
 
 /* ------------------------------- Pty ------------------------------- */
 
@@ -238,6 +242,43 @@ TEST(Pty, BeforeStart)
             pty.start(shell_("trap '' HUP; sleep 30"));
         }
         EXPECT_LT(std::chrono::steady_clock::now() - start, 5s);
+    }
+
+    TEST(Pty, HandedOverTheProgramGoesOn)
+    {
+        x::testkit::Sandbox sandbox;
+        x::term::Pty before;
+        x::term::Pty after;
+        x::term::Pty other;
+
+        before.start(shell_("read a; printf 'got %s' \"$a\"; exit 4"));
+        const std::optional<x::term::PtyHandover> handover = before.release();
+
+        ASSERT_TRUE(handover.has_value());
+        EXPECT_EQ(::fcntl(handover->master, F_GETFD) & FD_CLOEXEC, 0); // open across an exec
+        EXPECT_EQ(before.pid(), -1);
+        EXPECT_EQ(before.handle(), -1);
+        EXPECT_FALSE(before.release().has_value());
+        EXPECT_FALSE(other.adopt({handover->master, 1, {}, 0})); // not a child
+        ASSERT_TRUE(after.adopt(*handover));
+        EXPECT_FALSE(after.adopt(*handover));
+        EXPECT_EQ(after.pid(), handover->pid);
+        after.write("one\n");
+        EXPECT_NE(read_(after, "got one").find("got one"), std::string::npos);
+        EXPECT_EQ(wait_(after), std::optional<int>(4));
+    }
+
+    TEST(Pty, AdoptsNothingButATerminal)
+    {
+        x::term::Pty pty;
+        int ends[2] = {-1, -1};
+
+        ASSERT_EQ(::pipe(ends), 0); // xstyle: ignore LU-SYSCALL - raw descriptors are what is tested
+        EXPECT_FALSE(pty.adopt({}));
+        EXPECT_FALSE(pty.adopt({ends[0], 1234, {}, 0}));
+        EXPECT_EQ(pty.pid(), -1);
+        ::close(ends[0]);
+        ::close(ends[1]);
     }
 
 #endif

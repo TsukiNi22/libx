@@ -2,6 +2,9 @@
 function(x_completion_tables OUTPUT)
     file(GLOB files CONFIGURE_DEPENDS ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/tables/*.txt)
     list(SORT files)
+    if(NOT WIN32)
+        list(FILTER files EXCLUDE REGEX "/windows\\.txt$") # names Unix has for other programs
+    endif()
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${files})
 
     set(body "// Written by CMake from src/x/term/complete/tables/\n#include \"x/term/complete/tables.hpp\"\n\n")

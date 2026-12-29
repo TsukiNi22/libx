@@ -24,6 +24,7 @@ File Description:
 #include "../tools/expect_code.hpp"
 #include <x/testkit/term/FakePty.hpp>
 #include <x/term/pty/Session.hpp>
+#include <x/term/pty/Pty.hpp>
 #include <gtest/gtest.h>
 #include <functional>
 #include <thread>
@@ -154,3 +155,43 @@ TEST_F(SessionTest, Errors)
     EXPECT_CODE(session->start({}), InvalidAction);
     EXPECT_CODE(x::term::Session(nullptr), InvalidArgument);
 }
+
+TEST_F(SessionTest, ATerminalWhichStaysIsStillRead)
+{
+    const std::unique_ptr<x::term::Session> session = this->make();
+
+    EXPECT_FALSE(session->release().has_value()); // not started
+    session->start({});
+    EXPECT_FALSE(session->release().has_value()); // this terminal can not be handed over
+    this->terminal->produce("after");
+    EXPECT_TRUE(wait_for_([&session] {return session->read(0).data == "after";}));
+    EXPECT_FALSE(session->read(0).closed);
+}
+
+#ifndef _WIN32
+
+    TEST(Session, HandedOverToAnotherOne)
+    {
+        std::unique_ptr<x::term::Session> before = std::make_unique<x::term::Session>(std::make_unique<x::term::Pty>());
+        x::term::Session after(std::make_unique<x::term::Pty>());
+        x::term::PtyOptions options;
+        std::string shown;
+
+        options.program = "/bin/sh";
+        options.arguments = {"-c", "printf 'first\\n'; read a; printf 'got %s\\n' \"$a\""};
+        before->start(options);
+        ASSERT_TRUE(wait_for_([&before] {return before->read(0).data.find("first") != std::string::npos;}));
+        const std::optional<x::term::SessionHandover> handover = before->release();
+
+        ASSERT_TRUE(handover.has_value());
+        before.reset(); // the program goes on
+        ASSERT_TRUE(after.adopt(*handover));
+        EXPECT_NE(after.read(0).data.find("first"), std::string::npos);
+        after.write("two\n");
+        ASSERT_TRUE(wait_for_([&after] {return after.read(0).data.find("got two") != std::string::npos;}));
+        after.inspect([&shown](const x::term::Vt& screen) {shown = screen.text();});
+        EXPECT_NE(shown.find("first"), std::string::npos);
+        EXPECT_NE(shown.find("got two"), std::string::npos);
+    }
+
+#endif

@@ -35,6 +35,7 @@ File Description:
     #include <memory>               // std::unique_ptr
     #include <thread>               // std::jthread
     #include <string>               // std::string
+    #include <atomic>               // std::atomic
     #include <mutex>                // std::mutex
 
 namespace x::term { // namespace start
@@ -48,6 +49,15 @@ struct SessionOutput {
     std::uint64_t next = 0; // offset to ask next
     std::string data;
     bool closed = false; // nothing will follow next
+};
+
+// A session without its terminal, for the process started by exec in the place of this one: plain data to write down
+struct SessionHandover {
+    x::term::PtyHandover terminal;
+    std::string output; // the last bytes written by the process
+    std::string screen; // bytes that draw what was shown (Vt::replay)
+    std::uint64_t base = 0; // offset of output[0]
+    x::term::Size size;
 };
 
 //----------------------------------------------------------------//
@@ -65,6 +75,7 @@ class Session {
         std::uint64_t _base = 0; // offset of _output[0]
         std::size_t _keep; // bytes of output kept
         bool _closed = false;
+        std::atomic<bool> _releasing = false; // the reader stops without the end of the session
         std::function<void(void)> _listener;
         mutable std::mutex _mutex;
         mutable std::condition_variable _changed;
@@ -83,6 +94,13 @@ class Session {
         void resize(const x::term::Size size);
         void inspect(const std::function<void(const x::term::Vt&)>& reader) const; // the screen, locked for the call
         void listen(std::function<void(void)> listener); // told after each output and at the end, from the thread of the session
+        /*
+         * Handed over, the program going on: release() stops reading and gives the terminal away (nullopt: it can not,
+         * ended or not started, and the session goes on; not from the listener); adopt() takes it in the place of
+         * start(), the screen and the output kept as they were (false: it can not)
+        */
+        _nodiscard std::optional<x::term::SessionHandover> release(void);
+        _nodiscard bool adopt(const x::term::SessionHandover& handover);
 
         // ------------ Function ---------- //
         void write(std::string_view bytes)                               {this->_pty->write(bytes);};

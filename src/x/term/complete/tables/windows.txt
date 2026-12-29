@@ -1,0 +1,43 @@
+# Commands of cmd and PowerShell, in the library for Windows only. Format: docs/dev/COMPLETION.md
+[dir] list a folder
+= folder
+[copy] copy files
+= file...
+[xcopy] copy folders
+= folder folder
+[robocopy] copy folders, resumed
+= folder folder
+[move] move files
+= file...
+[ren] rename
+= file text
+[del] delete files
+= file...
+[findstr] search text
+= text file...
+[where] where a program is
+= command
+[tasklist] processes
+[taskkill] end a process
+[ipconfig] network addresses
+[cls] clear the screen
+[Get-ChildItem] list a folder
+= folder
+[Get-Content] write a file
+= file...
+[Set-Location] change folder
+= folder
+[Copy-Item] copy
+= file...
+[Move-Item] move
+= file...
+[Remove-Item] remove
+= file...
+[New-Item] create
+= text
+[Select-String] search text
+= text file...
+[Get-Process] processes
+[Stop-Process] end a process
+[Get-Service] services
+= service

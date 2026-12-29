@@ -49,6 +49,10 @@ renamed.
   Java (`Delivery` of `android/xid`)
 - `x::term`: `Pty::drain` / `queued`, `Paste::cut` and `TextField::cut` when a paste is longer than what is kept
 - `x::term`: `IPty::lineMode` / `Session::lineMode`, echo and line mode of the program (Linux): a password prompt
+- `x::term`: a running terminal handed to the process started by exec in place of this one (`Pty::release` / `adopt`,
+  `Session::release` / `adopt`, Linux): the program goes on, screen and output kept
+- Completion table: compilers, languages, developer tools, sessions, clipboard and media commands, and the commands of
+  `cmd` and PowerShell on Windows
 - `x::ui::Theme::setLanguage`: Qt's own words (OK, Cancel, menu of a field) in the language of the application when
   the translations of Qt are installed; the language switch sets it, the Windows bundle ships them
 - `x::security`: `AuthDecision::why` (`AuthRefusal`), the refusal as a value an application translates

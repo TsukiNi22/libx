@@ -54,6 +54,49 @@ void x::term::Session::start(const x::term::PtyOptions& options)
     this->_reader = std::jthread([this](std::stop_token stop) {this->read_(stop);});
 }
 
+std::optional<x::term::SessionHandover> x::term::Session::release(void)
+{
+    if (!this->_reader.joinable()) return std::nullopt;
+
+    // The reader first: what it has not read stays in the terminal for the next one
+    this->_releasing = true;
+    this->_reader.request_stop();
+    this->_reader.join();
+    this->_releasing = false;
+    {
+        const std::lock_guard lock(this->_mutex);
+        if (this->_closed) return std::nullopt;
+    }
+    std::optional<x::term::PtyHandover> terminal = this->_pty->release();
+
+    if (!terminal) {
+        this->_reader = std::jthread([this](std::stop_token stop) {this->read_(stop);});
+        return std::nullopt;
+    }
+    const std::lock_guard lock(this->_mutex);
+    return x::term::SessionHandover{std::move(*terminal), this->_output, this->_screen.replay(), this->_base, this->_screen.size()};
+}
+
+bool x::term::Session::adopt(const x::term::SessionHandover& handover)
+{
+    if (this->_reader.joinable() || !this->_pty->adopt(handover.terminal)) return false;
+    {
+        const std::lock_guard lock(this->_mutex);
+
+        this->_output = handover.output;
+        this->_base = handover.base;
+        this->_screen.resize(handover.size);
+
+        // The output gives the history, the drawing what was on the screen: a sequence cut in between is cancelled
+        this->_screen.feed(handover.output);
+        this->_screen.feed("\x18");
+        this->_screen.feed(handover.screen);
+        (void)this->_screen.takeReplies(); // asked and answered before
+    }
+    this->_reader = std::jthread([this](std::stop_token stop) {this->read_(stop);});
+    return true;
+}
+
 x::term::SessionOutput x::term::Session::read(const std::uint64_t from, const std::chrono::milliseconds wait) const
 {
     std::unique_lock<std::mutex> lock(this->_mutex);
@@ -104,6 +147,7 @@ void x::term::Session::read_(std::stop_token stop)
     std::vector<char> buffer(READ_SIZE);
     std::function<void(void)> listener;
     std::string replies;
+    bool ended = false; // the terminal is closed
 
     while (!stop.stop_requested()) {
         std::size_t size = 0;
@@ -112,9 +156,11 @@ void x::term::Session::read_(std::stop_token stop)
         try {
             size = this->_pty->read(buffer, READ_STEP);
         } catch (const utils::exception::IException&) {
+            ended = true;
             break;
         }
-        if (size == x::term::IPty::CLOSED) break;
+        ended = size == x::term::IPty::CLOSED;
+        if (ended) break;
         if (size == 0) continue;
         {
             const std::lock_guard lock(this->_mutex);
@@ -144,6 +190,7 @@ void x::term::Session::read_(std::stop_token stop)
         }
         if (listener) listener();
     }
+    if (!ended && this->_releasing) return;
     {
         const std::lock_guard lock(this->_mutex);
         this->_closed = true;

@@ -40,6 +40,7 @@ File Description:
 #include <thread>
 #include <cerrno>
 #include <poll.h>
+#include <array>
 #include <mutex>
 #include <pty.h>
 
@@ -425,6 +426,53 @@ std::optional<x::term::LineMode> x::term::Pty::lineMode(void) const
 
     if (state.master < 0 || ::tcgetattr(state.master, &settings) != 0) return std::nullopt;
     return x::term::LineMode{(settings.c_lflag & ECHO) != 0, (settings.c_lflag & ICANON) != 0};
+}
+
+std::optional<x::term::PtyHandover> x::term::Pty::release(void)
+{
+    x::term::Pty::State& state = *this->_state;
+    const std::lock_guard lock(state.mutex);
+
+    // A terminal asked to end is not handed over: its program is to be killed here
+    if (state.master < 0 || state.pid <= 0 || state.killer.joinable()) return std::nullopt;
+    reap_(state);
+    if (state.exit || ::fcntl(state.master, F_SETFD, 0) != 0) return std::nullopt; // open across the exec
+    flush_(state);
+    x::term::PtyHandover out{state.master, state.pid, std::move(state.pending), state.line};
+
+    if (state.wake >= 0) ::close(state.wake);
+    state.master = -1;
+    state.wake = -1;
+    state.pid = -1;
+    state.pending.clear();
+    state.line = 0;
+    return out;
+}
+
+bool x::term::Pty::adopt(const x::term::PtyHandover& handover)
+{
+    x::term::Pty::State& state = *this->_state;
+    const std::lock_guard lock(state.mutex);
+    const pid_t pid = static_cast<pid_t>(handover.pid);
+    std::array<char, 128> name{};
+    int status = 0;
+
+    if (state.pid > 0 || handover.master < 0 || pid <= 1) return false;
+    if (::ptsname_r(handover.master, name.data(), name.size()) != 0) return false; // not the side of a terminal held here
+    const pid_t ended = ::waitpid(pid, &status, WNOHANG);
+    if (ended != 0 && ended != pid) return false; // not a child of this process
+
+    state.master = handover.master;
+    state.pid = pid;
+    state.pending = handover.pending;
+    state.line = handover.line;
+    state.lost = 0;
+    state.exit.reset();
+    if (ended == pid) state.exit = WIFSIGNALED(status) ? 128 + WTERMSIG(status) : WEXITSTATUS(status);
+    state.wake = ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    (void)::fcntl(state.master, F_SETFD, FD_CLOEXEC);
+    (void)::fcntl(state.master, F_SETFL, ::fcntl(state.master, F_GETFL) | O_NONBLOCK);
+    return true;
 }
 
 std::intptr_t x::term::Pty::handle(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (state is private to this file)

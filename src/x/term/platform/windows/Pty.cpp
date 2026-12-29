@@ -417,6 +417,17 @@ std::optional<x::term::LineMode> x::term::Pty::lineMode(void) const // xstyle: i
     return std::nullopt;
 }
 
+// A pseudo console belongs to the process which made it: it can not be handed over
+std::optional<x::term::PtyHandover> x::term::Pty::release(void) // xstyle: ignore CPP-SINGLE-STATEMENT (of the interface)
+{
+    return std::nullopt;
+}
+
+bool x::term::Pty::adopt(const x::term::PtyHandover&) // xstyle: ignore CPP-SINGLE-STATEMENT (of the interface)
+{
+    return false;
+}
+
 std::intptr_t x::term::Pty::handle(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (state is private to this file)
 {
     return this->_state->output == nullptr ? -1 : reinterpret_cast<std::intptr_t>(this->_state->output);

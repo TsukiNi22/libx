@@ -26,7 +26,8 @@ Wrappers (`sudo`, `env`, `nohup`, `timeout`...) and variables before the command
 
 ## Format of the tables
 
-Files of `src/x/term/complete/tables/`, one theme each, built into the library.
+Files of `src/x/term/complete/tables/`, one theme each, built into the library; `windows.txt` (`cmd`, PowerShell:
+names and arguments, no flag) on Windows only.
 
 | Line                          | Meaning |
 | ----------------------------- | ------- |

@@ -1,0 +1,112 @@
+# Compilers, languages and developer tools. Format: docs/dev/COMPLETION.md
+[gcc] compile C
+-c | compile without linking
+-o=file | name of the output
+-g | debug information
+-O=number | level of optimization
+-Wall | usual warnings
+-I=folder | folder of headers
+-L=folder | folder of libraries
+-l=text | link a library
+-D=text | define a macro
+-shared | make a shared library
+= file...
+[g++] compile C++
+-c | compile without linking
+-o=file | name of the output
+-g | debug information
+-Wall | usual warnings
+-std=text | version of the language
+-I=folder | folder of headers
+= file...
+[clang] compile C
+-c | compile without linking
+-o=file | name of the output
+-g | debug information
+-std=text | version of the language
+= file...
+[ninja] build from build.ninja
+-C=folder | in this folder
+-f=file | build file
+-j=number | jobs at once
+-n | do nothing, only tell
+-v | show the commands
+= text...
+[gdb] debugger
+--args | arguments of the program follow
+--batch | run the commands and leave
+-p=pid | attach to a process
+-x=file | read commands from a file
+= command file
+[valgrind] find memory errors
+--leak-check=text | how leaks are told
+--tool=text | tool to run
+--log-file=file | write to a file
+= command file...
+[python] run Python
+-c=text | run this code
+-m=text | run a module
+-u | output not buffered
+-I | isolated from the environment
+-V --version | version
+= file...
+[python3] run Python
+-c=text | run this code
+-m=text | run a module
+-u | output not buffered
+-I | isolated from the environment
+-V --version | version
+= file...
+[pip] packages of Python
+> install text... | install
+> uninstall text... | remove
+> list | installed packages
+> show text... | details of a package
+> freeze | installed versions
+[node] run JavaScript
+-e --eval=text | run this code
+-v --version | version
+--check | check the syntax only
+= file...
+[npm] packages of JavaScript
+> install text... | install
+> uninstall text... | remove
+> run text | run a script
+> test | run the tests
+> init | new package
+> ls | installed packages
+> update text... | update
+[cargo] build tool of Rust
+> build | compile
+> run | compile and run
+> test | run the tests
+> check | check without building
+> new text | new package
+> add text... | add a dependency
+!> clean | remove the build
+[go] tool of Go
+> build | compile
+> run file... | compile and run
+> test | run the tests
+> get text... | add a dependency
+> mod | modules
+> fmt | format the sources
+[java] run Java
+-jar=file | run an archive
+-version | version
+-cp=text | where classes are
+= text...
+[jq] read and change JSON
+-r --raw-output | text without quotes
+-c --compact-output | one line per value
+-s --slurp | read everything as one array
+-n --null-input | no input
+= text file...
+[bc] calculator
+-l --mathlib | functions of mathematics
+-q --quiet | no greeting
+= file...
+[base64] write or read base64
+-d --decode | read
+-w --wrap=number | width of the lines
+= file

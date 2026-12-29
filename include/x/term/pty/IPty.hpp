@@ -53,6 +53,14 @@ struct LineMode {
     bool canonical = true; // read line by line
 };
 
+// A terminal without its owner: what the process started by exec in the place of this one takes it back from
+struct PtyHandover {
+    int master = -1; // descriptor of the terminal, open across the exec
+    long long pid = -1; // the program, still a child after the exec
+    std::string pending; // input the terminal has not taken yet
+    std::size_t line = 0; // bytes of the line it holds, in canonical mode
+};
+
 //----------------------------------------------------------------//
 /* CLASS */
 
@@ -71,6 +79,14 @@ class IPty {
         _nodiscard virtual long long pid(void) const = 0; // -1: not started
 
         // ------------ Function ---------- //
+        /*
+         * Handed over: release() gives the terminal away with nothing closed nor ended (nullopt: it can not be, it
+         * stays as it was) and this object is as never started; adopt() takes it, in the place of start() (false:
+         * it can not). Neither while another thread is in read()
+        */
+        _nodiscard virtual std::optional<x::term::PtyHandover> release(void) {return std::nullopt;};
+        _nodiscard virtual bool adopt(const x::term::PtyHandover&)           {return false;};
+
         /* getter */
         _nodiscard virtual std::optional<x::term::LineMode> lineMode(void) const {return std::nullopt;}; // nullopt: not known
 

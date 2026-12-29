@@ -1,0 +1,77 @@
+# Terminals, editors, keys, media. Format: docs/dev/COMPLETION.md
+[tmux] terminals which stay
+> new-session | new session
+> attach-session | back to a session
+> list-sessions | sessions running
+!> kill-session | end a session
+!> kill-server | end every session
+[screen] terminals which stay
+-ls | sessions running
+-r | back to a session
+-S=text | name of the session
+-d | detach a session
+= command
+[vim] edit text
+-R | read only
+-d | compare files
+= file...
+[nano] edit text
+-l --linenumbers | line numbers
+-v --view | read only
+-B --backup | keep a copy of the old file
+= file...
+[gpg] sign and encrypt
+--sign | sign
+--verify | check a signature
+--encrypt | encrypt
+--decrypt | decrypt
+--list-keys | public keys
+--armor | as text
+--output=file | where to write
+= file...
+[openssl] keys, certificates, digests
+> version | version
+> rand | random bytes
+> dgst | digest of a file
+> enc | encrypt
+> genpkey | make a private key
+> x509 | read a certificate
+> s_client | open a TLS connection
+[xdg-open] open with the application of the desktop
+= file
+[wl-copy] copy to the clipboard (Wayland)
+-n --trim-newline | no last line break
+-p --primary | the primary selection
+!-c --clear | empty the clipboard
+= text...
+[wl-paste] write the clipboard (Wayland)
+-n --no-newline | no line break added
+-p --primary | the primary selection
+-l --list-types | types offered
+[xclip] clipboard of X11
+-selection=text | which selection
+-i -in | read into the clipboard
+-o -out | write the clipboard
+= file...
+[ffmpeg] convert sound and video
+-i=file | input
+-c=text | codec
+-ss=text | start at
+-t=text | duration
+!-y | overwrite without asking
+-n | never overwrite
+= file
+[gh] GitHub from the terminal
+> pr | pull requests
+> issue | issues
+> repo | repositories
+> run | runs of the actions
+> release | releases
+> auth | signing in
+[kubectl] control Kubernetes
+> get text... | list
+> describe text... | details
+> apply | apply a file
+> logs text | output of a pod
+> exec text | run in a pod
+!> delete text... | remove
