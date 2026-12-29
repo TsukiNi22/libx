@@ -57,6 +57,10 @@ void x::term::Session::start(const x::term::PtyOptions& options)
 std::optional<x::term::SessionHandover> x::term::Session::release(void)
 {
     if (!this->_reader.joinable()) return std::nullopt;
+    {
+        const std::lock_guard lock(this->_mutex);
+        if (this->_closed) return std::nullopt; // ended: nothing to hand over
+    }
 
     // The reader first: what it has not read stays in the terminal for the next one
     this->_releasing = true;

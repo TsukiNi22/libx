@@ -259,7 +259,7 @@ TEST(Pty, BeforeStart)
         EXPECT_EQ(before.pid(), -1);
         EXPECT_EQ(before.handle(), -1);
         EXPECT_FALSE(before.release().has_value());
-        EXPECT_FALSE(other.adopt({handover->master, 1, {}, 0})); // not a child
+        EXPECT_FALSE(other.adopt({handover->master, ::getppid(), {}, 0})); // not a child
         ASSERT_TRUE(after.adopt(*handover));
         EXPECT_FALSE(after.adopt(*handover));
         EXPECT_EQ(after.pid(), handover->pid);
