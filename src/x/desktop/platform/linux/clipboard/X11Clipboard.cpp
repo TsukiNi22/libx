@@ -71,7 +71,7 @@ struct Copied {
     std::string type; // of a picture, empty: a text
 };
 
-// A picture too big for one request, given piece by piece (INCR of the ICCCM)
+// A text or a picture too big for one request, given piece by piece (INCR of the ICCCM)
 struct Transfer {
     Window requestor = 0;
     Atom property = 0;
@@ -264,7 +264,9 @@ void X11Clipboard::serve_(const XSelectionRequestEvent& request)
         answer.xselection.property = property;
     } else if (owned && picture == 0 && (request.target == this->_atoms.utf8 || request.target == XA_STRING
         || request.target == this->_atoms.plain || request.target == this->_atoms.plainUtf8)) {
-        (void)x.changeProperty(this->_display->get(), request.requestor, property, request.target, 8, PropModeReplace,
+        // One property holds what one request holds: a longer text goes piece by piece, as a picture
+        if (owned->bytes.size() > INCR_CHUNK) this->begin_(request, property, owned);
+        else (void)x.changeProperty(this->_display->get(), request.requestor, property, request.target, 8, PropModeReplace,
             reinterpret_cast<const unsigned char*>(owned->bytes.data()), static_cast<int>(owned->bytes.size()));
         answer.xselection.property = property;
     }

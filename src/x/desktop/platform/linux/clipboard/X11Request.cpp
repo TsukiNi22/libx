@@ -87,7 +87,7 @@ _cold static Property take_property(const x::desktop::X11Display& display, const
 // The owner sends the value in pieces, each one announced by the property
 _cold static x::desktop::Clip read_pieces(const x::desktop::X11Display& display, const Window window, const Atom property, const std::size_t limit)
 {
-    const Clock::time_point deadline = Clock::now() + ANSWER_TIMEOUT;
+    Clock::time_point deadline = Clock::now() + ANSWER_TIMEOUT; // of each piece, a long value takes many
     x::desktop::Clip clip = {x::desktop::ClipStatus::Failed, ""};
     XEvent event = {};
 
@@ -100,6 +100,7 @@ _cold static x::desktop::Clip read_pieces(const x::desktop::X11Display& display,
             return clip;
         }
         clip.data += piece.data;
+        deadline = Clock::now() + ANSWER_TIMEOUT;
     }
     return {x::desktop::ClipStatus::Failed, ""};
 }

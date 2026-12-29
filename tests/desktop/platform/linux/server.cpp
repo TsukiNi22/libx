@@ -116,6 +116,28 @@ TEST_F(XServer, TextOutsideTheLayout)
     EXPECT_EQ(received, expected);
 }
 
+/* ------------------------------- Clipboard ------------------------------- */
+
+// One byte, or more than a request of the server holds: read back exactly as written
+TEST_F(XServer, LongTextComesBackWhole)
+{
+    std::string error;
+    const std::unique_ptr<x::desktop::IClipboard> clipboard = x::desktop::create_x11_clipboard({.session = SESSION}, error);
+    std::string text;
+
+    ASSERT_NE(clipboard, nullptr) << error;
+    while (text.size() < 900000)
+        text += "a\xC3\xA9\xE2\x82\xAC\xF0\x9F\x8C\x99"; // a é € 🌙
+    for (const std::string& written: {std::string("a"), text}) {
+        ASSERT_TRUE(clipboard->write(written));
+        const x::desktop::Clip clip = clipboard->read(X_CLIPBOARD_TEXT, 1024 * 1024);
+        EXPECT_EQ(clip.status, x::desktop::ClipStatus::Ok);
+        EXPECT_EQ(clip.data.size(), written.size());
+        EXPECT_TRUE(clip.data == written); // not printed: too long
+    }
+    EXPECT_EQ(clipboard->read(X_CLIPBOARD_TEXT, 1000).status, x::desktop::ClipStatus::TooBig);
+}
+
 /* ------------------------------- Windows ------------------------------- */
 
 // A window of another workspace, or minimized, is not mapped and still is a window
