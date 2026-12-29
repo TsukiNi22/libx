@@ -17,6 +17,22 @@ common="coreutils findutils grep sed gawk tar gzip bzip2 xz zstd zip unzip diffu
     cryptsetup btrfs-progs xfsprogs rpm dpkg apt pacman zypper apk-tools dnf5 firewalld ufw nftables iptables
     networkmanager NetworkManager network-manager wpa_supplicant bluez bc xdg-utils wl-clipboard xclip gh github-cli"
 
+# A mirror or a tool which stalls would hold the job until its end: limited <seconds> <command> tries it again,
+# then stops the check, so that no program is left out without a word
+exec 3>&2
+limited() {
+    seconds="$1"
+    shift
+    for try in 1 2 3; do
+        status=0
+        timeout "$seconds" "$@" || status=$?
+        [ "$status" -eq 124 ] || return "$status"
+        echo "check-completion.sh: stalled ($try/3): $*" >&3
+    done
+    echo "check-completion.sh: no answer: $*" >&3
+    exit 1
+}
+
 case "$ID" in
     fedora)
         sed -i '/^tsflags=nodocs/d' /etc/dnf/dnf.conf
@@ -53,9 +69,10 @@ case "$ID" in
         sed -i 's/^%_excludedocs.*/%_excludedocs 0/' /etc/rpm/macros* 2> /dev/null || true
         grep -rs excludedocs /etc/zypp /usr/etc/zypp /etc/rpm || true
         export ZYPP_RPM_EXCLUDEDOCS=0
-        zypper -q -n refresh > /dev/null
+        limited 600 zypper -q -n refresh > /dev/null
         for package in $common man man-pages; do
-            zypper -q -n install -f "$package" > /dev/null 2>&1 || true
+            echo "install: $package"
+            limited 180 zypper -q -n install -f "$package" < /dev/null > /dev/null 2>&1 || true
         done
         ;;
     alpine)
