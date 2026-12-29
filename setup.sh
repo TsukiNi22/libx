@@ -13,7 +13,7 @@ PREFIX="" # "mingw64-" with --windows
 usage() {
     echo "Usage: $0 [--install] [--windows] [--no-sudo]"
     echo "  --install   Install $NAME once its repository is registered"
-    echo "  --windows   With --install: the MinGW packages (cross build for Windows)"
+    echo "  --windows   With --install: the MinGW packages (cross build for Windows), the only ones on Debian / Ubuntu"
     echo "  --no-sudo   Run without sudo (requires the script to be run as root already)"
     exit "${1:-1}"
 }
@@ -38,9 +38,9 @@ if [[ ! -f /etc/os-release ]]; then
     echo "Error: /etc/os-release not found, cannot detect OS." >&2
     exit 1
 fi
-. /etc/os-release
-OS_ID="${ID:-unknown}"
-OS_ID_LIKE="${ID_LIKE:-}"
+# read in a subshell: os-release has its own NAME
+OS_ID="$(. /etc/os-release && echo "${ID:-unknown}")"
+OS_ID_LIKE="$(. /etc/os-release && echo "${ID_LIKE:-}")"
 
 is_rpm_based() {
     [[ "$OS_ID" =~ ^(fedora|rhel|centos|rocky|almalinux)$ ]] || [[ "$OS_ID_LIKE" =~ (fedora|rhel) ]]
@@ -79,6 +79,7 @@ add_arch_repo() {
     key_file="$(mktemp)"
     curl -fsSL -o "$key_file" "$(url "$1")/RPM-GPG-KEY-tsukini"
     key_id="$(gpg --with-colons --import-options show-only --import "$key_file" | awk -F: '/^fpr:/ {print $10; exit}')"
+    $SUDO pacman-key --init > /dev/null 2>&1 # a new system has no key to sign with yet
     $SUDO pacman-key --add "$key_file"
     $SUDO pacman-key --lsign-key "$key_id"
     rm -f "$key_file"
@@ -96,6 +97,11 @@ if is_rpm_based; then
     add_rpm_repo "$NAME"
     command="$SUDO dnf install -y ${PREFIX}$NAME"
 elif is_deb_based; then
+    if [[ -z "$PREFIX" ]]; then
+        echo "Error: no installable $NAME package for Debian / Ubuntu yet: apt refuses the libutils DEBs it needs." >&2
+        echo "Build libutils and $NAME from their sources (--windows installs the MinGW packages)." >&2
+        exit 1
+    fi
     add_deb_repo libutils
     add_deb_repo "$NAME"
     $SUDO apt-get update
