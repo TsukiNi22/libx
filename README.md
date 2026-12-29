@@ -122,16 +122,24 @@ ctest --test-dir build --output-on-failure
 Only a tag publishes the packages of libx. For a project calling these workflows, `[build]` in the commit message
 publishes the pre-release packages without a tag.
 
-`x-packages.yml` builds each format in its own distribution: RPM on Fedora, DEB on the oldest supported Debian
-(`debian-floor`, 13 or newer: the first with Qt 6.5), Arch packages on Arch Linux. No version is written by hand: the
-supported releases are read at each run (`ci/packages/releases.py`), and each package is installed in a clean container
-of each of them, must hold files (unless listed in `meta-packages`) and `<name> --version` must run (`install-check`
-replaces it). What a build needs beside libx goes in `dependencies` (Fedora), `debian-dependencies` and
-`arch-dependencies`; `debian-image` and `debian-check-images` replace the computed images.
+`x-packages.yml` builds each format in its own distribution. Every supported release then installs the package in a
+clean container.
 
-The package site holds one copy of each package: every Fedora version has its own signed metadata
-(`fedora/<version>/x86_64`) over one pool, and `Packages - Repository (CD)` adds a version when it appears. The DEB
-repository of libx holds the libutils packages it needs, built on Debian from their sources.
+| Format | Built on | Build dependencies |
+| ------ | -------- | ------------------ |
+| RPM | Fedora | `dependencies` |
+| DEB | oldest supported Debian (`debian-floor`) | `debian-dependencies` |
+| Arch | Arch Linux | `arch-dependencies` |
+
+- Releases are read at each run (`ci/packages/releases.py`), none is written by hand.
+- The DEB floor is Debian 13, the first with Qt 6.5.
+- A package must hold files, unless listed in `meta-packages`; `<name> --version` must run, or `install-check`.
+- `debian-image` and `debian-check-images` replace the computed images.
+
+The package site holds one copy of each package. Each Fedora version has its own signed metadata
+(`fedora/<version>/x86_64`); `Packages - Repository (CD)` adds new versions.
+
+The DEB repository of libx also holds the libutils packages it needs, built on Debian from their sources.
 
 ## License
 [MIT](LICENSE), third party code in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md).
