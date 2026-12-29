@@ -25,6 +25,7 @@ const server = () => {
 
     world.socket = () => {
         const socket = {readyState: 0, bufferedAmount: 0, onopen: null, onmessage: null, onclose: null, onerror: null};
+        const dead = world.silent; // a silent connection never comes back: only a new one does
         let chain = Promise.resolve();
 
         socket.cut = () => {
@@ -39,7 +40,7 @@ const server = () => {
         };
         socket.send = data => {
             chain = chain.then(async () => {
-                if (socket.readyState !== 1 || world.silent) return;
+                if (socket.readyState !== 1 || dead) return;
                 const reply = await into.receive(JSON.parse(data), text => {
                     if (world.refuse) throw new Error("no window");
                     world.written.push(text);

@@ -159,20 +159,20 @@ TEST(complete_values, FilesAndBranchesOfAFolder)
 {
     const x::testkit::Sandbox sandbox;
 
-    std::filesystem::create_directories(sandbox.path("work/sub"));
-    std::filesystem::create_directories(sandbox.path("work/.git/refs/heads/feat"));
-    std::ofstream(sandbox.path("work/file.txt")) << "x";
-    std::ofstream(sandbox.path("work/.hidden")) << "x";
-    std::ofstream(sandbox.path("work/.git/refs/heads/feat/one")) << "x";
-    std::ofstream(sandbox.path("work/.git/packed-refs")) << "0123 refs/heads/old\n";
+    std::filesystem::create_directories(sandbox.path("home/work/sub"));
+    std::filesystem::create_directories(sandbox.path("home/work/.git/refs/heads/feat"));
+    std::ofstream(sandbox.path("home/work/file.txt")) << "x";
+    std::ofstream(sandbox.path("home/work/.hidden")) << "x";
+    std::ofstream(sandbox.path("home/work/.git/refs/heads/feat/one")) << "x";
+    std::ofstream(sandbox.path("home/work/.git/packed-refs")) << "0123 refs/heads/old\n";
 
-    const std::filesystem::path work = sandbox.path("work");
+    const std::filesystem::path work = sandbox.path("home/work");
 
     EXPECT_EQ(x::term::live_values(x::term::ArgKind::File, "", work), (std::vector<std::string>{"file.txt", "sub/"}));
     EXPECT_EQ(x::term::live_values(x::term::ArgKind::File, ".h", work), (std::vector<std::string>{".hidden"}));
     EXPECT_EQ(x::term::live_values(x::term::ArgKind::Folder, "", work), (std::vector<std::string>{"sub/"}));
     EXPECT_EQ(x::term::live_values(x::term::ArgKind::File, "~/work/f", {}), (std::vector<std::string>{"~/work/file.txt"}));
-    EXPECT_EQ(x::term::live_values(x::term::ArgKind::Branch, "", sandbox.path("work/sub")),
+    EXPECT_EQ(x::term::live_values(x::term::ArgKind::Branch, "", sandbox.path("home/work/sub")),
         (std::vector<std::string>{"feat/one", "old"}));
     EXPECT_TRUE(x::term::live_values(x::term::ArgKind::Text, "", work).empty());
 }
@@ -181,9 +181,9 @@ TEST(complete_values, HostsOfSsh)
 {
     const x::testkit::Sandbox sandbox;
 
-    std::filesystem::create_directories(sandbox.path(".ssh"));
-    std::ofstream(sandbox.path(".ssh/config")) << "Host zz-one zz-two *.zz\n    User zz-user\n";
-    std::ofstream(sandbox.path(".ssh/known_hosts")) << "zz-known,10.0.0.1 ssh-ed25519 AAAA\n|1|zz-hashed|x ssh-rsa AAAA\n";
+    std::filesystem::create_directories(sandbox.path("home/.ssh"));
+    std::ofstream(sandbox.path("home/.ssh/config")) << "Host zz-one zz-two *.zz\n    User zz-user\n";
+    std::ofstream(sandbox.path("home/.ssh/known_hosts")) << "zz-known,10.0.0.1 ssh-ed25519 AAAA\n|1|zz-hashed|x ssh-rsa AAAA\n";
 
     EXPECT_EQ(x::term::live_values(x::term::ArgKind::Host, "zz-", {}), (std::vector<std::string>{"zz-known", "zz-one", "zz-two"}));
 }

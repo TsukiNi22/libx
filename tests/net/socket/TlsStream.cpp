@@ -96,8 +96,10 @@ TEST(TlsStream, FullDuplexFromOneThread)
     ASSERT_TRUE(accepted.has_value());
     ASSERT_TRUE(stream->queue(large, LIMIT));
     ASSERT_TRUE(accepted->queue(large, LIMIT));
-    EXPECT_GT(stream->queued(), 0u);
-    EXPECT_FALSE(stream->queue("more", 1)); // too much waits already: nothing taken
+    #ifndef _WIN32 // Windows takes any size into the system at once: nothing waits in the stream there
+        EXPECT_GT(stream->queued(), 0u);
+        EXPECT_FALSE(stream->queue("more", 1)); // too much waits already: nothing taken
+    #endif
 
     const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
 
