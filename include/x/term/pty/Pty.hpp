@@ -57,6 +57,7 @@ class Pty final: public x::term::IPty {
         void terminate(void) override;
         _nodiscard std::optional<int> exitCode(void) override;
         _nodiscard long long pid(void) const override;
+        _nodiscard std::optional<x::term::LineMode> lineMode(void) const override; // Linux only
         _nodiscard std::intptr_t handle(void) const; // output for an event loop: fd (Linux), HANDLE (Windows), -1: closed
 
         // ---------- Constructor --------- //

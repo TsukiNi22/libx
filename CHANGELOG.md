@@ -48,6 +48,9 @@ renamed.
   written once; `utf8_parts` cuts a text without cutting a character. The same in the web pack (`x.delivery`) and in
   Java (`Delivery` of `android/xid`)
 - `x::term`: `Pty::drain` / `queued`, `Paste::cut` and `TextField::cut` when a paste is longer than what is kept
+- `x::term`: `IPty::lineMode` / `Session::lineMode`, echo and line mode of the program (Linux): a password prompt
+- `x::ui::Theme::setLanguage`: Qt's own words (OK, Cancel, menu of a field) in the language of the application when
+  the translations of Qt are installed; the language switch sets it, the Windows bundle ships them
 - `x::security`: `AuthDecision::why` (`AuthRefusal`), the refusal as a value an application translates
 - `x::net`: `WebSocket::keepAlive`, pings and the drop of a connection gone silent (off unless called)
 - `x::net` / `x::xid`: both directions from one thread (`TlsStream::queue` / `pump`, `Connection::queue` / `pump`)
@@ -66,12 +69,18 @@ renamed.
 - Package sites (`ci/scripts/prune-packages.sh`, one rule for every app): kept are the 5 last major releases, the 3
   last minor ones, the last fix, the last pre-release, the newest of each package and what a kept package requires.
   `x-packages.yml` removes the rest with `prune: true`, else it only lists it
+- Android shell: the theme of the application follows the one of the system (pages stayed dark on a light phone)
+- Web theme: the button of a file field is styled, a row of the top bar no longer wraps, a bar which wraps grows
 
 ### Fixed
 - `x::term`: a line longer than 4095 bytes typed or pasted in a terminal arrives whole, input lost is told
 - `x::desktop`: an X11 text longer than one request of the server is given piece by piece instead of being lost
 - `x::desktop`: the uinput typing says how many characters it cannot type (`IInjector::error`)
 - `x::term::ask_yes` ends when the program is asked to stop (`x::app::wait_stop`), Ctrl+C on Windows included
+- `x::app::run_command`: a capture no longer waits for a process the program left behind, which keeps the pipe
+- `x::mcp`: a message over the size limit is refused with its id, the client no longer waits for an answer
+- `x::desktop`: `IInjector::error` speaks of the last call, not of an older one
+- `x::ui::TerminalWidget` keeps its font when the theme is applied
 - `x::net`: `TlsStream.hpp` includes what it names
 - Android shell: the connect and waiting screens follow the theme of the system (they stayed dark on a light one)
 

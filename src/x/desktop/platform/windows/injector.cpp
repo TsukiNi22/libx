@@ -95,10 +95,9 @@ SendInputInjector::~SendInputInjector()
     this->releaseAll();
 }
 
-void SendInputInjector::send_(INPUT input)
+void SendInputInjector::send_(INPUT input) // xstyle: ignore CPP-SINGLE-STATEMENT (platform call, needs windows.h)
 {
-    if (::SendInput(1, &input, sizeof(input)) == 1) this->_error.clear();
-    else this->_error = "SendInput refused (a program with higher rights is in front)";
+    if (::SendInput(1, &input, sizeof(input)) != 1) this->_error = "SendInput refused (a program with higher rights is in front)";
 }
 
 void SendInputInjector::key_(const WORD virtualKey, const WORD scancode, const DWORD flags)
@@ -141,6 +140,7 @@ void SendInputInjector::mouseMove(const int x, const int y)
     const int width = this->_options.screen.width;
     const int height = this->_options.screen.height;
     std::lock_guard<std::mutex> lock(this->_lock);
+    this->_error.clear(); // of this call: its first failure stays
     INPUT input = {};
 
     if (this->_frozen.load()) return;
@@ -155,6 +155,7 @@ void SendInputInjector::mouseMove(const int x, const int y)
 void SendInputInjector::mouseButton(const x::desktop::MouseButton button, const bool down)
 {
     std::lock_guard<std::mutex> lock(this->_lock);
+    this->_error.clear(); // of this call: its first failure stays
 
     if (this->_frozen.load()) return;
     this->button_(button, down);
@@ -165,6 +166,7 @@ void SendInputInjector::mouseButton(const x::desktop::MouseButton button, const 
 void SendInputInjector::mouseWheel(const int dx, const int dy)
 {
     std::lock_guard<std::mutex> lock(this->_lock);
+    this->_error.clear(); // of this call: its first failure stays
     INPUT input = {};
 
     if (this->_frozen.load()) return;
@@ -186,6 +188,7 @@ void SendInputInjector::key(std::string_view code, const bool down)
 {
     const std::optional<x::desktop::KeyInfo> info = x::desktop::key_info(code);
     std::lock_guard<std::mutex> lock(this->_lock);
+    this->_error.clear(); // of this call: its first failure stays
     WORD virtualKey = 0;
     WORD scancode = 0;
     DWORD flags = 0;
@@ -210,6 +213,7 @@ void SendInputInjector::text(std::string_view text)
 {
     const std::wstring units = x::desktop::to_wide(text);
     std::lock_guard<std::mutex> lock(this->_lock);
+    this->_error.clear(); // of this call: its first failure stays
 
     for (std::size_t i = 0; i < units.size(); ++i) {
         if (this->_frozen.load()) return;

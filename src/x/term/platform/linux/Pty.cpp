@@ -417,6 +417,16 @@ long long x::term::Pty::pid(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (
     return this->_state->pid;
 }
 
+std::optional<x::term::LineMode> x::term::Pty::lineMode(void) const
+{
+    x::term::Pty::State& state = *this->_state;
+    const std::lock_guard lock(state.mutex);
+    struct termios settings{};
+
+    if (state.master < 0 || ::tcgetattr(state.master, &settings) != 0) return std::nullopt;
+    return x::term::LineMode{(settings.c_lflag & ECHO) != 0, (settings.c_lflag & ICANON) != 0};
+}
+
 std::intptr_t x::term::Pty::handle(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (state is private to this file)
 {
     return this->_state->master;

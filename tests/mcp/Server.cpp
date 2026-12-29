@@ -177,6 +177,9 @@ TEST_F(ServerTest, Served)
     std::jthread serving([&] {EXPECT_EQ(server.serve(this->_input, this->_output), 0);});
 
     this->_feed.send("not an object");
+    this->_feed.send(request(9, "ping", {{"long", std::string(X_MCP_LINE_LIMIT, 'a')}}));
+    EXPECT_TRUE(this->written("\"id\":9"));
+    EXPECT_TRUE(this->written("-32600"));
     this->_feed.send(request(1, "tools/call", {{"name", "quick"}, {"_meta", {{"progressToken", "t"}}}}));
     EXPECT_TRUE(this->written("\"id\":1"));
     EXPECT_TRUE(this->written("notifications/progress"));

@@ -85,9 +85,10 @@ class Session {
         void listen(std::function<void(void)> listener); // told after each output and at the end, from the thread of the session
 
         // ------------ Function ---------- //
-        void write(std::string_view bytes)           {this->_pty->write(bytes);};
-        void terminate(void)                         {this->_pty->terminate();};
-        _nodiscard std::optional<int> exitCode(void) {return this->_pty->exitCode();};
+        void write(std::string_view bytes)                               {this->_pty->write(bytes);};
+        void terminate(void)                                             {this->_pty->terminate();};
+        _nodiscard std::optional<int> exitCode(void)                     {return this->_pty->exitCode();};
+        _nodiscard std::optional<x::term::LineMode> lineMode(void) const {return this->_pty->lineMode();};
 
         // ---------- Constructor --------- //
         explicit Session(std::unique_ptr<x::term::IPty> pty, const std::size_t keep = Session::KEEP, const std::size_t history = 1000);

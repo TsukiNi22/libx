@@ -411,6 +411,12 @@ long long x::term::Pty::pid(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (
     return this->_state->process == nullptr ? -1 : static_cast<long long>(this->_state->pid);
 }
 
+// ConPTY does not tell how the program reads
+std::optional<x::term::LineMode> x::term::Pty::lineMode(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (same signature as on Linux)
+{
+    return std::nullopt;
+}
+
 std::intptr_t x::term::Pty::handle(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (state is private to this file)
 {
     return this->_state->output == nullptr ? -1 : reinterpret_cast<std::intptr_t>(this->_state->output);

@@ -148,7 +148,7 @@ void x::ui::TerminalWidget::paintEvent(QPaintEvent* event)
             const QRect area(padding + x * this->_cellWidth, at, (end - x) * this->_cellWidth, this->_cellHeight);
             if (bg != background) p.fillRect(area, bg);
 
-            p.setFont(font_of(this->viewport()->font(), style));
+            p.setFont(font_of(this->_font, style));
             p.setPen(fg);
             draw_text(p, row, x, end, cols, QPoint(padding, at + this->_ascent), this->_cellWidth);
             x = end;
@@ -191,7 +191,7 @@ void x::ui::TerminalWidget::paintOverlay_(QPainter& p, const int padding) const
         const x::term::Style& style = row[static_cast<std::size_t>(point.x)].style;
         const auto [fg, bg] = colors_of(style);
         const QRect area(padding + point.x * this->_cellWidth, padding + point.y * this->_cellHeight, width * this->_cellWidth, this->_cellHeight);
-        QFont font = this->viewport()->font();
+        QFont font = this->_font;
 
         font.setBold(style.has(x::term::Attribute::Bold));
         font.setItalic(style.has(x::term::Attribute::Italic));

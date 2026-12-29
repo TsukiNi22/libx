@@ -518,6 +518,8 @@ jobs:
           DEPENDENCIES: ${{ inputs.mingw-dependencies }}
         run: |
           read -ra packages <<< "$DEPENDENCIES"
+          # Qt's own words go with its DLLs in the bundle
+          if [[ " $DEPENDENCIES " == *" mingw64-qt6-qtbase "* ]]; then packages+=(mingw64-qt6-qttranslations); fi
           dnf install -y "${packages[@]}"
 
       - name: Cache ccache

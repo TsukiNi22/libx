@@ -47,7 +47,7 @@ public class ShellActivity extends Activity {
         this.loadHook();
         if (this.config.keepAwake) this.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         this._root = new FrameLayout(this);
-        this.paint(Ui.DARK);
+        this.paint(Ui.colors(this));
         this._root.setOnApplyWindowInsetsListener(ShellActivity::pad);
         this.setContentView(this._root);
         if (Build.VERSION.SDK_INT >= 33)
@@ -196,11 +196,11 @@ public class ShellActivity extends Activity {
         }
         if (this._root != null) {
             this._root.removeAllViews();
-            this.paint(Ui.DARK);
+            this.paint(Ui.colors(this));
         }
     }
 
-    // Background and system bars: the own screens of the shell follow the theme of the system, the page stays on dark
+    // Background and system bars, in the theme of the system
     @SuppressWarnings("deprecation")
     private void paint(Ui.Colors theme) {
         int bars = theme == Ui.LIGHT ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0;

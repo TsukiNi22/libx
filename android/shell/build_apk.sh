@@ -60,6 +60,7 @@ fi
 # Resources + manifest
 [[ -z "$RES" ]] || cp -r "$RES/." "$WORK/res/"
 cp "$ICON" "$WORK/res/drawable/icon.${ICON##*.}"
+write_theme "$WORK/res"
 write_manifest "$WORK/AndroidManifest.xml"
 if [[ ${#AAR_MANIFESTS[@]} -gt 0 ]]; then
     java "$SHELL_DIR/lib/MergeManifest.java" "$WORK/AndroidManifest.xml" "$ID" "$MIN_SDK" "${AAR_MANIFESTS[@]}"

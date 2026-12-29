@@ -24,6 +24,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>     // _nodiscard
     #include "x/design/colors.hpp" // x::design::Mode, Scheme, Color
+    #include "x/design/Texts.hpp"  // x::design::Language
     #include <QApplication>        // QApplication
     #include <functional>          // std::function
     #include <QString>             // QString
@@ -44,6 +45,7 @@ class Theme {
         /* setup */
         static void apply(QApplication& app, const x::design::Mode mode, const QString& extra = ""); // extra: style sheet of the application, with the "@token" of the design
         static void setMode(const x::design::Mode mode); // after apply()
+        static void setLanguage(const x::design::Language language); // of Qt's own words (OK, Cancel...), the system's one until then
         static void onChange(QObject* context, std::function<void(void)> changed); // dropped with `context`: to paint icons again
 
         /* getter */

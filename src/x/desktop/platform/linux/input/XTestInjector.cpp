@@ -93,6 +93,7 @@ class XTestInjector final: public x::desktop::IInjector {
         int _wheelX = 0; // part of a notch not told yet
         int _wheelY = 0;
         std::atomic<bool> _frozen{false};
+        std::atomic<std::size_t> _dropped{0}; // of the last text(), the characters with no way to be typed
 
         // ---------- Pre-Function -------- //
         void key_(const unsigned int keycode, const bool down); // with the lock held
@@ -115,7 +116,7 @@ class XTestInjector final: public x::desktop::IInjector {
 
         // ------------ Function ---------- //
         _nodiscard std::string name(void) const override                                                             {return "xtest";};
-        _nodiscard std::string error(void) const override                                                            {return this->_frozen.load() ? FROZEN : "";};
+        _nodiscard std::string error(void) const override;
         _nodiscard std::string characterOf(std::string_view code, const bool shift, const bool altgr) const override {return this->_layout.textOf(code, shift, altgr);};
         _nodiscard std::string codeOf(std::string_view character) const override                                     {return std::string(this->_layout.codeOf(character));};
         _nodiscard x::desktop::LockKeys lockKeys(void) const override                                                {return x::desktop::read_lock_keys();};
@@ -322,6 +323,7 @@ void XTestInjector::text(std::string_view text)
     const std::u32string characters = x::app::to_utf32(text);
     std::lock_guard<std::mutex> lock(this->_lock);
 
+    this->_dropped.store(0);
     for (std::size_t i = 0; i < characters.size(); ++i) {
         const char32_t character = characters[i];
         if (this->_frozen.load()) break;
@@ -335,7 +337,11 @@ void XTestInjector::text(std::string_view text)
             this->key_(EV_TAB + KEYCODE_OFFSET, false);
         } else if (!this->type_(character)) {
             // Dead keys, or the unicode input of gtk
-            for (const x::desktop::KeyTap& tap: x::desktop::plan_text(this->_layout, x::app::to_utf8(std::u32string(1, character))))
+            std::size_t dropped = 0;
+
+            const std::vector<x::desktop::KeyTap> taps = x::desktop::plan_text(this->_layout, x::app::to_utf8(std::u32string(1, character)), &dropped);
+            this->_dropped.fetch_add(dropped);
+            for (const x::desktop::KeyTap& tap: taps)
                 for (const x::desktop::KeyStep& step: tap)
                     this->key_(static_cast<unsigned int>(step.evdev + KEYCODE_OFFSET), step.down);
         }
@@ -361,6 +367,15 @@ bool XTestInjector::freeze(const bool frozen)
     this->_frozen.store(frozen); // first: a text being written stops on its own
     if (frozen) this->releaseAll(); // waits for the write under way
     return true;
+}
+
+std::string XTestInjector::error(void) const
+{
+    const std::size_t dropped = this->_dropped.load();
+
+    if (this->_frozen.load()) return FROZEN;
+    if (dropped != 0) return std::to_string(dropped) + " character(s) of the text cannot be typed with this keyboard layout";
+    return "";
 }
 
 std::unique_ptr<x::desktop::IInjector> x::desktop::create_xtest_injector(const x::desktop::InjectorOptions& options, std::string& error)

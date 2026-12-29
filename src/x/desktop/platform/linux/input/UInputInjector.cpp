@@ -234,7 +234,6 @@ void UInputInjector::write_(const Batch& batch)
         this->_error = "write to the virtual device: " + reason();
         return;
     }
-    this->_error.clear();
     // Held keys follow what is written: a queued release may be dropped
     for (const struct input_event& event: batch.events) {
         if (event.type != EV_KEY) continue;
@@ -283,6 +282,7 @@ void UInputInjector::mouseMove(const int x, const int y)
     batch.events = {event_of(EV_ABS, ABS_X, deviceX), event_of(EV_ABS, ABS_Y, deviceY), event_of(EV_SYN, SYN_REPORT, 0)};
 
     std::lock_guard<std::mutex> lock(this->_lock);
+    this->_error.clear(); // of this call: its first failure stays
     if (this->_frozen.load()) return;
     this->_x = deviceX;
     this->_y = deviceY;
@@ -295,6 +295,7 @@ void UInputInjector::mouseButton(const x::desktop::MouseButton button, const boo
 
     {
         std::lock_guard<std::mutex> lock(this->_lock);
+        this->_error.clear(); // of this call: its first failure stays
         // Behind a text: the click goes where the pointer was when asked
         if (!this->_queue.empty()) {
             batch.events = {event_of(EV_ABS, ABS_X, this->_x), event_of(EV_ABS, ABS_Y, this->_y)};
@@ -312,6 +313,7 @@ void UInputInjector::mouseWheel(const int dx, const int dy)
 
     {
         std::lock_guard<std::mutex> lock(this->_lock);
+        this->_error.clear(); // of this call: its first failure stays
         if (dy != 0) {
             this->_wheelY += dy;
             batch.events.push_back(event_of(EV_REL, REL_WHEEL_HI_RES, dy));
@@ -336,6 +338,10 @@ void UInputInjector::key(std::string_view code, const bool down)
     const std::optional<x::desktop::KeyInfo> info = x::desktop::key_info(code);
     Batch batch = {this->_keyboard, {}, false};
 
+    {
+        std::lock_guard<std::mutex> lock(this->_lock);
+        this->_error.clear(); // of this call: its first failure stays
+    }
     if (!info || info->evdev <= 0 || info->evdev >= KEY_MICMUTE) return;
     batch.events.push_back(event_of(EV_KEY, info->evdev, down ? 1 : 0));
     add_report(batch.events);
@@ -349,6 +355,7 @@ void UInputInjector::text(std::string_view text)
 
     {
         std::lock_guard<std::mutex> lock(this->_lock);
+        this->_error.clear(); // of this call: its first failure stays
         this->_dropped = dropped;
     }
     for (const x::desktop::KeyTap& tap: taps) {

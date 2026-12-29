@@ -31,11 +31,9 @@ File Description:
 x::ui::TerminalWidget::TerminalWidget(QWidget* parent, const std::size_t history)
 : QAbstractScrollArea(parent), _vt{x::term::Size{80, 24}, history}
 {
-    QFont font(x::ui::monospace_family());
-
-    font.setStyleHint(QFont::TypeWriter);
-    font.setPointSizeF(11.0);
-    this->viewport()->setFont(font);
+    this->_font = QFont(x::ui::monospace_family());
+    this->_font.setStyleHint(QFont::TypeWriter);
+    this->_font.setPointSizeF(11.0);
     this->viewport()->setCursor(Qt::IBeamCursor);
     this->viewport()->setAttribute(Qt::WA_OpaquePaintEvent);
     this->setFocusPolicy(Qt::StrongFocus);
@@ -59,7 +57,7 @@ x::ui::TerminalWidget::~TerminalWidget()
 
 void x::ui::TerminalWidget::measure_(void)
 {
-    const QFontMetrics metrics(this->viewport()->font());
+    const QFontMetrics metrics(this->_font);
 
     this->_cellWidth = std::max(metrics.horizontalAdvance(QChar('M')), 1);
     this->_cellHeight = std::max(metrics.height(), 1);
@@ -68,10 +66,7 @@ void x::ui::TerminalWidget::measure_(void)
 
 void x::ui::TerminalWidget::setPointSize(const double size)
 {
-    QFont font = this->viewport()->font();
-
-    font.setPointSizeF(size);
-    this->viewport()->setFont(font);
+    this->_font.setPointSizeF(size);
     this->measure_();
     QResizeEvent resized(this->viewport()->size(), this->viewport()->size());
     this->resizeEvent(&resized);

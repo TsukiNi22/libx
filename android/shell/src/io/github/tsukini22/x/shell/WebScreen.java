@@ -25,7 +25,7 @@ final class WebScreen extends WebViewClient {
         this._fingerprint = fingerprint;
         this.view = new WebView(app);
         this.client = new PageClient(app, origin, app.config.microphone);
-        this.view.setBackgroundColor(Ui.DARK.bg);
+        this.view.setBackgroundColor(Ui.colors(app).bg);
 
         WebSettings settings = this.view.getSettings();
         settings.setJavaScriptEnabled(true);

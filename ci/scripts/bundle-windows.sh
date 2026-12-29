@@ -151,6 +151,14 @@ while read -r -d '' file; do
     fi
 done < <(find "$folder" -type f -iname "*.dll" -print0)
 
+# Qt's own words in the other language of x::design (x::ui::Theme installs them)
+words="$sysroot/share/qt6/translations/qtbase_fr.qm"
+if [[ -n "${present[qt6gui.dll]:-}" && -f "$words" ]]; then
+    mkdir -p "$folder/translations"
+    cp -f "$words" "$folder/translations/"
+    sources+=("$words")
+fi
+
 # Licences: the packages of the shipped files, and of the runtime linked in the program
 if [[ ${#sources[@]} -gt 0 ]]; then
     command -v rpm > /dev/null || die "rpm missing: the licences of the shipped DLLs are unknown"

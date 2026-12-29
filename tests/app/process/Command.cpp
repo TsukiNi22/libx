@@ -114,6 +114,15 @@ TEST_F(CommandTest, ClosedOutputAndNoCapture)
 }
 
 // The program reads on its descriptor 3 and answers on its 4
+TEST_F(CommandTest, GrandchildKeepsThePipe)
+{
+    const x::app::CommandResult result = x::app::run_command("sh", {"-c", "sleep 5 & echo out"}, {.timeout = 4s});
+
+    EXPECT_FALSE(result.timedOut);
+    EXPECT_EQ(result.code, 0);
+    EXPECT_EQ(result.output, "out\n");
+}
+
 TEST_F(CommandTest, Channel)
 {
     x::app::Command command("sh", {"-c", "cat <&3 >&4"}, {.channel = true});

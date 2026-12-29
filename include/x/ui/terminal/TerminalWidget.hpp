@@ -41,6 +41,7 @@ File Description:
     #include <QTimer>                       // QTimer
     #include <memory>                       // std::shared_ptr
     #include <string>                       // std::string
+    #include <QFont>                        // QFont
     #include <mutex>                        // std::mutex
 
 namespace x::ui { // namespace start
@@ -84,6 +85,7 @@ class TerminalWidget: public QAbstractScrollArea {
         std::optional<x::term::Point> _overlayCursor;
         int _mark = -1; // row shown by reveal(), from the oldest of the history, -1 none
         std::string _title;
+        QFont _font; // kept here: the style sheet of the theme replaces the font of a shown widget
         x::design::Language _language = x::design::system_language(); // of the context menu
         QTimer _repaint; // a burst of output: one paint
         int _cellWidth = 8;

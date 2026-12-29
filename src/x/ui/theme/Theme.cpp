@@ -23,8 +23,11 @@ File Description:
 #include <QGuiApplication>
 #include <QFontDatabase>
 #include <QStyleFactory>
+#include <QLibraryInfo>
 #include <QStyleHints>
+#include <QTranslator>
 #include <functional>
+#include <optional>
 #include <QPointer>
 #include <QPalette>
 #include <vector>
@@ -43,6 +46,8 @@ struct State {
     x::design::Scheme scheme = x::design::Scheme::Dark;
     QString extra; // style sheet of the application
     std::vector<Listener> listeners;
+    std::optional<x::design::Language> language; // nullopt: the one of the system
+    QPointer<QTranslator> words; // Qt's own ones, child of the application
 };
 
 State& state(void)
@@ -92,6 +97,28 @@ void refresh(void)
         if (!listener.context.isNull()) listener.changed();
 }
 
+// Qt's own words (OK / Cancel, menu of a line edit) in the language, when Qt's translations are there
+void translate_qt(void)
+{
+    State& current = state();
+    const x::design::Language language = current.language.value_or(x::design::system_language());
+
+    delete current.words.data(); // removes itself from the application
+    if (language == x::design::Language::En) return;
+
+    const std::string_view code = x::design::language_code(language);
+    const QString name = "qtbase_" + QString::fromUtf8(code.data(), static_cast<qsizetype>(code.size()));
+    QTranslator* words = new QTranslator(current.app);
+
+    // Beside the program first (Windows bundle), then the one of Qt
+    if (words->load(name, current.app->applicationDirPath() + "/translations") || words->load(name, QLibraryInfo::path(QLibraryInfo::TranslationsPath))) {
+        current.app->installTranslator(words);
+        current.words = words;
+    } else {
+        delete words;
+    }
+}
+
 } // namespace
 
 void x::ui::Theme::apply(QApplication& app, const x::design::Mode mode, const QString& extra)
@@ -112,6 +139,7 @@ void x::ui::Theme::apply(QApplication& app, const x::design::Mode mode, const QS
             if (state().mode == x::design::Mode::Auto) refresh();
         });
         (void)QObject::connect(&app, &QObject::destroyed, [](QObject*) {state().app = nullptr;});
+        translate_qt();
     }
     refresh();
 }
@@ -120,6 +148,12 @@ void x::ui::Theme::setMode(const x::design::Mode mode)
 {
     state().mode = mode;
     if (state().app != nullptr) refresh();
+}
+
+void x::ui::Theme::setLanguage(const x::design::Language language)
+{
+    state().language = language;
+    if (state().app != nullptr) translate_qt();
 }
 
 void x::ui::Theme::onChange(QObject* context, std::function<void(void)> changed)

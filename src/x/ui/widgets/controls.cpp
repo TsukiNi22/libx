@@ -74,7 +74,10 @@ QWidget* x::ui::make_language_switch(const x::design::Texts& texts, std::functio
     const x::ui::Choices choices = {{"en", "EN"}, {"fr", "FR"}};
     const std::string_view current = x::design::language_code(texts.language());
     QWidget* row = x::ui::make_segmented(choices, QString::fromUtf8(current.data(), static_cast<qsizetype>(current.size())), [saved](const QString& id) {
-        if (saved) saved(x::design::parse_language(id.toStdString()));
+        const x::design::Language language = x::design::parse_language(id.toStdString());
+
+        x::ui::Theme::setLanguage(language);
+        if (saved) saved(language);
     }, parent);
 
     row->setAccessibleName(x::ui::translate(texts, "language.label"));

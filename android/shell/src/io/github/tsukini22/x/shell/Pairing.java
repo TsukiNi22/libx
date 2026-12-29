@@ -54,7 +54,7 @@ final class Pairing {
         LinearLayout box = new LinearLayout(this._app);
 
         message.setPadding(Ui.dp(this._app, 24), Ui.dp(this._app, 12), Ui.dp(this._app, 24), 0);
-        message.setTextColor(changed ? Ui.DARK.warn : Ui.DARK.text);
+        message.setTextColor(changed ? Ui.colors(this._app).warn : Ui.colors(this._app).text);
         message.setText(origin + "\n\n" + (changed
             ? Ui.tr("WARNING: the certificate of this host CHANGED. Only accept if you regenerated it on the host.", "ATTENTION : le certificat de cet hôte a CHANGÉ. N'acceptez que si vous l'avez régénéré sur l'hôte.")
             : Ui.tr("Compare this fingerprint with the one shown on the host screen:", "Comparez cette empreinte avec celle affichée sur l'écran de l'hôte :")) + "\n");

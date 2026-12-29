@@ -27,6 +27,8 @@ File Description:
 #include <vector>
 #include <map>
 
+static constexpr std::size_t CUT_HEAD = 4096; // bytes kept of a line over the limit, to read its id
+
 // One call in its own thread, while serving
 struct Worker {
     std::shared_ptr<std::atomic<bool>> done;
@@ -64,12 +66,30 @@ _nodiscard static std::string string_of(const x::app::Value& value, const char* 
     return found != value.end() && found->is_string() ? found->get<std::string>() : std::string();
 }
 
-// False at the end of the input, a line over the limit is given empty
-_nodiscard static bool read_line(std::istream& input, std::string& line)
+// The id of a message cut short, when it comes before what is too long; null else
+_nodiscard static x::app::Value id_of(const std::string& head)
+{
+    x::app::Value id = nullptr;
+    bool next = false;
+    (void)x::app::Value::parse(head, [&id, &next](const int depth, const x::app::Value::parse_event_t event, x::app::Value& parsed) {
+        if (depth != 1) return true;
+        if (event == x::app::Value::parse_event_t::key) {
+            next = parsed == "id";
+        } else if (next && event == x::app::Value::parse_event_t::value) {
+            id = parsed;
+            next = false;
+        }
+        return true;
+    }, false);
+    return id;
+}
+
+// False at the end of the input; a line over the limit is cut to its head, over is then true
+_nodiscard static bool read_line(std::istream& input, std::string& line, bool& over)
 {
     std::streambuf* buffer = input.rdbuf();
-    bool over = false;
 
+    over = false;
     line.clear();
     while (true) {
         const int c = buffer->sbumpc();
@@ -82,7 +102,7 @@ _nodiscard static bool read_line(std::istream& input, std::string& line)
         line.push_back(static_cast<char>(c));
         if (line.size() > X_MCP_LINE_LIMIT) {
             over = true;
-            line.clear();
+            line.resize(CUT_HEAD);
         }
     }
 }
@@ -217,7 +237,14 @@ int x::mcp::Server::serve(std::istream& input, std::ostream& output)
         };
     }
 
-    while (read_line(input, line)) {
+    bool over = false;
+
+    while (read_line(input, line, over)) {
+        // Said, not dropped: its client waits for an answer
+        if (over) {
+            this->write_(x::mcp::rpc_error(id_of(line), -32600, "message over " + std::to_string(X_MCP_LINE_LIMIT) + " bytes"));
+            continue;
+        }
         const x::app::Value message = x::app::Value::parse(line, nullptr, false);
 
         if (message.is_discarded()) continue; // not JSON: skipped

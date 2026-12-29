@@ -47,6 +47,12 @@ struct PtyOptions {
     bool login = false; // argv[0] "-name": a login shell (Unix)
 };
 
+// How the program reads its terminal. No echo of a whole line: a password is asked
+struct LineMode {
+    bool echo = true; // what is typed is shown
+    bool canonical = true; // read line by line
+};
+
 //----------------------------------------------------------------//
 /* CLASS */
 
@@ -63,6 +69,10 @@ class IPty {
         virtual void terminate(void) = 0; // asks the process and its children to end, kills them after a grace delay
         _nodiscard virtual std::optional<int> exitCode(void) = 0; // nullopt: running; 128 + n: ended by the signal n
         _nodiscard virtual long long pid(void) const = 0; // -1: not started
+
+        // ------------ Function ---------- //
+        /* getter */
+        _nodiscard virtual std::optional<x::term::LineMode> lineMode(void) const {return std::nullopt;}; // nullopt: not known
 
         // ------------ Operator ---------- //
         IPty& operator=(const IPty& other) = delete;

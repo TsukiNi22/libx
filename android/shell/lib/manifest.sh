@@ -60,7 +60,7 @@ $(write_permissions)$(write_queries)
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:theme="@style/XShellTheme">
 
         <activity
             android:name="${ACTIVITY:-$ID.MainActivity}"
@@ -91,4 +91,15 @@ write_activity() {
 
     mkdir -p "$folder"
     printf 'package %s;\n\npublic final class MainActivity extends io.github.tsukini22.x.shell.ShellActivity {}\n' "$ID" > "$folder/MainActivity.java"
+}
+
+# The theme of the manifest follows the one of the system, the pages with it (prefers-color-scheme)
+write_theme() { # <res folder>
+    local folder parent
+    for folder in values values-night; do
+        parent="Theme.DeviceDefault.Light.NoActionBar"
+        [[ "$folder" == values-night ]] && parent="Theme.DeviceDefault.NoActionBar"
+        mkdir -p "$1/$folder"
+        printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <style name="XShellTheme" parent="@android:style/%s" />\n</resources>\n' "$parent" > "$1/$folder/x_shell_theme.xml"
+    done
 }

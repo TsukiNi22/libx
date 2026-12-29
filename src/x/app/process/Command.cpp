@@ -28,6 +28,7 @@ File Description:
 #include "x/app/process/list.hpp"
 #include <filesystem>
 #include <algorithm>
+#include <optional>
 #include <cctype>
 #include <thread>
 #include <array>
@@ -263,10 +264,12 @@ _nodiscard x::app::CommandResult x::app::run_command(const std::string& program,
         x::app::Command command(program, args, options);
         const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + options.timeout;
         std::string chunk;
+        std::optional<std::chrono::steady_clock::time_point> ended;
         bool open = options.capture;
 
         // The output can be closed before the end of the program: both are waited for
         while (open || command.running()) {
+            if (!ended && !command.running()) ended = std::chrono::steady_clock::now();
             const std::chrono::milliseconds left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
             if (left.count() <= 0) {
                 if (options.tree || options.memoryMax > 0 || options.cpuShare > 0) command.killTree();
@@ -278,6 +281,8 @@ _nodiscard x::app::CommandResult x::app::run_command(const std::string& program,
             else std::this_thread::sleep_for(std::chrono::milliseconds(2));
             if (chunk.size() > options.limit - result.output.size()) result.truncated = true;
             result.output.append(chunk, 0, std::min(chunk.size(), options.limit - result.output.size()));
+            // A grandchild may keep the pipe after the program (a service an installer starts): not waited for
+            if (ended && (chunk.empty() || std::chrono::steady_clock::now() - *ended > std::chrono::seconds(1))) break;
             chunk.clear();
         }
         result.code = command.wait();

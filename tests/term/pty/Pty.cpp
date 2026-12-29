@@ -122,6 +122,24 @@ TEST(Pty, BeforeStart)
         }
     }
 
+    TEST(Pty, LineModeOfTheProgram)
+    {
+        x::testkit::Sandbox sandbox;
+        x::term::Pty pty;
+
+        EXPECT_FALSE(pty.lineMode().has_value());
+        pty.start(shell_("stty -echo; echo ready; read secret"));
+        (void)read_(pty, "ready");
+
+        const std::optional<x::term::LineMode> mode = pty.lineMode();
+
+        ASSERT_TRUE(mode.has_value());
+        EXPECT_FALSE(mode->echo);
+        EXPECT_TRUE(mode->canonical);
+        pty.write("x\n");
+        EXPECT_EQ(wait_(pty), 0);
+    }
+
     TEST(Pty, LostInputIsTold)
     {
         x::testkit::Sandbox sandbox;
