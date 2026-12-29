@@ -20,6 +20,8 @@ common="coreutils findutils grep sed gawk tar gzip bzip2 xz zstd zip unzip diffu
 case "$ID" in
     fedora)
         sed -i '/^tsflags=nodocs/d' /etc/dnf/dnf.conf
+        # the codec repository of another host fails at times, and holds no page of the tables
+        rm -f /etc/yum.repos.d/fedora-cisco-openh264.repo
         # an older version than the one of the repositories cannot be installed again: upgraded, its pages come
         dnf upgrade -y -q > /dev/null
         # coreutils takes the place of coreutils-single, and what the image already had gets its pages back
