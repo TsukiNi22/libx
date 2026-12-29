@@ -30,6 +30,7 @@ File Description:
 #include <sys/wait.h>
 #include <filesystem>
 #include <algorithm>
+#include <termios.h>
 #include <charconv>
 #include <unistd.h>
 #include <csignal>
@@ -44,12 +45,16 @@ File Description:
 
 static constexpr std::chrono::milliseconds KILL_DELAY{1500}; // between the hang up and the kill
 static constexpr std::size_t PENDING_LIMIT = 16U * 1024U * 1024U; // input a process never reads
+static constexpr std::size_t LINE_KEPT = 4000; // under the 4095 bytes a terminal keeps of a line in canonical mode
+static constexpr std::chrono::milliseconds DRAIN_STEP{50};
 
 struct x::term::Pty::State {
     int master = -1;
     int wake = -1; // eventfd: something to write while read() waits
     pid_t pid = -1; // also the session of its children
     std::string pending; // input not yet taken by the process
+    std::size_t lost = 0; // bytes of input which never will be
+    std::size_t line = 0; // bytes of the line being written, in canonical mode
     std::optional<int> exit;
     std::mutex mutex;
     std::condition_variable_any ended;
@@ -91,9 +96,46 @@ static void flush_(x::term::Pty::State& state)
         if (written > 0) state.pending.erase(0, static_cast<std::size_t>(written));
         else if (written < 0 && errno == EINTR) continue;
         else {
-            if (written < 0 && errno != EAGAIN) state.pending.clear(); // nobody left to read
+            if (written < 0 && errno != EAGAIN) { // nobody left to read
+                state.lost += state.pending.size();
+                state.pending.clear();
+            }
             return;
         }
+    }
+}
+
+// The character ends the line the terminal holds, or edits it: its length is no longer known
+_nodiscard static bool ends_line_(const unsigned char c, const struct termios& mode)
+{
+    if (c == '\n' || (c == '\r' && (mode.c_iflag & ICRNL) != 0)) return true;
+    for (const int name: {VEOL, VEOL2, VEOF, VERASE, VKILL, VWERASE, VINTR, VQUIT, VSUSP}) {
+        if (mode.c_cc[name] != _POSIX_VDISABLE && mode.c_cc[name] == c) return true;
+    }
+    return false;
+}
+
+// The caller holds the mutex. In canonical mode the kernel drops what passes 4095 bytes of a line: the end of file
+// character, in the middle of one, gives what the terminal holds to the reader and loses nothing
+static void queue_(x::term::Pty::State& state, std::string_view bytes)
+{
+    struct termios mode = {};
+
+    if (::tcgetattr(state.master, &mode) != 0 || (mode.c_lflag & ICANON) == 0 || mode.c_cc[VEOF] == _POSIX_VDISABLE) {
+        state.line = 0;
+        state.pending += bytes;
+        return;
+    }
+    for (const char byte: bytes) {
+        const unsigned char c = static_cast<unsigned char>(byte);
+
+        // Never inside a UTF-8 character
+        if (state.line >= LINE_KEPT && (c & 0xC0U) != 0x80U) {
+            state.pending += static_cast<char>(mode.c_cc[VEOF]);
+            state.line = 0;
+        }
+        state.pending += byte;
+        state.line = ends_line_(c, mode) ? 0 : state.line + 1;
     }
 }
 
@@ -288,15 +330,48 @@ void x::term::Pty::write(std::string_view bytes)
     x::term::Pty::State& state = *this->_state;
     const std::lock_guard lock(state.mutex);
 
-    if (state.master < 0 || state.exit) return;
+    if (state.master < 0 || state.exit) {
+        state.lost += bytes.size();
+        return;
+    }
     if (state.pending.size() + bytes.size() > PENDING_LIMIT)
         throw utils::exception::ErrorException(utils::exception::InternalCode::Write, "the process does not read its input");
-    state.pending += bytes;
+    queue_(state, bytes);
     flush_(state);
     if (!state.pending.empty()) {
         const std::uint64_t one = 1;
         (void)!::write(state.wake, &one, sizeof(one));
     }
+}
+
+bool x::term::Pty::drain(const std::chrono::milliseconds timeout)
+{
+    x::term::Pty::State& state = *this->_state;
+    const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now() + timeout;
+
+    while (true) {
+        {
+            const std::lock_guard lock(state.mutex);
+
+            if (state.master >= 0) flush_(state);
+            if (state.pending.empty()) return state.lost == 0;
+            if (state.master < 0 || state.exit) return false;
+        }
+        const std::chrono::milliseconds left = std::chrono::ceil<std::chrono::milliseconds>(end - std::chrono::steady_clock::now());
+
+        if (left.count() <= 0) return false;
+        struct pollfd file = {state.master, POLLOUT, 0};
+
+        (void)::poll(&file, 1, static_cast<int>(std::min(left, DRAIN_STEP).count()));
+    }
+}
+
+std::size_t x::term::Pty::queued(void) const
+{
+    x::term::Pty::State& state = *this->_state;
+    const std::lock_guard lock(state.mutex);
+
+    return state.pending.size();
 }
 
 void x::term::Pty::resize(const x::term::Size size)

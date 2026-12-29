@@ -65,6 +65,8 @@ struct x::term::Pty::State {
     Console console = nullptr;
     DWORD pid = 0;
     std::string pending; // input not yet taken by the pipe
+    std::size_t writing = 0; // bytes the writer took and the pipe has not
+    std::size_t lost = 0; // bytes of input which never will be
     std::optional<int> exit;
     std::mutex mutex;
     std::condition_variable_any queued;
@@ -173,6 +175,7 @@ static void write_input_(std::stop_token stop, x::term::Pty::State& state)
             // Stopped: the terminal is being destroyed
             if (!state.queued.wait(lock, stop, [&state] {return !state.pending.empty();})) return;
             bytes.swap(state.pending);
+            state.writing = bytes.size();
         }
         std::size_t sent = 0;
 
@@ -183,6 +186,10 @@ static void write_input_(std::stop_token stop, x::term::Pty::State& state)
             if (!::WriteFile(state.input, bytes.data() + sent, static_cast<DWORD>(bytes.size() - sent), &written, nullptr)) break;
             sent += written;
         }
+        const std::lock_guard<std::mutex> lock(state.mutex);
+
+        state.writing = 0;
+        state.lost += bytes.size() - sent;
     }
 }
 
@@ -330,11 +337,39 @@ void x::term::Pty::write(std::string_view bytes)
     x::term::Pty::State& state = *this->_state;
     const std::lock_guard lock(state.mutex);
 
-    if (state.console == nullptr || state.exit) return;
+    if (state.console == nullptr || state.exit) {
+        state.lost += bytes.size();
+        return;
+    }
     if (state.pending.size() + bytes.size() > PENDING_LIMIT)
         throw utils::exception::ErrorException(utils::exception::InternalCode::Write, "the process does not read its input");
     state.pending += bytes;
     state.queued.notify_all();
+}
+
+bool x::term::Pty::drain(const std::chrono::milliseconds timeout)
+{
+    x::term::Pty::State& state = *this->_state;
+    const std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now() + timeout;
+
+    while (true) {
+        {
+            const std::lock_guard lock(state.mutex);
+
+            if (state.pending.empty() && state.writing == 0) return state.lost == 0;
+            if (state.console == nullptr || state.exit) return false;
+        }
+        if (std::chrono::steady_clock::now() >= end) return false;
+        std::this_thread::sleep_for(PIPE_STEP);
+    }
+}
+
+std::size_t x::term::Pty::queued(void) const
+{
+    x::term::Pty::State& state = *this->_state;
+    const std::lock_guard lock(state.mutex);
+
+    return state.pending.size() + state.writing;
 }
 
 void x::term::Pty::resize(const x::term::Size size)

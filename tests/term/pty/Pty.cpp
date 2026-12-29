@@ -103,6 +103,36 @@ TEST(Pty, BeforeStart)
         EXPECT_NE(read_(pty).find("got:abc"), std::string::npos);
     }
 
+    // A terminal in canonical mode keeps 4095 bytes of a line: a longer one, and one of accents, arrive whole
+    TEST(Pty, LongLinesArriveWhole)
+    {
+        for (const std::string& unit: {std::string("a"), std::string("\xC3\xA9")}) {
+            x::testkit::Sandbox sandbox;
+            x::term::Pty pty;
+            std::string line;
+
+            while (line.size() < 100000) line += unit;
+            pty.start(shell_("stty -echo; echo ready; head -n 1 | wc -c; read short; echo short:${#short}"));
+            (void)read_(pty, "ready");
+            pty.write(line + "\n");
+            EXPECT_NE(read_(pty, "100001").find("100001"), std::string::npos) << unit;
+            EXPECT_TRUE(pty.drain(5s));
+            pty.write(std::string(4001, 'b') + "\n");
+            EXPECT_NE(read_(pty, "short:4001").find("short:4001"), std::string::npos) << unit;
+        }
+    }
+
+    TEST(Pty, LostInputIsTold)
+    {
+        x::testkit::Sandbox sandbox;
+        x::term::Pty pty;
+
+        pty.start(shell_("true"));
+        EXPECT_EQ(wait_(pty), 0);
+        pty.write("never read");
+        EXPECT_FALSE(pty.drain(100ms));
+    }
+
     TEST(Pty, SizeAndResize)
     {
         x::testkit::Sandbox sandbox;
