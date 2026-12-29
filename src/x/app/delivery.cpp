@@ -211,7 +211,7 @@ std::optional<x::app::Value> x::app::Inbox::receive(const x::app::Value& receive
     const x::app::Value heard{{"t", "x-pong"}};
 
     // Written already, its acknowledgement was lost: said again, not written again
-    if (number <= sender.written) return last ? acknowledgement(name, number) : heard;
+    if (number <= sender.written) return std::optional<x::app::Value>{std::in_place, last ? acknowledgement(name, number) : heard}; // plain: ambiguous for Clang 23
     if (part == 0) {
         sender.number = number;
         sender.part = 0;
@@ -232,7 +232,7 @@ std::optional<x::app::Value> x::app::Inbox::receive(const x::app::Value& receive
     }
     sender.data += text;
     ++sender.part;
-    if (!last) return heard;
+    if (!last) return std::optional<x::app::Value>{std::in_place, heard};
 
     x::app::Value reply = acknowledgement(name, number);
 
