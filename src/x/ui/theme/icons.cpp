@@ -166,6 +166,24 @@ static void draw_app_icon(QPainter& p, const x::ui::Icon icon)
             p.drawRect(QRectF(5.0, 1.5, 6.0, 13.0));
             p.drawLine(QPointF(7.25, 12.5), QPointF(8.75, 12.5));
             break;
+        case x::ui::Icon::Folder:
+            draw_line(p, {{1.5, 3.5}, {6.0, 3.5}, {7.5, 5.0}, {14.5, 5.0}, {14.5, 13.0}, {1.5, 13.0}, {1.5, 3.5}});
+            break;
+        case x::ui::Icon::File:
+            draw_line(p, {{3.5, 1.5}, {9.5, 1.5}, {12.5, 4.5}, {12.5, 14.5}, {3.5, 14.5}, {3.5, 1.5}});
+            draw_line(p, {{9.5, 1.5}, {9.5, 4.5}, {12.5, 4.5}});
+            break;
+        case x::ui::Icon::Plus:
+            p.drawLine(QPointF(8, 3), QPointF(8, 13));
+            p.drawLine(QPointF(3, 8), QPointF(13, 8));
+            break;
+        case x::ui::Icon::Trash:
+            p.drawLine(QPointF(2.5, 4), QPointF(13.5, 4));
+            draw_line(p, {{6.0, 4.0}, {6.0, 2.0}, {10.0, 2.0}, {10.0, 4.0}});
+            draw_line(p, {{4.0, 4.0}, {4.75, 14.0}, {11.25, 14.0}, {12.0, 4.0}});
+            p.drawLine(QPointF(6.75, 6.5), QPointF(6.75, 11.5));
+            p.drawLine(QPointF(9.25, 6.5), QPointF(9.25, 11.5));
+            break;
         default:
             break;
     }
@@ -230,7 +248,7 @@ static void draw_icon(QPainter& p, const x::ui::Icon icon)
 
 _nodiscard std::optional<x::ui::Icon> x::ui::find_icon(std::string_view name)
 {
-    static constexpr std::array<std::pair<std::string_view, x::ui::Icon>, 29> NAMES = {{
+    static constexpr std::array<std::pair<std::string_view, x::ui::Icon>, 33> NAMES = {{
         {"theme-auto", x::ui::Icon::ThemeAuto},
         {"theme-light", x::ui::Icon::ThemeLight},
         {"theme-dark", x::ui::Icon::ThemeDark},
@@ -260,6 +278,10 @@ _nodiscard std::optional<x::ui::Icon> x::ui::find_icon(std::string_view name)
         {"qr", x::ui::Icon::Qr},
         {"scan", x::ui::Icon::Scan},
         {"phone", x::ui::Icon::Phone},
+        {"folder", x::ui::Icon::Folder},
+        {"file", x::ui::Icon::File},
+        {"plus", x::ui::Icon::Plus},
+        {"trash", x::ui::Icon::Trash},
     }};
 
     for (const auto &[text, icon]: NAMES)

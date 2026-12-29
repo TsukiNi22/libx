@@ -103,7 +103,8 @@ TEST(Theme, IconsByName)
 
     // Every one draws something
     for (const char* name: {"overview", "screen", "logs", "refresh", "shield", "terminal", "power", "control",
-        "fullscreen", "fit", "keyboard", "clipboard", "lock", "qr", "scan", "phone"}) {
+        "fullscreen", "fit", "keyboard", "clipboard", "lock", "qr", "scan", "phone",
+        "folder", "file", "plus", "trash"}) {
         const std::optional<x::ui::Icon> icon = x::ui::find_icon(name);
 
         ASSERT_TRUE(icon.has_value()) << name;

@@ -85,9 +85,30 @@ void x::net::WebSocket::receive_(std::string_view data)
 {
     const std::shared_ptr<x::net::WebSocket> self = this->shared_from_this();
 
+    this->_heard = true;
     this->_reader.append(data);
     while (const std::optional<x::net::Message> message = this->_reader.next()) this->frame_(message->opcode, message->payload);
     if (this->_reader.violation()) this->close(this->_reader.violation()->code, this->_reader.violation()->reason);
+}
+
+void x::net::WebSocket::arm_(void)
+{
+    (void)this->_stream->loop().after(this->_every, [weak = this->weak_from_this(), beat = this->_beat] {
+        if (const std::shared_ptr<x::net::WebSocket> self = weak.lock()) self->beat_(beat);
+    });
+}
+
+void x::net::WebSocket::beat_(const std::uint64_t beat) // xstyle: ignore CPP-SINGLE-STATEMENT (frame_of is private to this file)
+{
+    if (beat != this->_beat || !this->_open) return;
+    if (!this->_heard && this->_stream->pending() >= this->_left) {
+        this->abort();
+        return;
+    }
+    this->_heard = false;
+    this->_stream->send(frame_of(x::net::Opcode::Ping, {}, this->_server));
+    this->_left = this->_stream->pending();
+    this->arm_();
 }
 
 _nodiscard std::shared_ptr<x::net::WebSocket> x::net::WebSocket::attach(std::shared_ptr<x::net::Stream> stream, const bool server, const x::net::FrameLimits& limits)
@@ -150,6 +171,20 @@ void x::net::WebSocket::admit(void)
     if (!this->_leave) return;
     this->_reader.limit(this->_admitted);
     std::exchange(this->_leave, nullptr)();
+}
+
+void x::net::WebSocket::keepAlive(const std::chrono::milliseconds every)
+{
+    x::net::Loop& loop = this->_stream->loop();
+
+    if (!loop.inside()) {
+        loop.post([self = this->shared_from_this(), every] {self->keepAlive(every);});
+        return;
+    }
+    ++this->_beat;
+    this->_every = every;
+    this->_heard = true;
+    if (every > std::chrono::milliseconds::zero() && this->_open) this->arm_();
 }
 
 x::net::WebSocket::WebSocket(std::shared_ptr<x::net::Stream> stream, const bool server, const x::net::FrameLimits& limits)

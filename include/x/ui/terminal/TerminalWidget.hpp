@@ -79,6 +79,7 @@ class TerminalWidget: public QAbstractScrollArea {
         std::function<void(x::term::Size)> _resized;
         std::function<void(const QString&)> _titled;
         std::function<void(const x::ui::Typed&)> _typed;
+        std::function<void(const std::string&)> _refused;
         std::vector<std::pair<x::term::Point, char32_t>> _overlay; // drawn over the live screen
         std::optional<x::term::Point> _overlayCursor;
         int _mark = -1; // row shown by reveal(), from the oldest of the history, -1 none
@@ -157,6 +158,8 @@ class TerminalWidget: public QAbstractScrollArea {
         // Every key, composed text and paste (shortcut, menu, middle click); not the mouse reports. Called before the
         // bytes are written: what it draws (a local echo) is there before the real echo
         _cold inline void onTyped(std::function<void(const x::ui::Typed&)> typed) {this->_typed = std::move(typed);};
+        // Bytes the session did not take (its input is full or its process ended): to be told, they are not sent again
+        _cold inline void onRefused(std::function<void(const std::string&)> refused) {this->_refused = std::move(refused);};
 
         /* getter */
         _nodiscard inline const x::term::Vt& vt(void) const {return this->_vt;};

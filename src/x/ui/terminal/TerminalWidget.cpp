@@ -181,11 +181,15 @@ void x::ui::TerminalWidget::send_(const std::string& bytes)
         if (this->_input) this->_input(bytes);
         return;
     }
-    try {
-        this->_session->write(bytes);
-    } catch (const utils::exception::IException&) {
-        // The process has ended: what is typed has nowhere to go, an exception must not leave a Qt event
+    if (!this->_session->exitCode()) {
+        try {
+            this->_session->write(bytes);
+            return;
+        } catch (const utils::exception::IException&) {
+            // Its input is full: told below, an exception must not leave a Qt event
+        }
     }
+    if (this->_refused) this->_refused(bytes);
 }
 
 std::span<const x::term::Cell> x::ui::TerminalWidget::row_(const int row) const

@@ -63,6 +63,10 @@ enum class Icon {
     Qr,
     Scan,
     Phone,
+    Folder,
+    File,
+    Plus,
+    Trash,
 };
 
 //----------------------------------------------------------------//

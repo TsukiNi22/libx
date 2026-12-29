@@ -57,9 +57,15 @@ class WebSocket: public std::enable_shared_from_this<x::net::WebSocket> {
         std::function<void(void)> _onClose; // once, whatever the reason
         x::net::FrameLimits _admitted; // limits after admit()
         std::function<void(void)> _leave; // set while waiting for admit(): frees the place taken
+        std::chrono::milliseconds _every{0}; // of keepAlive(), 0: off
+        std::uint64_t _beat = 0; // the heartbeat running: an older one stops at its next turn
+        std::size_t _left = 0; // bytes waiting at the last ping
+        bool _heard = true; // something came since the last ping
 
         // ---------- Pre-Function -------- //
         void receive_(std::string_view data);
+        void arm_(void);
+        void beat_(const std::uint64_t beat);
         void frame_(const x::net::Opcode opcode, std::string_view payload);
         void closed_(void);
         void hold_(const x::net::FrameLimits& until, std::function<void(void)> leave); // of the server, before start()
@@ -75,6 +81,12 @@ class WebSocket: public std::enable_shared_from_this<x::net::WebSocket> {
         void close(const int code = 1000, std::string_view reason = "");
         void abort(void); // dropped without close frame
         void admit(void); // logged in: ServerOptions::login no longer applies (nothing without it)
+        /*
+         * A ping every `every`; the connection is dropped (onClose) when between two of them nothing came from the
+         * peer and nothing waiting left: a cut network is seen instead of staying open. 0: off (the default).
+         * Longer than the time the peer takes to answer behind the bytes already waiting
+        */
+        void keepAlive(const std::chrono::milliseconds every);
 
         // ------------ Function ---------- //
         /* callbacks */

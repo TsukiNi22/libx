@@ -144,6 +144,25 @@ TEST(TerminalWidget, FollowsASession)
     pty->finish(0);
 }
 
+TEST(TerminalWidget, TellsWhatTheSessionDidNotTake)
+{
+    (void)x::testkit::test_application();
+    std::unique_ptr<x::testkit::FakePty> owned = std::make_unique<x::testkit::FakePty>();
+    x::testkit::FakePty* pty = owned.get();
+    const std::shared_ptr<x::term::Session> session = std::make_shared<x::term::Session>(std::move(owned));
+    x::ui::TerminalWidget terminal;
+    std::string refused;
+
+    session->start({});
+    terminal.follow(session);
+    terminal.onRefused([&refused](const std::string& bytes) {refused += bytes;});
+    QTest::keyClicks(&terminal, "a");
+    pty->finish(0);
+    QTest::keyClicks(&terminal, "b");
+    EXPECT_EQ(pty->written(), "a");
+    EXPECT_EQ(refused, "b");
+}
+
 TEST(TerminalWidget, KeysOfQt)
 {
     (void)x::testkit::test_application();

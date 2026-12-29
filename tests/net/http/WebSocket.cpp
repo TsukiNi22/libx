@@ -59,6 +59,10 @@ class WebSocketTest: public ::testing::Test {
                 });
                 socket->onClose([this] {this->_serverClosed = true;});
             }, [](const x::net::Request& request) {return request.header("user-agent") != "refused";});
+            this->_server.websocket("/silent", [this](std::shared_ptr<x::net::WebSocket> socket, const x::net::Request&) {
+                socket->onClose([this] {this->_serverClosed = true;});
+                socket->keepAlive(std::chrono::milliseconds(100));
+            });
             this->_server.listen({});
             this->_loop.start();
         }
@@ -128,6 +132,28 @@ TEST_F(WebSocketTest, Echo)
     this->_client->close();
     EXPECT_FALSE(this->_client->isOpen());
     EXPECT_TRUE(x::testkit::wait_for([this] {return this->_clientClosed && this->_serverClosed;}));
+}
+
+TEST_F(WebSocketTest, ASilentPeerIsDropped)
+{
+    // A client which opens the socket then never answers: no pong to the pings of the server
+    const std::string answer = x::testkit::exchange(this->_server.port(),
+        "GET /silent HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+        "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n");
+
+    EXPECT_NE(answer.find("101"), std::string::npos);
+    EXPECT_NE(answer.find(std::string("\x89\x00", 2)), std::string::npos); // the ping
+    EXPECT_TRUE(x::testkit::wait_for([this] {return this->_serverClosed.load();}));
+}
+
+TEST_F(WebSocketTest, APeerWhichAnswersStays)
+{
+    this->connect();
+    this->_client->keepAlive(std::chrono::milliseconds(200));
+    std::this_thread::sleep_for(std::chrono::milliseconds(900));
+    EXPECT_TRUE(this->_client->isOpen());
+    this->_client->sendText("still");
+    EXPECT_TRUE(x::testkit::wait_for([this] {return this->received() == "still";}));
 }
 
 TEST_F(WebSocketTest, ClosedByTheServer)
