@@ -54,6 +54,9 @@ done
 # =========================
 bash "$here/../packages/repo.sh" "$pages" "$incoming"
 
+echo "Largest files of the repository (bytes):"
+find "$pages" -type f -not -path "$pages/.git/*" -printf '%s %P\n' | sort -rn | awk 'NR <= 3'
+
 # The repository is a git branch, which takes no file over 100 MB: fail here, the publication is rehearsed
 max_bytes=104000000
 big="$(find "$pages" -type f -size +"$max_bytes"c -not -path "$pages/.git/*")"

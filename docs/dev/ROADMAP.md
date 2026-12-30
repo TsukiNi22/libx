@@ -19,7 +19,7 @@ the section is ready in time, else right after it.
 
 The job runner of `app` (progress, cancel, resume) comes with its first consumer (xmesh, xdump or xsuite).
 
-## Wanted after 0.9.0
+## Wanted after 0.9.1
 - `x::xid`: the pairing window over the transport of an application (bytes in, bytes out, no socket of its own). The
   window is one with its TLS listener: it needs TLS over memory buffers first. Meanwhile an application relays the bytes
   between its link and the window, opened on `127.0.0.1` (the accept request then shows this address).

@@ -14,7 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## v0.9.0 - 2026-12-30
+## v0.9.1 - 2026-12-30
+
+0.9.0 was tagged but never published: one package was over GitHub's 100 MB limit.
 
 One key per device and one pairing, shared by every application of the suite. Nothing of the 0.8.0 API is removed or
 renamed.
