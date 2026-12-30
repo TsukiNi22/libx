@@ -54,6 +54,15 @@ done
 # =========================
 bash "$here/../packages/repo.sh" "$pages" "$incoming"
 
+# The repository is a git branch, which takes no file over 100 MB: fail here, the publication is rehearsed
+max_bytes=104000000
+big="$(find "$pages" -type f -size +"$max_bytes"c -not -path "$pages/.git/*")"
+if [[ -n "$big" ]]; then
+    echo "Over $max_bytes bytes, the repository would refuse:" >&2
+    echo "$big" >&2
+    exit 1
+fi
+
 # =========================
 # Repository files
 # =========================

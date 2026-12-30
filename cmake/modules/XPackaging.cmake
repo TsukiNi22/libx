@@ -101,6 +101,8 @@ macro(x_packaging_begin)
     set(CPACK_RPM_PACKAGE_LICENSE "MIT")
     set(CPACK_DEBIAN_PACKAGE_MAINTAINER "TsukiNi22")
     set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "${X_PKG_URL}")
+    # xz: the repository is a git branch, it takes no file over 100 MB
+    set(CPACK_DEBIAN_COMPRESSION_TYPE "xz")
 endmacro()
 
 # x_package(NAME <base> SUMMARY <text> [COMPONENT <install component>] [ARCH_ANY] [META] [SAME <base>...]

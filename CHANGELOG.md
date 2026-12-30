@@ -83,6 +83,8 @@ renamed.
 - Web theme: the button of a file field is styled, a row of the top bar no longer wraps, a bar which wraps grows
 
 ### Fixed
+- Packages: the DEBs are compressed with `xz`, and a publication with a file the repository cannot hold (100 MB)
+  fails at its rehearsal
 - Packages: the `libx` DEBs are published again (Debian 13+, Ubuntu 26.04+), with the libutils packages they need
   in the same repository (built on Debian from the unchanged libutils sources); `setup.sh` installs them
 - `x::desktop::jpeg`: libturbojpeg on Linux, so that one build serves Debian and Ubuntu (their libjpeg differ);
