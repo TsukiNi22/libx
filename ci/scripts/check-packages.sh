@@ -9,6 +9,23 @@ shift 2
 
 shopt -s nullglob
 
+# <file>: the control file of a .deb, whatever compressed it
+deb_control() {
+    local member
+    member="$(ar t "$1" | grep '^control\.tar')"
+    case "$member" in
+        *.gz)
+            ar p "$1" "$member" | tar -xzO ./control
+            ;;
+        *.xz)
+            ar p "$1" "$member" | tar -xJO ./control
+            ;;
+        *)
+            ar p "$1" "$member" | tar --zstd -xO ./control
+            ;;
+    esac
+}
+
 # <format> <file>: the name of the package, from its metadata (the file names of CPack do not hold it)
 package_name() {
     case "$1" in
@@ -16,7 +33,7 @@ package_name() {
             rpm -qp --qf '%{NAME}' "$2" 2> /dev/null
             ;;
         deb)
-            ar p "$2" control.tar.gz | tar -xzO ./control | sed -n 's/^Package: //p'
+            deb_control "$2" | sed -n 's/^Package: //p'
             ;;
         pkg.tar.zst)
             bsdtar -xOf "$2" .PKGINFO | sed -n 's/^pkgname = //p'
@@ -41,7 +58,7 @@ done
 
 # apt ignores a package without architecture
 for file in "$folder"/*.deb; do
-    if ! ar p "$file" control.tar.gz | tar -xzO ./control | grep -qE '^Architecture: [a-z0-9]+'; then
+    if ! deb_control "$file" | grep -qE '^Architecture: [a-z0-9]+'; then
         echo "::error title=Broken package::no architecture in $file"
         exit 1
     fi

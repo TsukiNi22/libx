@@ -627,6 +627,7 @@ jobs:
           PACKAGES: ${{ inputs.mingw-packages }}
         run: |
           read -ra packages <<< "$PACKAGES"
+          command -v xz > /dev/null || dnf install -y xz
           bash .libx/ci/scripts/check-packages.sh build rpm,deb "${packages[@]}"
 
       - name: Bundle the program (zip with its DLLs)
