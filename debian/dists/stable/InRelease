@@ -1,44 +1,42 @@
 -----BEGIN PGP SIGNED MESSAGE-----
 Hash: SHA512
 
-Origin: TsukiNi22
-Label: libx
-Suite: stable
-Codename: stable
 Architectures: amd64
+Codename: stable
 Components: main
-Description: libx APT repository
-Date: Tue, 29 Dec 2026 17:35:56 +0000
-Date: Tue, 29 Dec 2026 17:35:56 +0000
+Date: Wed, 30 Dec 2026 14:26:46 +0000
+Label: libx
+Origin: TsukiNi22
+Suite: stable
 MD5Sum:
- 02a7bde388e7b7940485746399793b05            28184 main/binary-amd64/Packages
- dec2fb0ff42fed90c3af0e88b273befe             6020 main/binary-amd64/Packages.gz
- 328e4da7cc1812711fdc63d2f176bd49             5136 main/binary-amd64/Packages.xz
+ 3d693cfb261fe6d25e5888026444f2dc            30852 main/binary-amd64/Packages
+ 2574276a91de411ade15d4a577679fcf             6738 main/binary-amd64/Packages.gz
+ 997e4a55b79002b46bdc6acd7c204019             5780 main/binary-amd64/Packages.xz
 SHA1:
- 7b6b6d4d2c851d399088dfa140611db48a1075b5            28184 main/binary-amd64/Packages
- 56f3c3852d3dd8e283277bd5221a1ff0d41e0892             6020 main/binary-amd64/Packages.gz
- 31935b4af750556f1dede9a8e20883bea9797046             5136 main/binary-amd64/Packages.xz
+ a8a89f2b7f0ae580328abec9a7dabe344b9296a1            30852 main/binary-amd64/Packages
+ b51f330816a3997e16b2b918b936f88420af18e3             6738 main/binary-amd64/Packages.gz
+ 5f8afb0a7c7237c7da0d2fe5dbfc73cdb98dadf5             5780 main/binary-amd64/Packages.xz
 SHA256:
- 5d3a36eba1ffdaf1ada0993c47d49b55d717253bbae5624d723d5fa57f879304            28184 main/binary-amd64/Packages
- 85e3a26fef22a70ec9da0530fae7faa0d1a75634ddb516c27795969f4455b678             6020 main/binary-amd64/Packages.gz
- 19b498f5d50237cc4ded378d99537edb7b9e8d4b68964c5142c0bc3a70a67de6             5136 main/binary-amd64/Packages.xz
+ c17c94366653e7ff4abf67e0e5dd79d520c9135ad9eae9762790f28068cba546            30852 main/binary-amd64/Packages
+ 4d8f48777e4f097d9b21d90f9f5210a2cce9b85b02e8491367d87e76437aca65             6738 main/binary-amd64/Packages.gz
+ 966d7729dd154b67ccfd9c4cc9b43605ba396cc03882dc10c1b40076a8ac08de             5780 main/binary-amd64/Packages.xz
 SHA512:
- 23c3c4b75aea78eab5f8391d46335d649ed19ade55e22616d23ccaf80216b1596b29d6fef5850ba9543df8c36a10792858835b179e0efc36cff7166da016d009            28184 main/binary-amd64/Packages
- a326a95d8c7e18d3aa2e5378e7c9760d1b8a44398a34713f6c88422fd02f36f57ba436cff7cfe503aeeaad1e8e41c233b09412257b53f7570fd92695ffba46db             6020 main/binary-amd64/Packages.gz
- 52772f08cac08f55eda76b96ab1df7fe39d6d2a55527e5ad8b9a5b2bf7d8e9d8e1c3969d0c55a6f07acc7d1e5d823a8b800eab3e5e7c231d44a8f0228a90e37b             5136 main/binary-amd64/Packages.xz
+ f68d1f0774789bc70041c03565e5bdcfa5bef83ffa5cb5df66143a613438f7a45cdc26cd49ee2779c698331aa197ff2bc4063971e5869db1c9d032392311c594            30852 main/binary-amd64/Packages
+ bac43c7cf54040016227d711d73b12d8a5be13dc3dffae852bc4f7c2c674370f25dfcad660e6c4d2bee1d9944b7e259dff5b275f962b3b1da67d03cdc6667d91             6738 main/binary-amd64/Packages.gz
+ 39302c0b684d09e7b90b692763fac0af0af85734e9c63f7f7b92ea735d867e84465a35aa5323d3722dcf3fc20af6f478cf2f6eebb19e885b1637ef525a5359fe             5780 main/binary-amd64/Packages.xz
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEEabgoTZm5pynFvpNbBnA1xqffqRYFAmsz73wACgkQBnA1xqff
-qRamWQ//caZ0r/WT4qAn+py3CUHtiyCYUe5mm5V9H76SqeDiDOZuo+9PCc/BDfm1
-Bc+Tbyqt+MiVgOVI4bUHEaiIsmIcjflvaauEtbUVQ9DtToyvFJRUWmczdsly8DvE
-cKzEyHfVwu3u2Fbnedx3szOZ2WE7FrrVrxse9NC1/gjvpgcPxz9cjbxhuedkTj9W
-2Bc/NlBlPakofrMYhi626Rht5EfyX4dypXTFvtSwoXRJPJYF/MupFybeniJSq9KK
-IBM5/rR0vE7njUEH5ou8KEXdj+sogDDFRrNSyvT0z8asL4Ejl10RP0RrW3v/VpZM
-SuK3bzeUsLNjyJH+wRvCPeaFFxZJkNpoeORlbiURY5Nz21DfGecdCo37chD3RcNi
-KMnyY9S2fOGo1EPHkoXBCQkRkBybyye/bwBKpqlPTKWbrk+txB5Z5RlJ1sYtt1sX
-Y7FUoyqVhw49bFIrFWcSHoXHMXcRx1O8H1VhWnCPiKWHor5CpuejfFU47feHQz8h
-8tMtqOOt9HDKSRIPeQqq49pcIA/K9zVfa60Ht9q8rSTBf19hADtLztngd5ug53a3
-WrZBc1S2O9mbENxOoZnl2EPpJBpjsFJlZDwxq72TEjTTCMg+SeY8tkp2PsflYOdB
-7tcr1pPqMOQd2QwY8x82L5mElOiFSbpNIXj9EGSUgNqHPoQhHZo=
-=llit
+iQIzBAEBCgAdFiEEabgoTZm5pynFvpNbBnA1xqffqRYFAms1FKYACgkQBnA1xqff
+qRbbXw/+PIv91tfadzVwfZxpBshIcWi4VKTGjf7lQ7aWG5AlnQHkZ+QXFkpjCqm4
+1Ie2Am32oxWiMHNbTV/Ai1UxzQr4GbaC0fGDK433SD8RYwDNOcKt/kKQD9Lku9Jc
+/3LhKHV/2S4IMDOGuZsMd0qBmNdGKnlKRl62juuAywlRLipjsZ6DIZaRJPggbR3E
+j6IdB5sz1TASFnt6JT5fDMlXFT9HlCaw4iOy0zQ1QswhIdQY2SY9Fx1sM+tlGHpP
+MlxIu0tjnGj1aEcuLeonjFAOXpg2IPysjc4hxd5zXx6wX5PMQtnO1eEya4OvNwWv
+MkPYi3XUajSXumRcbz3obMmvuddTKd94vYp/PeTDD6QnLKe5TRmYQEM5GFESPeGE
+uAJ/Ko6Y/KhKZOlpqAOB8EzzaWWCzBHoy6ZZaqnQzBEATnfsWzZaap2lsaep2Gtd
+gQBb5djNdPBx4RPDKQE+Pc8p4ZzzeBXRvkxg1W495PDEBm/s3RqsHgg5APDIrA67
+glWkZ94LJV4YAOE2eCX5zzms+UJEaVPB+ZlskPQ+ifYTYR9xaCvbwE2hqT8lgu44
+WhEgjheQ8aklXdkbhM0FKKYPnzXYv+YD9/9bWtJOECtg8r0GF9RaKlkU1TozvAJl
+n5N6lh9gMtJ+TnqD6iKwtpGMmj/+afCMbdXJBmAMDfLZrGv1v3I=
+=ne+a
 -----END PGP SIGNATURE-----
